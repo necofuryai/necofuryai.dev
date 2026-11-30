@@ -10,8 +10,16 @@ import type { APIRoute } from "astro";
 // クロールを制限したいものが出てきても robots.txt には書かないこと。取得自体を
 // 止めると meta robots / X-Robots-Tag の noindex が読まれず、URL だけがインデックス
 // される。除外は 404.astro と同じくページ側の noindex で表明する。
+//
+// Content-Signal (https://contentsignals.org/) で検索・AI 入力 (RAG や
+// Search for Agents などのリアルタイム参照)・AI 学習のすべてを許容する方針を
+// 機械可読で表明する。Cloudflare の Managed robots.txt / Bot Preference Sync は
+// 全ポリシーが Allow のとき何も挿入しないため、オリジン側で直接出力している。
+// なお Google Search Console が Content-Signal に "Syntax not understood" を
+// 報告することがあるが、Cloudflare の確認上クロール率や SEO への影響はない。
 const robotsTxt = `
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: ${new URL("sitemap-index.xml", import.meta.env.SITE).href}

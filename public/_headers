@@ -15,8 +15,13 @@
 # のため、preload ディレクティブを足しても主要ブラウザの挙動は変わらない。
 # 同じ理由で includeSubDomains もプリロード対応ブラウザには追加効果がないが、
 # プリロードリストを持たない古いクライアント向けに残している。
+# Content-Signal: 検索・AI 入力 (RAG やリアルタイム参照)・AI 学習のすべてを
+# 許容する方針を HTTP レスポンスヘッダーでも表明する (robots.txt 側と一致させる)。
+# robots.txt を事前に読まない個別ページ取得エージェント向けであり、将来 Pro プラン
+# 以上で Markdown for Agents を有効化した場合にもオリジンの値がそのまま引き継がれる。
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 # キャッシュ期間。Workers Static Assets のデフォルトは全アセット一律の
 # `public, max-age=0, must-revalidate` で、ファイル名にハッシュを持つビルド成果物まで
