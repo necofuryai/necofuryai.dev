@@ -1,6 +1,6 @@
 # Playlist page (`/playlists/`): data and operations
 
-This is the detailed reference for the Apple Music playlist page, its data refresh, and its refresh PRs, moved out of `AGENTS.md`. The original design decision and later changes are in `docs/apple-music-playlist-publishing-research.md`.
+This is the detailed reference for the Apple Music playlist page, its data refresh, and its refresh PRs, moved out of `AGENTS.md`.
 
 ## Implementation
 
