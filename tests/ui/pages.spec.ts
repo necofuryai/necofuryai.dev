@@ -767,6 +767,9 @@ test("robots.txt keeps build assets crawlable and advertises the sitemap", async
 	const asset = "/_astro/Layout.DN277Tmi.css";
 	expect(disallowed.filter((prefix) => asset.startsWith(prefix))).toEqual([]);
 
+	expect(body).toContain(
+		"Content-Signal: search=yes, ai-input=yes, ai-train=yes",
+	);
 	expect(body).toContain("Sitemap: https://necofuryai.dev/sitemap-index.xml");
 });
 

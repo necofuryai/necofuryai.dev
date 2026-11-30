@@ -98,4 +98,29 @@ test("public/_headers sets HSTS site-wide and emits no X-Robots-Tag", () => {
 		[],
 		"public/_headers must not emit X-Robots-Tag headers that could block indexing",
 	);
+
+	const contentSignalHeaders = rootHeaders.filter(
+		(header) => header.name.toLowerCase() === "content-signal",
+	);
+	assert.equal(
+		contentSignalHeaders.length,
+		1,
+		"/* must declare exactly one Content-Signal header",
+	);
+	for (const directive of ["search=yes", "ai-input=yes", "ai-train=yes"]) {
+		assert.match(
+			contentSignalHeaders[0].value,
+			new RegExp(`(?:^|,\\s*)${directive}(?:\\s*,|$)`),
+			`Content-Signal header must allow ${directive}`,
+		);
+	}
+});
+
+test("src/pages/robots.txt.ts declares Content-Signal allowing search, AI input, and AI training", () => {
+	const source = read("src/pages/robots.txt.ts");
+	assert.match(
+		source,
+		/^Content-Signal:\s*search=yes,\s*ai-input=yes,\s*ai-train=yes$/m,
+		"robots.txt.ts must declare Content-Signal allowing search, ai-input, and ai-train",
+	);
 });
