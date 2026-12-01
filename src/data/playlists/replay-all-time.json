@@ -1,7 +1,7 @@
 {
 	"placeholder": false,
 	"order": 0,
-	"fetchedAt": "2026-11-02T22:23:00.582Z",
+	"fetchedAt": "2026-12-01T03:59:49.853Z",
 	"id": "pl.rp-M9CMY0pYR",
 	"storefront": "jp",
 	"name": "リプレイ：オールタイム",
@@ -27,14 +27,34 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/8a/4f/6c/8a4f6cce-3955-92e1-b566-5c5ff715225b/4547366549522.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1631260956",
-			"title": "Prove",
-			"artist": "ONE OK ROCK",
-			"album": "Luxury Disease",
-			"durationMs": 226769,
-			"url": "https://music.apple.com/jp/album/prove/1631260679?i=1631260956",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/92/ad/f7/92adf794-f755-4184-f948-d5bfda8b7791/mzaf_15338016319482779577.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/21/ca/f3/21caf318-b247-7c1b-b782-77f569d0b7f2/075679739889.jpg/{w}x{h}bb.jpg"
+			"id": "1734578459",
+			"title": "マハラジャンボリー",
+			"artist": "みらくらぱーく!",
+			"album": "以心☆電信 - EP",
+			"durationMs": 211573,
+			"url": "https://music.apple.com/jp/album/%E3%83%9E%E3%83%8F%E3%83%A9%E3%82%B8%E3%83%A3%E3%83%B3%E3%83%9C%E3%83%AA%E3%83%BC/1734578456?i=1734578459",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/8e/57/7b8e57be-489f-ade5-1e56-ead7d760cb40/mzaf_9722324186123803030.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8c/83/ac/8c83ac59-91b5-2565-82d1-f0734b073a41/4540774245239.png/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1734552687",
+			"title": "Fly and Fly",
+			"artist": "シーズ",
+			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 08 - EP",
+			"durationMs": 245133,
+			"url": "https://music.apple.com/jp/album/fly-and-fly/1734552685?i=1734552687",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e4/7c/2e/e47c2e2d-d872-1d93-bfe3-ddf20194ab31/mzaf_4912271659180542644.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/1d/84/8c/1d848cb7-670f-ac4a-374e-fa9e8780e1ff/4540774241187.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1770958215",
+			"title": "Poison Berry Daughters",
+			"artist": "シャイニーカラーズ",
+			"album": "Happy Surprise Trick!",
+			"durationMs": 230651,
+			"url": "https://music.apple.com/jp/album/poison-berry-daughters/1770958209?i=1770958215",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c5/fb/7c/c5fb7cd1-1a67-232d-6aed-b939aef6591a/mzaf_14202854054834671613.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3f/87/be/3f87be11-2149-153f-2411-679824e36bc8/4540774251278.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1856531494",
@@ -47,6 +67,66 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/62/92/44/6292441c-7aab-7b51-e444-1dac97a9ce1f/4540774248216.png/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "1537418577",
+			"title": "イケナイ太陽",
+			"artist": "ORANGE RANGE",
+			"album": "ALL the SINGLES",
+			"durationMs": 241653,
+			"url": "https://music.apple.com/jp/album/%E3%82%A4%E3%82%B1%E3%83%8A%E3%82%A4%E5%A4%AA%E9%99%BD/1537418560?i=1537418577",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/44/ac/a744ac6b-f81c-b061-1dc6-dfd67ccbb2e4/mzaf_13704085025977389199.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/6b/50/9c/6b509c4b-6550-40f7-2086-008eaed86c5f/jacket_SRCL07315B00Z_550.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1890060756",
+			"title": "飛ぶ時",
+			"artist": "Vaundy",
+			"album": "飛ぶ時 / 飛ぼうよ - Single",
+			"durationMs": 252811,
+			"url": "https://music.apple.com/jp/album/%E9%A3%9B%E3%81%B6%E6%99%82/1890060754?i=1890060756",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/e0/1d/94e01dcb-c00e-8f28-cc00-ce2b7aa7b56d/mzaf_9748317802096708441.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/40/6f/fe/406ffe67-b650-6f46-5aa6-c6dc947e23b5/4547366818246.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1856531495",
+			"title": "KAWAII♡めたもる交響曲",
+			"artist": "I'm a Cutie Finder",
+			"album": "THE IDOLM@STER SHINY COLORS Song for Prism カウントダウンラブ / KAWAII♡めたもる交響曲 - EP",
+			"durationMs": 193033,
+			"url": "https://music.apple.com/jp/album/kawaii-%E3%82%81%E3%81%9F%E3%82%82%E3%82%8B%E4%BA%A4%E9%9F%BF%E6%9B%B2/1856531493?i=1856531495",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/30/f6/07/30f6072b-e69d-1686-c7c4-0489fff5f0a4/mzaf_878300900720401168.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/62/92/44/6292441c-7aab-7b51-e444-1dac97a9ce1f/4540774248216.png/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "6767490584",
+			"title": "ガラクタロード",
+			"artist": "初星学園",
+			"album": "ガラクタロード - Single",
+			"durationMs": 223071,
+			"url": "https://music.apple.com/jp/album/%E3%82%AC%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%AD%E3%83%BC%E3%83%89/6767490578?i=6767490584",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/b2/13/e8b21355-3fef-7000-9287-a44fc1d0f50f/mzaf_12544593076355312026.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/df/44/41df44ef-476f-7d0a-bfa4-21f73738c853/PA00218612_0_246017_jacket.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1631260956",
+			"title": "Prove",
+			"artist": "ONE OK ROCK",
+			"album": "Luxury Disease",
+			"durationMs": 226769,
+			"url": "https://music.apple.com/jp/album/prove/1631260679?i=1631260956",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/92/ad/f7/92adf794-f755-4184-f948-d5bfda8b7791/mzaf_15338016319482779577.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/21/ca/f3/21caf318-b247-7c1b-b782-77f569d0b7f2/075679739889.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1886240225",
+			"title": "パッパパラダイス",
+			"artist": "宇多田ヒカル",
+			"album": "パッパパラダイス - Single",
+			"durationMs": 230901,
+			"url": "https://music.apple.com/jp/album/%E3%83%91%E3%83%83%E3%83%91%E3%83%91%E3%83%A9%E3%83%80%E3%82%A4%E3%82%B9/1886240070?i=1886240225",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/1f/68/851f6898-acff-5f6a-3f87-ebc6caa6ea5d/mzaf_9008750661241306504.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c3/ab/1c/c3ab1cc1-fde2-3a2a-f331-7a1a77d15fc5/4547366815788.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1765319343",
 			"title": "わちゅごなどぅー",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
@@ -55,16 +135,6 @@
 			"url": "https://music.apple.com/jp/album/%E3%82%8F%E3%81%A1%E3%82%85%E3%81%94%E3%81%AA%E3%81%A9%E3%81%85%E3%83%BC/1765319342?i=1765319343",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/cb/2e/afcb2ec0-bca6-aa72-7413-46538ae95d82/mzaf_11508594608030935202.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b1/90/23/b1902347-c1b4-f141-3d9b-aa93a3132179/4540774243600.png/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1770958215",
-			"title": "Poison Berry Daughters",
-			"artist": "シャイニーカラーズ",
-			"album": "Happy Surprise Trick!",
-			"durationMs": 230651,
-			"url": "https://music.apple.com/jp/album/poison-berry-daughters/1770958209?i=1770958215",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c5/fb/7c/c5fb7cd1-1a67-232d-6aed-b939aef6591a/mzaf_14202854054834671613.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3f/87/be/3f87be11-2149-153f-2411-679824e36bc8/4540774251278.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1765301212",
@@ -97,14 +167,34 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/3a/12/18/3a12183c-30aa-0be8-4651-c39265304560/4540774240500.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1890060756",
-			"title": "飛ぶ時",
-			"artist": "Vaundy",
-			"album": "飛ぶ時 / 飛ぼうよ - Single",
-			"durationMs": 252811,
-			"url": "https://music.apple.com/jp/album/%E9%A3%9B%E3%81%B6%E6%99%82/1890060754?i=1890060756",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/e0/1d/94e01dcb-c00e-8f28-cc00-ce2b7aa7b56d/mzaf_9748317802096708441.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/40/6f/fe/406ffe67-b650-6f46-5aa6-c6dc947e23b5/4547366818246.jpg/{w}x{h}bb.jpg"
+			"id": "1734552686",
+			"title": "OH MY GOD",
+			"artist": "シーズ",
+			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 08 - EP",
+			"durationMs": 224473,
+			"url": "https://music.apple.com/jp/album/oh-my-god/1734552685?i=1734552686",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2e/2c/e6/2e2ce683-ccef-f684-863a-2c8ae7f6e2c5/mzaf_6746704345981850540.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/1d/84/8c/1d848cb7-670f-ac4a-374e-fa9e8780e1ff/4540774241187.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1872946387",
+			"title": "GateWay",
+			"artist": "m-flo loves Diggy MO' & しのだりょうすけ",
+			"album": "SUPERLIMINAL",
+			"durationMs": 231960,
+			"url": "https://music.apple.com/jp/album/gateway/1872946381?i=1872946387",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/0b/d4/760bd455-ac90-0972-ebcb-ddfe39fcc2ce/mzaf_16612372802144668882.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/66/4a/16/664a1689-92d3-1523-e189-d7bc1797a7a5/ANTCD-A0000019264.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "6815915315",
+			"title": "影響力∞アイドル (feat. ハコニワリリィ)",
+			"artist": "MARUMOCHI from HoneyWorks",
+			"album": "影響力∞アイドル (feat. ハコニワリリィ) - EP",
+			"durationMs": 206827,
+			"url": "https://music.apple.com/jp/album/%E5%BD%B1%E9%9F%BF%E5%8A%9B-%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/6815915313?i=6815915315",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/0d/1b/e00d1bfb-aa03-7e71-2023-89be93e5156e/mzaf_15675078748539821715.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/01/73/b2/0173b2c2-3b9c-ae27-8694-09d1fd957b84/28780.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1787242365",
@@ -137,6 +227,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/37/a9/57/37a95753-0558-ded8-688f-c0c1d6646587/PCCG_01964.jpg/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "6794271993",
+			"title": "GO GHOST",
+			"artist": "King Gnu",
+			"album": "GO GHOST - Single",
+			"durationMs": 170100,
+			"url": "https://music.apple.com/jp/album/go-ghost/6794271990?i=6794271993",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b5/94/11/b59411d9-986a-ba04-f305-935f249a835f/mzaf_6316876655859296881.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/47/f3/49/47f3490b-4395-28ba-e6a9-88c9dd7be8fa/4547366841732.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1891028578",
 			"title": "Awakening Promise",
 			"artist": "上原歩夢 (CV.大西亜玖璃)",
@@ -157,14 +257,24 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/55/9b/b0/559bb069-3ea1-bfbb-aeff-b3c937c4307d/5021732768469.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1856531495",
-			"title": "KAWAII♡めたもる交響曲",
-			"artist": "I'm a Cutie Finder",
-			"album": "THE IDOLM@STER SHINY COLORS Song for Prism カウントダウンラブ / KAWAII♡めたもる交響曲 - EP",
-			"durationMs": 193033,
-			"url": "https://music.apple.com/jp/album/kawaii-%E3%82%81%E3%81%9F%E3%82%82%E3%82%8B%E4%BA%A4%E9%9F%BF%E6%9B%B2/1856531493?i=1856531495",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/30/f6/07/30f6072b-e69d-1686-c7c4-0489fff5f0a4/mzaf_878300900720401168.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/62/92/44/6292441c-7aab-7b51-e444-1dac97a9ce1f/4540774248216.png/{w}x{h}bb.jpg"
+			"id": "6807197459",
+			"title": "Bass Persuades",
+			"artist": "マイリー・サイラス",
+			"album": "Bass Persuades",
+			"durationMs": 202461,
+			"url": "https://music.apple.com/jp/album/bass-persuades/6807197456?i=6807197459",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/a5/9f/68a59fc5-beab-4298-acd0-ebbe587f9cfb/mzaf_16357440697032856219.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ff/af/51/ffaf51a6-d711-6f92-a5d6-f90e98014f0f/075679564061.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1737842246",
+			"title": "雑踏、僕らの街",
+			"artist": "トゲナシトゲアリ",
+			"album": "雑踏、僕らの街 - Single",
+			"durationMs": 184244,
+			"url": "https://music.apple.com/jp/album/%E9%9B%91%E8%B8%8F-%E5%83%95%E3%82%89%E3%81%AE%E8%A1%97/1737841888?i=1737842246",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9b/b3/2b/9bb32b0f-1020-dd15-4ae8-4ec94a81bb7f/mzaf_2326679366905143442.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/42/4f/b2/424fb29f-e511-839c-c31f-23d48ecf68a3/24UMGIM21411.rgb.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1604335164",
@@ -187,6 +297,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/3e/67/9c/3e679c0c-82a0-0285-3d8e-b00b4b5d24fe/4540774240616.png/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "1765319256",
+			"title": "ド!ド!ド!",
+			"artist": "みらくらぱーく!",
+			"album": "Dream Believers - EP",
+			"durationMs": 267337,
+			"url": "https://music.apple.com/jp/album/%E3%83%89-%E3%83%89-%E3%83%89/1765319251?i=1765319256",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/7b/1c/c77b1c0c-e999-15cd-0976-a1b41abcb3f3/mzaf_14848885713061632916.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/dc/45/e1/dc45e1e8-5be4-1074-9924-1190ca945f53/4540774250455.png/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1708356492",
 			"title": "小悪魔LOVE",
 			"artist": "桜坂しずく (CV.前田佳織里)",
@@ -207,24 +327,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/33/c7/f7/33c7f769-589b-9c48-fe2f-e2d0a4781ec4/16UMGIM59612.rgb.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1886240225",
-			"title": "パッパパラダイス",
-			"artist": "宇多田ヒカル",
-			"album": "パッパパラダイス - Single",
-			"durationMs": 230901,
-			"url": "https://music.apple.com/jp/album/%E3%83%91%E3%83%83%E3%83%91%E3%83%91%E3%83%A9%E3%83%80%E3%82%A4%E3%82%B9/1886240070?i=1886240225",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/1f/68/851f6898-acff-5f6a-3f87-ebc6caa6ea5d/mzaf_9008750661241306504.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c3/ab/1c/c3ab1cc1-fde2-3a2a-f331-7a1a77d15fc5/4547366815788.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1737842246",
-			"title": "雑踏、僕らの街",
-			"artist": "トゲナシトゲアリ",
-			"album": "雑踏、僕らの街 - Single",
-			"durationMs": 184244,
-			"url": "https://music.apple.com/jp/album/%E9%9B%91%E8%B8%8F-%E5%83%95%E3%82%89%E3%81%AE%E8%A1%97/1737841888?i=1737842246",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9b/b3/2b/9bb32b0f-1020-dd15-4ae8-4ec94a81bb7f/mzaf_2326679366905143442.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/42/4f/b2/424fb29f-e511-839c-c31f-23d48ecf68a3/24UMGIM21411.rgb.jpg/{w}x{h}bb.jpg"
+			"id": "1840081736",
+			"title": "JANE DOE",
+			"artist": "米津玄師 & 宇多田ヒカル",
+			"album": "JANE DOE - Single",
+			"durationMs": 235947,
+			"url": "https://music.apple.com/jp/album/jane-doe/1840081735?i=1840081736",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/62/c4/e562c413-da81-e035-012b-4b66a15905f3/mzaf_11070624371709155420.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/73/91/aa/7391aabc-81d8-2bcb-3b0f-8e24bc855745/4547366775211.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1891025953",
@@ -237,24 +347,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/00/22/12/002212ca-efbd-0341-d1bd-94ea736a25e6/4540774240531.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1603372204",
-			"title": "凸凹",
-			"artist": "吉岡 聖恵",
-			"album": "凸凹 - Single",
-			"durationMs": 229640,
-			"url": "https://music.apple.com/jp/album/%E5%87%B8%E5%87%B9/1603372203?i=1603372204",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/87/ec/84/87ec84e3-893f-3380-9f17-143fa01ad564/mzaf_13928801954312581158.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/8a/55/12/8a551298-2be5-35e5-b51f-29541182ec93/4547366547481.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1872946387",
-			"title": "GateWay",
-			"artist": "m-flo loves Diggy MO' & しのだりょうすけ",
-			"album": "SUPERLIMINAL",
-			"durationMs": 231960,
-			"url": "https://music.apple.com/jp/album/gateway/1872946381?i=1872946387",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/0b/d4/760bd455-ac90-0972-ebcb-ddfe39fcc2ce/mzaf_16612372802144668882.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/66/4a/16/664a1689-92d3-1523-e189-d7bc1797a7a5/ANTCD-A0000019264.jpg/{w}x{h}bb.jpg"
+			"id": "1444575349",
+			"title": "Fight The Blues (Remastered 2018)",
+			"artist": "宇多田ヒカル",
+			"album": "HEART STATION (2018 Remastered Album)",
+			"durationMs": 250503,
+			"url": "https://music.apple.com/jp/album/fight-the-blues-remastered-2018/1444575348?i=1444575349",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/01/18/1801187b-5f1e-b5d3-a358-3b4ffeb12b8b/mzaf_3094754378278140696.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/6c/bc/52/6cbc526c-ce69-b94e-5f0e-c130ee0cbd0f/00602577312717.rgb.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1742554343",
@@ -277,24 +377,34 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/05/cc/b1/05ccb17b-74e2-576c-bb6c-2a51def1d859/4540774242764.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1537418577",
-			"title": "イケナイ太陽",
-			"artist": "ORANGE RANGE",
-			"album": "ALL the SINGLES",
-			"durationMs": 241653,
-			"url": "https://music.apple.com/jp/album/%E3%82%A4%E3%82%B1%E3%83%8A%E3%82%A4%E5%A4%AA%E9%99%BD/1537418560?i=1537418577",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/44/ac/a744ac6b-f81c-b061-1dc6-dfd67ccbb2e4/mzaf_13704085025977389199.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/6b/50/9c/6b509c4b-6550-40f7-2086-008eaed86c5f/jacket_SRCL07315B00Z_550.jpg/{w}x{h}bb.jpg"
+			"id": "1603372204",
+			"title": "凸凹",
+			"artist": "吉岡 聖恵",
+			"album": "凸凹 - Single",
+			"durationMs": 229640,
+			"url": "https://music.apple.com/jp/album/%E5%87%B8%E5%87%B9/1603372203?i=1603372204",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/87/ec/84/87ec84e3-893f-3380-9f17-143fa01ad564/mzaf_13928801954312581158.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/8a/55/12/8a551298-2be5-35e5-b51f-29541182ec93/4547366547481.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1535627511",
-			"title": "17才",
-			"artist": "ハルカトミユキ",
-			"album": "17才 - Single",
-			"durationMs": 271633,
-			"url": "https://music.apple.com/jp/album/17%E6%89%8D/1535627509?i=1535627511",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ab/33/91/ab33915c-e129-c759-2de8-2eaf6b79f2ae/mzaf_4179240164870103765.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c1/76/a4/c176a40c-fe08-290e-5b48-cd73ee1f5593/jacket_AIXX01343B00Z_550.jpg/{w}x{h}bb.jpg"
+			"id": "1742492071",
+			"title": "視界の隅 朽ちる音 (新川崎(仮))",
+			"artist": "トゲナシトゲアリ",
+			"album": "視界の隅 朽ちる音 (新川崎(仮)) - Single",
+			"durationMs": 188507,
+			"url": "https://music.apple.com/jp/album/%E8%A6%96%E7%95%8C%E3%81%AE%E9%9A%85-%E6%9C%BD%E3%81%A1%E3%82%8B%E9%9F%B3-%E6%96%B0%E5%B7%9D%E5%B4%8E-%E4%BB%AE/1742492070?i=1742492071",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/f2/43/b3f2437d-954d-eae4-ceb6-30a32754236e/mzaf_5543871754770818741.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5e/23/df/5e23df18-f169-232a-e13a-426accb05052/24UMGIM43541.rgb.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1537331532",
+			"title": "世界は恋に落ちている",
+			"artist": "CHiCO with HoneyWorks",
+			"album": "世界は恋に落ちている - EP",
+			"durationMs": 311293,
+			"url": "https://music.apple.com/jp/album/%E4%B8%96%E7%95%8C%E3%81%AF%E6%81%8B%E3%81%AB%E8%90%BD%E3%81%A1%E3%81%A6%E3%81%84%E3%82%8B/1537331528?i=1537331532",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/93/d5/4f93d51e-2409-e59b-134d-bce07bd892a2/mzaf_8415565118845692518.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/8a/89/d9/8a89d9a0-0258-8b5a-6879-d9b221d37be4/jacket_SMCL00344B00Z_550.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1822732531",
@@ -317,14 +427,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1b/3b/22/1b3b22e1-6dc2-c90a-f908-a070bdef87be/4540774241323.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1444575349",
-			"title": "Fight The Blues (Remastered 2018)",
-			"artist": "宇多田ヒカル",
-			"album": "HEART STATION (2018 Remastered Album)",
-			"durationMs": 250503,
-			"url": "https://music.apple.com/jp/album/fight-the-blues-remastered-2018/1444575348?i=1444575349",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/01/18/1801187b-5f1e-b5d3-a358-3b4ffeb12b8b/mzaf_3094754378278140696.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/6c/bc/52/6cbc526c-ce69-b94e-5f0e-c130ee0cbd0f/00602577312717.rgb.jpg/{w}x{h}bb.jpg"
+			"id": "6819802968",
+			"title": "Flower In A Hurricane [From GTAVI: Original Score]",
+			"artist": "ジャスティス, Tame Impala, SZA & King Gizzard & The Lizard Wizard",
+			"album": "Flower In A Hurricane [From GTAVI: Original Score] - Single",
+			"durationMs": 224877,
+			"url": "https://music.apple.com/jp/album/flower-in-a-hurricane-from-gtavi-original-score/6819802963?i=6819802968",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/33/f5/0433f5b3-d831-1935-08e2-86e233973e02/mzaf_16615932387163717675.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1678696357",
@@ -347,6 +457,36 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/80/0a/c0/800ac09a-4654-529f-ee3d-68a8cf209ec5/PCCG_01751.jpg/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "1647132944",
+			"title": "CHAINSAW BLOOD",
+			"artist": "Vaundy",
+			"album": "CHAINSAW BLOOD - Single",
+			"durationMs": 200997,
+			"url": "https://music.apple.com/jp/album/chainsaw-blood/1647132937?i=1647132944",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/13/8b/e1138b12-ad1b-45e6-3545-8c4f8765ce8b/mzaf_16193442776413626505.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c9/de/16/c9de1632-3d12-19c3-2699-22090b4bfcc1/4547366588620.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1802099493",
+			"title": "質問、恋って何でしょうか? (feat. ハコニワリリィ)",
+			"artist": "MARUMOCHI from HoneyWorks",
+			"album": "質問、恋って何でしょうか? (feat. ハコニワリリィ) - EP",
+			"durationMs": 183720,
+			"url": "https://music.apple.com/jp/album/%E8%B3%AA%E5%95%8F-%E6%81%8B%E3%81%A3%E3%81%A6%E4%BD%95%E3%81%A7%E3%81%97%E3%82%87%E3%81%86%E3%81%8B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1802099492?i=1802099493",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/85/c9/0f85c911-2932-31e0-893b-13cb49b77067/mzaf_6950154421065402166.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ad/c4/ff/adc4ff0e-46e7-b47e-cbca-d83ad8b00e9b/PCSP_06440_A.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1841346383",
+			"title": "青春のシルエット",
+			"artist": "H△G",
+			"album": "青春のシルエット - Single",
+			"durationMs": 160523,
+			"url": "https://music.apple.com/jp/album/%E9%9D%92%E6%98%A5%E3%81%AE%E3%82%B7%E3%83%AB%E3%82%A8%E3%83%83%E3%83%88/1841346373?i=1841346383",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/29/a9/d2/29a9d25a-73ec-dc0d-82c7-59a2d2315354/mzaf_698481791540609027.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/78/83/5d788376-7850-0406-52db-240127a4b9b2/4540774746385.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1604335160",
 			"title": "BADモード",
 			"artist": "宇多田ヒカル",
@@ -355,16 +495,6 @@
 			"url": "https://music.apple.com/jp/album/bad%E3%83%A2%E3%83%BC%E3%83%89/1604335159?i=1604335160",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4a/61/37/4a613706-b713-0b24-e6fd-8116cc0c57e2/mzaf_11270400932485276832.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/8a/4f/6c/8a4f6cce-3955-92e1-b566-5c5ff715225b/4547366549522.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1765319256",
-			"title": "ド!ド!ド!",
-			"artist": "みらくらぱーく!",
-			"album": "Dream Believers - EP",
-			"durationMs": 267337,
-			"url": "https://music.apple.com/jp/album/%E3%83%89-%E3%83%89-%E3%83%89/1765319251?i=1765319256",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/7b/1c/c77b1c0c-e999-15cd-0976-a1b41abcb3f3/mzaf_14848885713061632916.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/dc/45/e1/dc45e1e8-5be4-1074-9924-1190ca945f53/4540774250455.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1736079433",
@@ -397,16 +527,6 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/0a/53/96/0a539612-a783-349c-96d7-d3502da5f8df/ANTCD-A0000000470.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1840081736",
-			"title": "JANE DOE",
-			"artist": "米津玄師 & 宇多田ヒカル",
-			"album": "JANE DOE - Single",
-			"durationMs": 235947,
-			"url": "https://music.apple.com/jp/album/jane-doe/1840081735?i=1840081736",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/62/c4/e562c413-da81-e035-012b-4b66a15905f3/mzaf_11070624371709155420.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/73/91/aa/7391aabc-81d8-2bcb-3b0f-8e24bc855745/4547366775211.jpg/{w}x{h}bb.jpg"
-		},
-		{
 			"id": "1891025952",
 			"title": "Dream with You",
 			"artist": "上原歩夢 (CV.大西亜玖璃)",
@@ -425,6 +545,16 @@
 			"url": "https://music.apple.com/jp/album/specialz/1702823577?i=1702823583",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/5d/57/045d57fb-d1c4-2979-31ef-485662a97783/mzaf_7661994685536659402.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/aa/33/55/aa335541-9932-d73c-6b1e-62bd484fc83d/4547366642308.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "6823148846",
+			"title": "Intentions",
+			"artist": "宇多田ヒカル",
+			"album": "Intentions - Single",
+			"durationMs": 216923,
+			"url": "https://music.apple.com/jp/album/intentions/6823148837?i=6823148846",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9e/53/2a/9e532a43-87f4-8846-25c0-fb94e9c46720/mzaf_14434687722982653908.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b4/b2/1b/b4b21bae-36d7-642d-848a-e62e9d1609d0/4547366862591.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1814850193",
@@ -447,6 +577,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/58/3d/fa/583dfae9-d99a-6473-f985-d2d48f02dff6/4540774240517.png/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "838212736",
+			"title": "Shine Days",
+			"artist": "LiSA & VISUAL ARTS / Key",
+			"album": "TVアニメーション『Angel Beats!』劇中歌 Girls Dead Monster「Little Braver」 - Single",
+			"durationMs": 296640,
+			"url": "https://music.apple.com/jp/album/shine-days/838212719?i=838212736",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/eb/99/4beb9903-9281-27ff-fc61-68a4d6543d73/mzaf_1683718355955963082.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/28/8c/c2/288cc24f-b2fa-9582-6f71-c8ae48023c6f/4933032006039_cover.png/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1822715460",
 			"title": "Infinity!Our wings!!",
 			"artist": "A・ZU・NA",
@@ -465,6 +605,16 @@
 			"url": "https://music.apple.com/jp/album/%E3%81%8C%E3%82%89%E3%81%8F%E3%81%9F-junk/1759899363?i=1759899378",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/86/ff/9786ffe0-4d41-6b75-9cae-740d309821b9/mzaf_12691685362962680957.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3e/b2/13/3eb21367-be26-2634-d90f-bc8182d3d0b2/4547366699760.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1860538548",
+			"title": "AIZO",
+			"artist": "King Gnu",
+			"album": "AIZO - Single",
+			"durationMs": 215858,
+			"url": "https://music.apple.com/jp/album/aizo/1860538546?i=1860538548",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/29/a2/1a/29a21ac0-9c04-75cc-4b46-d1ec4168c0f0/mzaf_15133126017791169575.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9f/8a/0b/9f8a0bc1-e6ee-5873-4fc9-9a75b0d58e2a/4547366794816.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1538286723",
@@ -487,14 +637,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/21/ca/f3/21caf318-b247-7c1b-b782-77f569d0b7f2/075679739889.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1802099493",
-			"title": "質問、恋って何でしょうか? (feat. ハコニワリリィ)",
-			"artist": "MARUMOCHI from HoneyWorks",
-			"album": "質問、恋って何でしょうか? (feat. ハコニワリリィ) - EP",
-			"durationMs": 183720,
-			"url": "https://music.apple.com/jp/album/%E8%B3%AA%E5%95%8F-%E6%81%8B%E3%81%A3%E3%81%A6%E4%BD%95%E3%81%A7%E3%81%97%E3%82%87%E3%81%86%E3%81%8B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1802099492?i=1802099493",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/85/c9/0f85c911-2932-31e0-893b-13cb49b77067/mzaf_6950154421065402166.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ad/c4/ff/adc4ff0e-46e7-b47e-cbca-d83ad8b00e9b/PCSP_06440_A.jpg/{w}x{h}bb.jpg"
+			"id": "1837658529",
+			"title": "IRIS OUT",
+			"artist": "米津玄師",
+			"album": "IRIS OUT - Single",
+			"durationMs": 151573,
+			"url": "https://music.apple.com/jp/album/iris-out/1837658528?i=1837658529",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/90/85/cb/9085cb94-33c8-78bc-b8a6-4750232a210d/mzaf_5526054165895597852.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e0/f9/f1/e0f9f1f3-a088-b28d-6760-a28accabc705/4547366775181.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1193701392",
@@ -507,16 +657,6 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/15/e6/e8/15e6e8a4-4190-6a8b-86c3-ab4a51b88288/190295851286.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1742492071",
-			"title": "視界の隅 朽ちる音 (新川崎(仮))",
-			"artist": "トゲナシトゲアリ",
-			"album": "視界の隅 朽ちる音 (新川崎(仮)) - Single",
-			"durationMs": 188507,
-			"url": "https://music.apple.com/jp/album/%E8%A6%96%E7%95%8C%E3%81%AE%E9%9A%85-%E6%9C%BD%E3%81%A1%E3%82%8B%E9%9F%B3-%E6%96%B0%E5%B7%9D%E5%B4%8E-%E4%BB%AE/1742492070?i=1742492071",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/f2/43/b3f2437d-954d-eae4-ceb6-30a32754236e/mzaf_5543871754770818741.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5e/23/df/5e23df18-f169-232a-e13a-426accb05052/24UMGIM43541.rgb.jpg/{w}x{h}bb.jpg"
-		},
-		{
 			"id": "1737134872",
 			"title": "さよーならまたいつか!- Sayonara",
 			"artist": "米津玄師",
@@ -527,14 +667,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2b/d1/33/2bd13372-77d7-63c0-3f10-65f497c9aec3/4547366679601.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1841346383",
-			"title": "青春のシルエット",
-			"artist": "H△G",
-			"album": "青春のシルエット - Single",
-			"durationMs": 160523,
-			"url": "https://music.apple.com/jp/album/%E9%9D%92%E6%98%A5%E3%81%AE%E3%82%B7%E3%83%AB%E3%82%A8%E3%83%83%E3%83%88/1841346373?i=1841346383",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/29/a9/d2/29a9d25a-73ec-dc0d-82c7-59a2d2315354/mzaf_698481791540609027.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/78/83/5d788376-7850-0406-52db-240127a4b9b2/4540774746385.jpg/{w}x{h}bb.jpg"
+			"id": "6781198668",
+			"title": "なんもねえ",
+			"artist": "忘れらんねえよ",
+			"album": "なんもねえ - Single",
+			"durationMs": 171000,
+			"url": "https://music.apple.com/jp/album/%E3%81%AA%E3%82%93%E3%82%82%E3%81%AD%E3%81%88/6781198667?i=6781198668",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/28/83/c9288393-3515-ef7b-6d51-1186cf21bedc/mzaf_14081471784850322326.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6e/28/00/6e280007-5f1f-388e-4041-e593d43d1297/4988021077361.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1441493343",
@@ -557,24 +697,24 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/68/e4/1d/68e41dc0-1413-c964-62ff-6d7650438c38/4540774247172.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1537331532",
-			"title": "世界は恋に落ちている",
-			"artist": "CHiCO with HoneyWorks",
-			"album": "世界は恋に落ちている - EP",
-			"durationMs": 311293,
-			"url": "https://music.apple.com/jp/album/%E4%B8%96%E7%95%8C%E3%81%AF%E6%81%8B%E3%81%AB%E8%90%BD%E3%81%A1%E3%81%A6%E3%81%84%E3%82%8B/1537331528?i=1537331532",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/93/d5/4f93d51e-2409-e59b-134d-bce07bd892a2/mzaf_8415565118845692518.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/8a/89/d9/8a89d9a0-0258-8b5a-6879-d9b221d37be4/jacket_SMCL00344B00Z_550.jpg/{w}x{h}bb.jpg"
+			"id": "1815403436",
+			"title": "Good Times",
+			"artist": "RIP SLYME",
+			"album": "GREATEST FIVE",
+			"durationMs": 278800,
+			"url": "https://music.apple.com/jp/album/good-times/1815402986?i=1815403436",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/67/ef/4e/67ef4e51-b8e9-0c0c-b366-36e9d59b2624/mzaf_13429960608509349940.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a5/87/2d/a5872d72-0613-6f28-9f2d-11300c325eaf/5021732816757.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "6767490584",
-			"title": "ガラクタロード",
-			"artist": "初星学園",
-			"album": "ガラクタロード - Single",
-			"durationMs": 223071,
-			"url": "https://music.apple.com/jp/album/%E3%82%AC%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%AD%E3%83%BC%E3%83%89/6767490578?i=6767490584",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/b2/13/e8b21355-3fef-7000-9287-a44fc1d0f50f/mzaf_12544593076355312026.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/df/44/41df44ef-476f-7d0a-bfa4-21f73738c853/PA00218612_0_246017_jacket.jpg/{w}x{h}bb.jpg"
+			"id": "1889076498",
+			"title": "君のせいで愛してる",
+			"artist": "CHiCO with HoneyWorks",
+			"album": "君のせいで愛してる - Single",
+			"durationMs": 225080,
+			"url": "https://music.apple.com/jp/album/%E5%90%9B%E3%81%AE%E3%81%9B%E3%81%84%E3%81%A7%E6%84%9B%E3%81%97%E3%81%A6%E3%82%8B/1889076497?i=1889076498",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/ea/4c/56ea4c60-cbf7-e487-b865-73f65990a650/mzaf_16075714678059906773.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/53/73/e3/5373e38a-fb97-9202-ab36-6bf038bab07c/4571614182230.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1891006060",
@@ -607,6 +747,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c4/c7/15/c4c7150a-c72d-c6ba-f07f-c9c4342ec764/4547366728958.jpg/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "1535627511",
+			"title": "17才",
+			"artist": "ハルカトミユキ",
+			"album": "17才 - Single",
+			"durationMs": 271633,
+			"url": "https://music.apple.com/jp/album/17%E6%89%8D/1535627509?i=1535627511",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ab/33/91/ab33915c-e129-c759-2de8-2eaf6b79f2ae/mzaf_4179240164870103765.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c1/76/a4/c176a40c-fe08-290e-5b48-cd73ee1f5593/jacket_AIXX01343B00Z_550.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "838212735",
 			"title": "Little Braver",
 			"artist": "LiSA & VISUAL ARTS / Key",
@@ -617,14 +767,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/28/8c/c2/288cc24f-b2fa-9582-6f71-c8ae48023c6f/4933032006039_cover.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "838212736",
-			"title": "Shine Days",
-			"artist": "LiSA & VISUAL ARTS / Key",
-			"album": "TVアニメーション『Angel Beats!』劇中歌 Girls Dead Monster「Little Braver」 - Single",
-			"durationMs": 296640,
-			"url": "https://music.apple.com/jp/album/shine-days/838212719?i=838212736",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/eb/99/4beb9903-9281-27ff-fc61-68a4d6543d73/mzaf_1683718355955963082.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/28/8c/c2/288cc24f-b2fa-9582-6f71-c8ae48023c6f/4933032006039_cover.png/{w}x{h}bb.jpg"
+			"id": "1537451763",
+			"title": "光るなら",
+			"artist": "Goose house",
+			"album": "光るなら - EP",
+			"durationMs": 254133,
+			"url": "https://music.apple.com/jp/album/%E5%85%89%E3%82%8B%E3%81%AA%E3%82%89/1537451762?i=1537451763",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/9e/16/fd9e169b-7019-a4fc-d95d-a56ec3363a50/mzaf_6574835773024971167.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c2/2c/b1/c22cb13e-9724-c1ae-c36e-2e313e077321/jacket_SRCL08640B00Z_550.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1734550605",
@@ -635,6 +785,16 @@
 			"url": "https://music.apple.com/jp/album/happy-funny-lucky/1734550603?i=1734550605",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/96/0b/1d960b18-d087-d2d1-052d-8fbe6a7f3711/mzaf_3313197004761298130.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/2c/74/cd/2c74cd39-ed84-e403-f4fb-cdf80216d91b/4540774149834.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1821382352",
+			"title": "すーぱーびっぐらぶ!",
+			"artist": "天狼群",
+			"album": "すーぱーびっぐらぶ! - Single",
+			"durationMs": 249711,
+			"url": "https://music.apple.com/jp/album/%E3%81%99%E3%83%BC%E3%81%B1%E3%83%BC%E3%81%B3%E3%81%A3%E3%81%90%E3%82%89%E3%81%B6/1821382351?i=1821382352",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/01/f3/ed01f3a4-5579-cc21-0cd0-69d20f8a59e1/mzaf_17292202630048303930.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/63/32/7f/63327f81-33fa-28bb-c282-7bbbc2df6177/dj.mstyvdil.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1815402988",
@@ -677,14 +837,24 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e9/99/8e/e9998ed5-e0b8-9ff2-8641-a0b8412a92d3/075679647436.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1837658529",
-			"title": "IRIS OUT",
-			"artist": "米津玄師",
-			"album": "IRIS OUT - Single",
-			"durationMs": 151573,
-			"url": "https://music.apple.com/jp/album/iris-out/1837658528?i=1837658529",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/90/85/cb/9085cb94-33c8-78bc-b8a6-4750232a210d/mzaf_5526054165895597852.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e0/f9/f1/e0f9f1f3-a088-b28d-6760-a28accabc705/4547366775181.jpg/{w}x{h}bb.jpg"
+			"id": "1809290598",
+			"title": "マジで世界変えちゃう5秒前",
+			"artist": "ORANGE RANGE",
+			"album": "マジで世界変えちゃう5秒前 - Single",
+			"durationMs": 156133,
+			"url": "https://music.apple.com/jp/album/%E3%83%9E%E3%82%B8%E3%81%A7%E4%B8%96%E7%95%8C%E5%A4%89%E3%81%88%E3%81%A1%E3%82%83%E3%81%865%E7%A7%92%E5%89%8D/1809290595?i=1809290598",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d3/d8/f3/d3d8f3cd-4f44-33c4-0467-e7970615078e/mzaf_14226327752662978664.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5a/a5/d3/5aa5d37d-f50f-4751-4e3b-521345102572/4547366746488.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1836352947",
+			"title": "ニャオシグニャル",
+			"artist": "みらくらぱーく!",
+			"album": "ニャオシグニャル - EP",
+			"durationMs": 179988,
+			"url": "https://music.apple.com/jp/album/%E3%83%8B%E3%83%A3%E3%82%AA%E3%82%B7%E3%82%B0%E3%83%8B%E3%83%A3%E3%83%AB/1836352946?i=1836352947",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/3f/df/853fdfd3-e9fd-3d80-5291-e04e5d4830b3/mzaf_7278493055519088016.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9a/14/ea/9a14ea3e-084a-6f10-d4ac-793a8e75206c/4540774247738.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1604335301",
@@ -697,14 +867,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/8a/4f/6c/8a4f6cce-3955-92e1-b566-5c5ff715225b/4547366549522.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1815403436",
-			"title": "Good Times",
-			"artist": "RIP SLYME",
-			"album": "GREATEST FIVE",
-			"durationMs": 278800,
-			"url": "https://music.apple.com/jp/album/good-times/1815402986?i=1815403436",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/67/ef/4e/67ef4e51-b8e9-0c0c-b366-36e9d59b2624/mzaf_13429960608509349940.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a5/87/2d/a5872d72-0613-6f28-9f2d-11300c325eaf/5021732816757.jpg/{w}x{h}bb.jpg"
+			"id": "1734551570",
+			"title": "クライマックスアイランド",
+			"artist": "放課後クライマックスガールズ",
+			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 04 - EP",
+			"durationMs": 267200,
+			"url": "https://music.apple.com/jp/album/%E3%82%AF%E3%83%A9%E3%82%A4%E3%83%9E%E3%83%83%E3%82%AF%E3%82%B9%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%B3%E3%83%89/1734551569?i=1734551570",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/06/07/bd/0607bd18-4e71-747c-e502-6d37c4311cef/mzaf_7008186945061459282.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/ea/ac/c2/eaacc294-2959-389c-c310-ce28c55c37b5/4540774241149.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1723169959",
@@ -717,14 +887,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/f4/f6/4ef4f663-3405-0d37-73ec-0b8541583885/4540774739547.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1860538548",
-			"title": "AIZO",
-			"artist": "King Gnu",
-			"album": "AIZO - Single",
-			"durationMs": 215858,
-			"url": "https://music.apple.com/jp/album/aizo/1860538546?i=1860538548",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/29/a2/1a/29a21ac0-9c04-75cc-4b46-d1ec4168c0f0/mzaf_15133126017791169575.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9f/8a/0b/9f8a0bc1-e6ee-5873-4fc9-9a75b0d58e2a/4547366794816.jpg/{w}x{h}bb.jpg"
+			"id": "1734555466",
+			"title": "チョコデート・サンデー",
+			"artist": "園田智代子 (CV.白石晴香)",
+			"album": "THE IDOLM@STER SHINY COLORS COLORFUL FE@THERS -Stella-",
+			"durationMs": 273693,
+			"url": "https://music.apple.com/jp/album/%E3%83%81%E3%83%A7%E3%82%B3%E3%83%87%E3%83%BC%E3%83%88-%E3%82%B5%E3%83%B3%E3%83%87%E3%83%BC/1734555460?i=1734555466",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/ef/ef/d1efeffe-d81f-a21f-4857-d08ff0537de4/mzaf_14214740428857449990.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/ba/a3/25/baa3251c-01b8-c670-221a-49085c053ba9/4540774158614.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1734552665",
@@ -747,14 +917,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/f1/a8/79/f1a879f1-3822-cc4c-23c1-abfeb810a6b8/00851365006042.rgb.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1647132944",
-			"title": "CHAINSAW BLOOD",
-			"artist": "Vaundy",
-			"album": "CHAINSAW BLOOD - Single",
-			"durationMs": 200997,
-			"url": "https://music.apple.com/jp/album/chainsaw-blood/1647132937?i=1647132944",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/13/8b/e1138b12-ad1b-45e6-3545-8c4f8765ce8b/mzaf_16193442776413626505.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c9/de/16/c9de1632-3d12-19c3-2699-22090b4bfcc1/4547366588620.jpg/{w}x{h}bb.jpg"
+			"id": "1839384370",
+			"title": "絶対称賛! (feat. ハコニワリリィ)",
+			"artist": "MARUMOCHI from HoneyWorks",
+			"album": "絶対称賛! (feat. ハコニワリリィ) - EP",
+			"durationMs": 224667,
+			"url": "https://music.apple.com/jp/album/%E7%B5%B6%E5%AF%BE%E7%A7%B0%E8%B3%9B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1839384369?i=1839384370",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a0/b3/f8/a0b3f827-6c94-123b-0d2b-558bcd76998b/mzaf_17018562014311083639.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/16/61/bf/1661bf31-b771-03fa-48cd-0e557e782365/PCSP_06850_A.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1454477905",
@@ -765,6 +935,16 @@
 			"url": "https://music.apple.com/jp/album/aiaiai-feat-%E4%B8%AD%E7%94%B0%E3%83%A4%E3%82%B9%E3%82%BF%E3%82%AB/1454477904?i=1454477905",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/57/1e/40/571e403b-9db7-232e-73f6-4ce1d2d91cbb/mzaf_3708243761984759482.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/33/1c/eb/331ceb64-474e-9012-6660-6bcaaf860dea/dj.scsxwybl.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "6813373404",
+			"title": "リスポーン!!",
+			"artist": "角巻わため",
+			"album": "リスポーン!! - Single",
+			"durationMs": 207000,
+			"url": "https://music.apple.com/jp/album/%E3%83%AA%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%B3/6813373403?i=6813373404",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a0/44/6f/a0446f3a-71a7-dcf6-193d-4a4140fbfb13/mzaf_6245230585543069103.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1c/ed/a2/1ceda2b6-4f34-95bf-021c-b64ce9e177f4/4988021079860.png/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "303171368",
@@ -787,16 +967,6 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3f/87/be/3f87be11-2149-153f-2411-679824e36bc8/4540774251278.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1537451763",
-			"title": "光るなら",
-			"artist": "Goose house",
-			"album": "光るなら - EP",
-			"durationMs": 254133,
-			"url": "https://music.apple.com/jp/album/%E5%85%89%E3%82%8B%E3%81%AA%E3%82%89/1537451762?i=1537451763",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/9e/16/fd9e169b-7019-a4fc-d95d-a56ec3363a50/mzaf_6574835773024971167.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c2/2c/b1/c22cb13e-9724-c1ae-c36e-2e313e077321/jacket_SRCL08640B00Z_550.jpg/{w}x{h}bb.jpg"
-		},
-		{
 			"id": "1734556469",
 			"title": "相合学舎",
 			"artist": "放課後クライマックスガールズ & ノクチル",
@@ -817,14 +987,24 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/e0/bf/fe/e0bffee0-50fe-4b84-5fca-ddf37f05adc4/4547366631364.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1728576114",
-			"title": "Rat A Tat!!!",
-			"artist": "MILLIONSTARS",
-			"album": "THE IDOLM@STER MILLION ANIMATION THE@TER 『Rat A Tat!!!』 - EP",
-			"durationMs": 265533,
-			"url": "https://music.apple.com/jp/album/rat-a-tat/1728576113?i=1728576114",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/a6/49/0f/a6490fd1-fb60-3f89-5c1d-0de9aa71760a/mzaf_15597844651726874531.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/1f/5c/63/1f5c63bb-b541-74a5-f9cf-0fe11c3b695b/4540774244201.jpg/{w}x{h}bb.jpg"
+			"id": "1869843669",
+			"title": "私は、わたしの事が好き。",
+			"artist": "HoneyWorks, 超かぐや姫! & かぐや(cv.夏吉ゆうこ)",
+			"album": "超かぐや姫!",
+			"durationMs": 251423,
+			"url": "https://music.apple.com/jp/album/%E7%A7%81%E3%81%AF-%E3%82%8F%E3%81%9F%E3%81%97%E3%81%AE%E4%BA%8B%E3%81%8C%E5%A5%BD%E3%81%8D/1869843536?i=1869843669",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/23/a7/05/23a70572-879e-a356-ba26-3faaf9715952/mzaf_14772113849473714523.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b3/1b/50/b31b50d3-c70b-3272-bfea-e370638593b3/4550752693389_cover.png/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1888137027",
+			"title": "芽吹くとき",
+			"artist": "yonige",
+			"album": "芽吹くとき - Single",
+			"durationMs": 219200,
+			"url": "https://music.apple.com/jp/album/%E8%8A%BD%E5%90%B9%E3%81%8F%E3%81%A8%E3%81%8D/1888137026?i=1888137027",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c0/8f/9a/c08f9af6-eeb4-3249-aca6-d02b1c6d7b27/mzaf_7141227988188348859.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/2f/62/3a/2f623ab5-c6fd-0848-918d-ed825b358199/4547366816051.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1721298017",
@@ -835,186 +1015,6 @@
 			"url": "https://music.apple.com/jp/album/%E3%81%AA%E3%81%BE%E3%82%89%E3%82%81%E3%82%93%E3%81%93%E3%81%84%E3%82%AE%E3%83%A3%E3%83%AB/1721297716?i=1721298017",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/6f/9d/0f6f9dad-5b70-d184-4d78-00eca7efa5be/mzaf_7763103424051800178.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c3/c6/01/c3c601de-6114-ac92-7d06-c20b29bd8892/dj.qbqzbdje.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1722604244",
-			"title": "ポンポポポン (feat. Pon no Michi ALL STARS)",
-			"artist": "中田花奈",
-			"album": "ポンポポポン (feat. Pon no Michi ALL STARS) - Single",
-			"durationMs": 196667,
-			"url": "https://music.apple.com/jp/album/%E3%83%9D%E3%83%B3%E3%83%9D%E3%83%9D%E3%83%9D%E3%83%B3-feat-pon-no-michi-all-stars/1722604242?i=1722604244",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/f5/ca/5b/f5ca5b0f-ebf6-c9f2-ba2f-1c66197c1def/mzaf_18149738307157622574.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/8d/a0/18/8da018c7-95ab-7445-7fa5-4dc1a22926ad/4547366660777.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1659336142",
-			"title": "ひめごと*クライシスターズ",
-			"artist": "ONIMAI SISTERS(高野麻里佳・石原夏織・金元寿子・津田美波)",
-			"album": "ひめごと*クライシスターズ",
-			"durationMs": 214253,
-			"url": "https://music.apple.com/jp/album/%E3%81%B2%E3%82%81%E3%81%94%E3%81%A8-%E3%82%AF%E3%83%A9%E3%82%A4%E3%82%B7%E3%82%B9%E3%82%BF%E3%83%BC%E3%82%BA/1659336139?i=1659336142",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/a7/73/9e/a7739e00-b227-c7b6-a74d-f0723e059c57/mzaf_10458214790502468009.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c6/fb/fc/c6fbfc44-4bff-2cb2-5868-b8380e5f7cf1/PCCG_02194_A.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1679278167",
-			"title": "アイドル",
-			"artist": "YOASOBI",
-			"album": "アイドル - Single",
-			"durationMs": 213234,
-			"url": "https://music.apple.com/jp/album/%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB/1679278166?i=1679278167",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/db/16/f0db16be-457e-f10f-98b6-f30b11de34e4/mzaf_5189430943078523093.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/3a/17/eb/3a17eb30-eacb-82eb-51df-d1321dbb55bc/197188492205.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1441493350",
-			"title": "Murder (feat. JAŸ-Z)",
-			"artist": "ジャスティン・ティンバーレイク",
-			"album": "The 20/20 Experience - 2 of 2 (Deluxe)",
-			"durationMs": 307559,
-			"url": "https://music.apple.com/jp/album/murder-feat-ja%C3%BF-z/1441493266?i=1441493350",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/e1/6a/5ee16a30-2cff-d2fd-523b-01f07f19b9de/mzaf_14140493286414051933.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/b8/d4/6e/b8d46eaf-afbf-c90d-9307-e2212177ec33/886444128278.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1437481021",
-			"title": "LOVE&JOY (TVアニメ「アニマエール!」挿入歌)",
-			"artist": "XAI",
-			"album": "LOVE&JOY (TVアニメ「アニマエール!」挿入歌) - Single",
-			"durationMs": 258645,
-			"url": "https://music.apple.com/jp/album/love-joy-tv%E3%82%A2%E3%83%8B%E3%83%A1-%E3%82%A2%E3%83%8B%E3%83%9E%E3%82%A8%E3%83%BC%E3%83%AB-%E6%8C%BF%E5%85%A5%E6%AD%8C/1437481019?i=1437481021",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/76/09/47/760947c5-5da5-138f-fdad-7a48841400c1/mzaf_4063210957274337580.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/bf/42/fe/bf42fe89-c3bb-e6b9-6f40-0b986dd9b791/LOVE_JOY_XAI.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1821382352",
-			"title": "すーぱーびっぐらぶ!",
-			"artist": "天狼群",
-			"album": "すーぱーびっぐらぶ! - Single",
-			"durationMs": 249711,
-			"url": "https://music.apple.com/jp/album/%E3%81%99%E3%83%BC%E3%81%B1%E3%83%BC%E3%81%B3%E3%81%A3%E3%81%90%E3%82%89%E3%81%B6/1821382351?i=1821382352",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/01/f3/ed01f3a4-5579-cc21-0cd0-69d20f8a59e1/mzaf_17292202630048303930.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/63/32/7f/63327f81-33fa-28bb-c282-7bbbc2df6177/dj.mstyvdil.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "420878302",
-			"title": "BLACK OUT feat. Lil Wayne & Namie Amuro",
-			"artist": "VERBAL",
-			"album": "VISIONAIR",
-			"durationMs": 223733,
-			"url": "https://music.apple.com/jp/album/black-out-feat-lil-wayne-namie-amuro/420878300?i=420878302",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bd/9c/20/bd9c2015-bd0e-3557-a55b-7108c615a31d/mzaf_8242585126629943646.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/43/ec/0f/43ec0fe9-eeb6-5eb2-5415-5aab3ed4bb9f/mzi.snzzvjfq.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1720898327",
-			"title": "「僕は...」",
-			"artist": "あたらよ",
-			"album": "「僕は...」 - Single",
-			"durationMs": 239762,
-			"url": "https://music.apple.com/jp/album/%E5%83%95%E3%81%AF/1720898176?i=1720898327",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/08/0a/95080aec-b997-b466-4137-3a5df8cff5e1/mzaf_6037085599068075998.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/69/c8/cd/69c8cdb2-06e8-ddec-5189-25ca7b8fbcda/ANTCD-A0000012214.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1792667005",
-			"title": "Abracadabra",
-			"artist": "レディー・ガガ",
-			"album": "MAYHEM",
-			"durationMs": 223398,
-			"url": "https://music.apple.com/jp/album/abracadabra/1792666546?i=1792667005",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7f/f0/f5/7ff0f508-1e7a-fefc-0c78-5bd659286525/mzaf_16241395143868251571.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/be/11/d1/be11d187-1aeb-99f3-01c5-597ed65cdb6a/25UMGIM07433.rgb.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1648272180",
-			"title": "KICK BACK",
-			"artist": "米津玄師",
-			"album": "KICK BACK - Single",
-			"durationMs": 193495,
-			"url": "https://music.apple.com/jp/album/kick-back/1648272179?i=1648272180",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/86/2d/45/862d4572-805c-3a72-49a4-905a8c327888/mzaf_14805576631717868964.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/4e/a8/75/4ea875d1-bdb6-9b83-185a-646391cbffbd/4547366589849.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1839384370",
-			"title": "絶対称賛! (feat. ハコニワリリィ)",
-			"artist": "MARUMOCHI from HoneyWorks",
-			"album": "絶対称賛! (feat. ハコニワリリィ) - EP",
-			"durationMs": 224667,
-			"url": "https://music.apple.com/jp/album/%E7%B5%B6%E5%AF%BE%E7%A7%B0%E8%B3%9B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1839384369?i=1839384370",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a0/b3/f8/a0b3f827-6c94-123b-0d2b-558bcd76998b/mzaf_17018562014311083639.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/16/61/bf/1661bf31-b771-03fa-48cd-0e557e782365/PCSP_06850_A.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1280185646",
-			"title": "Best Friend (feat. NERVO, The Knocks & Alisa Ueno)",
-			"artist": "SOFI TUKKER",
-			"album": "Best Friend (feat. NERVO, The Knocks & Alisa Ueno) - Single",
-			"durationMs": 184880,
-			"url": "https://music.apple.com/jp/album/best-friend-feat-nervo-the-knocks-alisa-ueno/1280185637?i=1280185646",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7f/a3/13/7fa31389-75f1-5dd9-21ae-92d0a1071884/mzaf_10920148239697125109.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/6b/b2/c9/6bb2c95e-78eb-8bc9-baa4-386ebe9d71d0/0617465898556.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "346713765",
-			"title": "Do Ya Wanna Taste It",
-			"artist": "Wig Wam",
-			"album": "Non Stop Rock'n Roll",
-			"durationMs": 176973,
-			"url": "https://music.apple.com/jp/album/do-ya-wanna-taste-it/346713757?i=346713765",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/70/71/79/70717986-4265-07dc-a19d-6f24ca9ef393/mzaf_14999850518979506614.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/74/0b/93/740b9372-bf71-23f0-9087-b7bc073439a7/7332334353938.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1839482501",
-			"title": "Eye of the Storm",
-			"artist": "ONE OK ROCK",
-			"album": "Eye of the Storm",
-			"durationMs": 181533,
-			"url": "https://music.apple.com/jp/album/eye-of-the-storm/1839482498?i=1839482501",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/c5/02/04c5028a-d629-3dfd-dc70-92a5dc64eb74/mzaf_7340050713159355834.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/11/17/b3/1117b383-44e1-cd43-e8b7-598ea880917e/25UMGIM89658.rgb.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1463236498",
-			"title": "Rescue Me",
-			"artist": "ワンリパブリック",
-			"album": "Rescue Me - Single",
-			"durationMs": 158900,
-			"url": "https://music.apple.com/jp/album/rescue-me/1463236194?i=1463236498",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/12/18/0a1218c5-ba65-47d2-300d-dc90447404a4/mzaf_4089913127713972622.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/0a/cc/7f/0acc7f2a-963c-8d3e-d90d-ced0ec13d71d/19UMGIM42096.rgb.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1468058704",
-			"title": "You Need To Calm Down",
-			"artist": "テイラー・スウィフト",
-			"album": "Lover",
-			"durationMs": 171352,
-			"url": "https://music.apple.com/jp/album/you-need-to-calm-down/1468058165?i=1468058704",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e8/80/4f/e8804fa1-6118-74fd-4602-b96969ebef41/mzaf_5457103975229379192.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/49/3d/ab/493dab54-f920-9043-6181-80993b8116c9/19UMGIM53909.rgb.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1734555466",
-			"title": "チョコデート・サンデー",
-			"artist": "園田智代子 (CV.白石晴香)",
-			"album": "THE IDOLM@STER SHINY COLORS COLORFUL FE@THERS -Stella-",
-			"durationMs": 273693,
-			"url": "https://music.apple.com/jp/album/%E3%83%81%E3%83%A7%E3%82%B3%E3%83%87%E3%83%BC%E3%83%88-%E3%82%B5%E3%83%B3%E3%83%87%E3%83%BC/1734555460?i=1734555466",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/ef/ef/d1efeffe-d81f-a21f-4857-d08ff0537de4/mzaf_14214740428857449990.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/ba/a3/25/baa3251c-01b8-c670-221a-49085c053ba9/4540774158614.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "78994094",
-			"title": "be your girl",
-			"artist": "河辺千恵子",
-			"album": "brilliance",
-			"durationMs": 271013,
-			"url": "https://music.apple.com/jp/album/be-your-girl/78994172?i=78994094",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/82/49/52824914-d457-b48b-97de-c5c6ac27c930/mzaf_2839336465249931978.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/39/97/99/399799d3-b7d7-c12c-e010-a8456dbaf732/4988021815062.png/{w}x{h}bb.jpg"
 		}
 	]
 }
