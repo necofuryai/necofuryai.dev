@@ -55,7 +55,7 @@ if (isLocal) {
 			import: "default",
 		},
 	);
-	let normalizedPath = path
+	const normalizedPath = path
 		.normalize(path.join("../../", basePath, src))
 		.replace(/\\/g, "/");
 	const file = files[normalizedPath];
