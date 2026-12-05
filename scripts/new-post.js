@@ -49,11 +49,13 @@ description: ''
 image: ''
 tags: []
 category: ''
-draft: false 
+draft: true
 lang: ''
 ---
 `;
 
 fs.writeFileSync(path.join(targetDir, fileName), content);
 
-console.log(`Post ${fullPath} created`);
+console.log(
+	`Post ${fullPath} created as a draft; remove draft: true to publish it`,
+);
