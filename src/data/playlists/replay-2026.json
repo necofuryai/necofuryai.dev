@@ -1,7 +1,7 @@
 {
 	"placeholder": false,
 	"order": 1,
-	"fetchedAt": "2026-12-01T03:59:50.908Z",
+	"fetchedAt": "2026-12-08T03:03:37.100Z",
 	"id": "pl.rp-lellcVyY1yj",
 	"storefront": "jp",
 	"name": "リプレイ2026",
@@ -67,6 +67,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/40/6f/fe/406ffe67-b650-6f46-5aa6-c6dc947e23b5/4547366818246.jpg/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "6767490584",
+			"title": "ガラクタロード",
+			"artist": "初星学園",
+			"album": "ガラクタロード - Single",
+			"durationMs": 223071,
+			"url": "https://music.apple.com/jp/album/%E3%82%AC%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%AD%E3%83%BC%E3%83%89/6767490578?i=6767490584",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/b2/13/e8b21355-3fef-7000-9287-a44fc1d0f50f/mzaf_12544593076355312026.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/df/44/41df44ef-476f-7d0a-bfa4-21f73738c853/PA00218612_0_246017_jacket.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1856531495",
 			"title": "KAWAII♡めたもる交響曲",
 			"artist": "I'm a Cutie Finder",
@@ -87,14 +97,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3f/87/be/3f87be11-2149-153f-2411-679824e36bc8/4540774251278.png/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "6767490584",
-			"title": "ガラクタロード",
-			"artist": "初星学園",
-			"album": "ガラクタロード - Single",
-			"durationMs": 223071,
-			"url": "https://music.apple.com/jp/album/%E3%82%AC%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%AD%E3%83%BC%E3%83%89/6767490578?i=6767490584",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/b2/13/e8b21355-3fef-7000-9287-a44fc1d0f50f/mzaf_12544593076355312026.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/df/44/41df44ef-476f-7d0a-bfa4-21f73738c853/PA00218612_0_246017_jacket.jpg/{w}x{h}bb.jpg"
+			"id": "6815915315",
+			"title": "影響力∞アイドル (feat. ハコニワリリィ)",
+			"artist": "MARUMOCHI from HoneyWorks",
+			"album": "影響力∞アイドル (feat. ハコニワリリィ) - EP",
+			"durationMs": 206827,
+			"url": "https://music.apple.com/jp/album/%E5%BD%B1%E9%9F%BF%E5%8A%9B-%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/6815915313?i=6815915315",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/0d/1b/e00d1bfb-aa03-7e71-2023-89be93e5156e/mzaf_15675078748539821715.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/01/73/b2/0173b2c2-3b9c-ae27-8694-09d1fd957b84/28780.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1886240225",
@@ -127,14 +137,14 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/66/4a/16/664a1689-92d3-1523-e189-d7bc1797a7a5/ANTCD-A0000019264.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "6815915315",
-			"title": "影響力∞アイドル (feat. ハコニワリリィ)",
-			"artist": "MARUMOCHI from HoneyWorks",
-			"album": "影響力∞アイドル (feat. ハコニワリリィ) - EP",
-			"durationMs": 206827,
-			"url": "https://music.apple.com/jp/album/%E5%BD%B1%E9%9F%BF%E5%8A%9B-%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/6815915313?i=6815915315",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/0d/1b/e00d1bfb-aa03-7e71-2023-89be93e5156e/mzaf_15675078748539821715.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/01/73/b2/0173b2c2-3b9c-ae27-8694-09d1fd957b84/28780.jpg/{w}x{h}bb.jpg"
+			"id": "6823148846",
+			"title": "Intentions",
+			"artist": "宇多田ヒカル",
+			"album": "Intentions - Single",
+			"durationMs": 216923,
+			"url": "https://music.apple.com/jp/album/intentions/6823148837?i=6823148846",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9e/53/2a/9e532a43-87f4-8846-25c0-fb94e9c46720/mzaf_14434687722982653908.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b4/b2/1b/b4b21bae-36d7-642d-848a-e62e9d1609d0/4547366862591.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "6794271993",
@@ -175,16 +185,6 @@
 			"url": "https://music.apple.com/jp/album/chainsaw-blood/1647132937?i=1647132944",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/13/8b/e1138b12-ad1b-45e6-3545-8c4f8765ce8b/mzaf_16193442776413626505.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c9/de/16/c9de1632-3d12-19c3-2699-22090b4bfcc1/4547366588620.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "6823148846",
-			"title": "Intentions",
-			"artist": "宇多田ヒカル",
-			"album": "Intentions - Single",
-			"durationMs": 216923,
-			"url": "https://music.apple.com/jp/album/intentions/6823148837?i=6823148846",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9e/53/2a/9e532a43-87f4-8846-25c0-fb94e9c46720/mzaf_14434687722982653908.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b4/b2/1b/b4b21bae-36d7-642d-848a-e62e9d1609d0/4547366862591.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1860538548",
@@ -447,6 +447,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c1/c8/58/c1c85882-af3b-135d-d795-fd4c8b87d7e9/jacket_SRCL07241B00Z_550.jpg/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "6812190650",
+			"title": "風の中は走るっきゃないっ!",
+			"artist": "三月のパンタシア",
+			"album": "風の中は走るっきゃないっ! - Single",
+			"durationMs": 223007,
+			"url": "https://music.apple.com/jp/album/%E9%A2%A8%E3%81%AE%E4%B8%AD%E3%81%AF%E8%B5%B0%E3%82%8B%E3%81%A3%E3%81%8D%E3%82%83%E3%81%AA%E3%81%84%E3%81%A3/6812190429?i=6812190650",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7e/cb/c3/7ecbc310-f648-1d47-07c8-6517bac479f2/mzaf_14561861803078255862.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/92/29/ae/9229aea9-b7c4-6f43-18c6-b4b033d61c72/4547366854893.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1537433534",
 			"title": "CORE PRIDE",
 			"artist": "UVERworld",
@@ -659,12 +669,22 @@
 		{
 			"id": "1869843691",
 			"title": "Reply",
-			"artist": "KZ, 超かぐや姫! & かぐや(cv.夏吉ゆうこ)",
+			"artist": "KZ, かぐや(cv.夏吉ゆうこ) & 超かぐや姫!",
 			"album": "超かぐや姫!",
 			"durationMs": 269343,
 			"url": "https://music.apple.com/jp/album/reply/1869843536?i=1869843691",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b0/f1/8b/b0f18b4d-4188-fbfe-147c-9514834380d5/mzaf_4669912705375990672.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b3/1b/50/b31b50d3-c70b-3272-bfea-e370638593b3/4550752693389_cover.png/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "6816800580",
+			"title": "Agitato",
+			"artist": "初星学園",
+			"album": "Agitato - Single",
+			"durationMs": 202000,
+			"url": "https://music.apple.com/jp/album/agitato/6816800575?i=6816800580",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/2e/b7/7d2eb766-03ac-6897-8f8b-a79392aa0a5b/mzaf_5230869230407404945.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f3/b1/13/f3b11306-f2ad-f33f-67ec-b63147ffd358/PA00229432_0_255513_jacket.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "1734578458",
@@ -715,6 +735,26 @@
 			"url": "https://music.apple.com/jp/album/feel/1821656926?i=1821656927",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/d3/f6/b0d3f6e4-2b0e-4537-dee9-61d5dbff319d/mzaf_17226342504095358552.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/43/33/7b/43337bca-c308-bc0a-23e0-aaec37562611/4547366759075.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1828134663",
+			"title": "自己肯定感爆上げ↑↑しゅきしゅきソング",
+			"artist": "初星学園 & 藤田ことね",
+			"album": "自己肯定感爆上げ↑↑しゅきしゅきソング - Single",
+			"durationMs": 234789,
+			"url": "https://music.apple.com/jp/album/%E8%87%AA%E5%B7%B1%E8%82%AF%E5%AE%9A%E6%84%9F%E7%88%86%E4%B8%8A%E3%81%92-%E3%81%97%E3%82%85%E3%81%8D%E3%81%97%E3%82%85%E3%81%8D%E3%82%BD%E3%83%B3%E3%82%B0/1828134656?i=1828134663",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/87/d0/86/87d08600-e47e-8f4e-a134-a78cc68f4f73/mzaf_5954897362821951801.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/26/49/62/2649628b-04b4-961f-5293-541941649047/PA00198228_0_226815_jacket.jpg/{w}x{h}bb.jpg"
+		},
+		{
+			"id": "1745451771",
+			"title": "Happier",
+			"artist": "シーズ",
+			"album": "THE IDOLM@STER SHINY COLORS Song for Prism Happier / 枕木の歌【シーズ盤】 - EP",
+			"durationMs": 229253,
+			"url": "https://music.apple.com/jp/album/happier/1745451770?i=1745451771",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/61/e4/2e/61e42e11-2505-ea17-e917-c682c5314cde/mzaf_222744752513829363.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/85/b3/8d85b319-9f2d-2945-4985-774b0372601f/4540774245284.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "6836142604",
@@ -827,6 +867,16 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e8/2c/0b/e82c0b46-059b-0c32-81d7-a5725473e438/4540774907229.png/{w}x{h}bb.jpg"
 		},
 		{
+			"id": "1537252786",
+			"title": "to the beginning",
+			"artist": "Kalafina",
+			"album": "THE BEST “Blue”",
+			"durationMs": 256053,
+			"url": "https://music.apple.com/jp/album/to-the-beginning/1537252413?i=1537252786",
+			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/92/13/37921316-7a8e-a03e-800e-b2a3bbaad78b/mzaf_15133505924737302848.plus.aac.p.m4a",
+			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b3/27/08/b3270879-3815-ca3b-6ac6-ba1714280121/jacket_SECL01535B00Z_550.jpg/{w}x{h}bb.jpg"
+		},
+		{
 			"id": "1458825378",
 			"title": "ベイビー・カム・バック",
 			"artist": "プレイヤー",
@@ -867,16 +917,6 @@
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/aa/33/55/aa335541-9932-d73c-6b1e-62bd484fc83d/4547366642308.jpg/{w}x{h}bb.jpg"
 		},
 		{
-			"id": "1745451771",
-			"title": "Happier",
-			"artist": "シーズ",
-			"album": "THE IDOLM@STER SHINY COLORS Song for Prism Happier / 枕木の歌【シーズ盤】 - EP",
-			"durationMs": 229253,
-			"url": "https://music.apple.com/jp/album/happier/1745451770?i=1745451771",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/61/e4/2e/61e42e11-2505-ea17-e917-c682c5314cde/mzaf_222744752513829363.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/85/b3/8d85b319-9f2d-2945-4985-774b0372601f/4540774245284.jpg/{w}x{h}bb.jpg"
-		},
-		{
 			"id": "6798213502",
 			"title": "来れ恋・至れ愛",
 			"artist": "恋太郎ファミリー",
@@ -885,16 +925,6 @@
 			"url": "https://music.apple.com/jp/album/%E6%9D%A5%E3%82%8C%E6%81%8B-%E8%87%B3%E3%82%8C%E6%84%9B/6798213496?i=6798213502",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/b0/fc/20b0fc99-4619-4b7d-331b-31a796bc263d/mzaf_8272460723936539125.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d6/f8/0c/d6f80c5f-1ded-8d19-c71a-38fbdc2336d1/4540774248292.png/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "6812190650",
-			"title": "風の中は走るっきゃないっ!",
-			"artist": "三月のパンタシア",
-			"album": "風の中は走るっきゃないっ! - Single",
-			"durationMs": 223007,
-			"url": "https://music.apple.com/jp/album/%E9%A2%A8%E3%81%AE%E4%B8%AD%E3%81%AF%E8%B5%B0%E3%82%8B%E3%81%A3%E3%81%8D%E3%82%83%E3%81%AA%E3%81%84%E3%81%A3/6812190429?i=6812190650",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7e/cb/c3/7ecbc310-f648-1d47-07c8-6517bac479f2/mzaf_14561861803078255862.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/92/29/ae/9229aea9-b7c4-6f43-18c6-b4b033d61c72/4547366854893.jpg/{w}x{h}bb.jpg"
 		},
 		{
 			"id": "6770485838",
@@ -985,36 +1015,6 @@
 			"url": "https://music.apple.com/jp/album/jane-doe/1840081735?i=1840081736",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/62/c4/e562c413-da81-e035-012b-4b66a15905f3/mzaf_11070624371709155420.plus.aac.p.m4a",
 			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/73/91/aa/7391aabc-81d8-2bcb-3b0f-8e24bc855745/4547366775211.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1884248346",
-			"title": "Petals",
-			"artist": "Orangestar",
-			"album": "Petals - Single",
-			"durationMs": 172723,
-			"url": "https://music.apple.com/jp/album/petals/1884248344?i=1884248346",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9d/ee/f9/9deef984-c114-1e27-5541-2a8ebe950d36/mzaf_2841575864250359321.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/c4/c0/afc4c0dd-bfc3-d785-f58d-9fd1867f6400/820200642127.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "6810162494",
-			"title": "初恋リプライ (feat. 星川サラ)",
-			"artist": "MARUMOCHI from HoneyWorks",
-			"album": "初恋リプライ (feat. 星川サラ) - Single",
-			"durationMs": 224653,
-			"url": "https://music.apple.com/jp/album/%E5%88%9D%E6%81%8B%E3%83%AA%E3%83%97%E3%83%A9%E3%82%A4-feat-%E6%98%9F%E5%B7%9D%E3%82%B5%E3%83%A9/6810162490?i=6810162494",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/60/94/e8/6094e840-862e-4f6b-cbcb-50ba751c4130/mzaf_6210513012801574948.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a8/85/f5/a885f5b4-272a-ed09-e351-d078d0b009c2/28719.jpg/{w}x{h}bb.jpg"
-		},
-		{
-			"id": "1696562318",
-			"title": "おしりぷり音頭",
-			"artist": "名取さな",
-			"album": "おしりぷり音頭 - Single",
-			"durationMs": 160714,
-			"url": "https://music.apple.com/jp/album/%E3%81%8A%E3%81%97%E3%82%8A%E3%81%B7%E3%82%8A%E9%9F%B3%E9%A0%AD/1696562304?i=1696562318",
-			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/ee/29/ec/ee29ec75-adb0-9444-51a1-a0194a5ae93d/mzaf_3731130123242212662.plus.aac.p.m4a",
-			"artworkUrlTemplate": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/25/7f/21/257f2139-2419-38cc-19e6-98b365f47479/PA00120045_1_167681_jacket.jpg/{w}x{h}bb.jpg"
 		}
 	]
 }
