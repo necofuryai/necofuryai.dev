@@ -34,15 +34,12 @@ const replay = getThreeYearReplay(playlists);
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h1 class="text-3xl font-bold text-90">{i18n(I18nKey.playlists)}</h1>
 				<nav aria-label="プレイリストを選ぶ" class="flex w-full flex-wrap gap-1.5 sm:w-auto sm:gap-2">
-					{playlists.map(({ slug, label, playlist }) => (
+					{playlists.map(({ slug, label }) => (
 						<a
 							href={`#${slug}`}
 							data-no-swup
-							class="btn-regular min-h-[40px] grow gap-1.5 rounded-full px-2 text-sm font-medium whitespace-nowrap sm:px-4"
+							class="btn-regular min-h-[40px] grow rounded-lg px-2 text-sm font-medium whitespace-nowrap sm:px-4"
 						>
-							{playlist.artwork?.bgColor && (
-								<span class="size-2 rounded-full" style={`background-color:#${playlist.artwork.bgColor}`} aria-hidden="true" />
-							)}
 							{label}
 						</a>
 					))}

@@ -85,6 +85,9 @@ const showRanks = Astro.slots.has("default");
 </li>
 
 <style>
+	.am-track a[href]:is(:hover, :focus-visible) [data-am-title] {
+		color: var(--primary-text);
+	}
 	.am-track:has([data-am-playing]) {
 		background: color-mix(in oklab, var(--am-bg, var(--primary)) 12%, var(--card-bg));
 		box-shadow: inset 3px 0 var(--am-bg, var(--primary));
