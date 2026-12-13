@@ -1207,7 +1207,11 @@ test("playlist shortcuts follow the current Replay files and keep the top five v
 	for (const shortcut of await shortcuts.locator("a").all()) {
 		await expect(shortcut).toHaveAttribute("data-no-swup");
 		await expect(shortcut).toHaveCSS("border-radius", buttonRadius);
-		expect((await shortcut.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+		// The entry animation can round a 40px bounding box down to 39.99998px.
+		const height = await shortcut.evaluate((link) =>
+			Number.parseFloat(getComputedStyle(link).height),
+		);
+		expect(height).toBeGreaterThanOrEqual(40);
 	}
 	const replay = getThreeYearReplay(lists);
 	const favorites = page.getByRole("region", { name: "3年連続で聴いた曲" });
