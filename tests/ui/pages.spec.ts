@@ -856,7 +856,51 @@ test("about page exposes the profile and experience timeline", async ({
 	const experienceItems = page.locator(
 		'section[aria-labelledby="experience-heading"] > ol > li',
 	);
-	expect(await experienceItems.count()).toBeGreaterThan(0);
+	await expect(experienceItems).toHaveCount(6);
+	await expect(experienceItems.filter({ hasText: "–Now" })).toHaveCount(1);
+	await expect(experienceItems.first()).toContainText("2026–Now");
+	await expect(experienceItems.first().getByRole("heading")).toHaveText(
+		"Software Engineer, B2B Support Systems",
+	);
+	await expect(experienceItems.first()).toContainText(
+		/TypeScript.*Hono.*Next\.js/,
+	);
+	await expect(
+		experienceItems.filter({ hasText: "Cloud Infrastructure & CI/CD Lead" }),
+	).toContainText("2025–2026");
+});
+
+test("about separates personal projects from employment and links only the public repositories", async ({
+	page,
+}) => {
+	await page.goto("/about/", { waitUntil: "load" });
+	await expect(page.locator("main h2")).toHaveText([
+		"Experience",
+		"Personal Projects",
+		"Open Source",
+	]);
+	const section = page.getByRole("region", { name: "Personal Projects" });
+	const cards = section.locator(":scope > ul > li");
+	await expect(cards.locator("h3")).toHaveText([
+		"iOS Productivity App",
+		"depatrol",
+		"Genko",
+	]);
+	await expect(cards.first().locator("a")).toHaveCount(0);
+	await expect(section.getByRole("link")).toHaveCount(2);
+	await expect(section.getByRole("link", { name: "depatrol" })).toHaveAttribute(
+		"href",
+		"https://github.com/necofuryai/depatrol",
+	);
+	await expect(section.getByRole("link", { name: "Genko" })).toHaveAttribute(
+		"href",
+		"https://github.com/necofuryai/genko-zed",
+	);
+	await expect(section).not.toContainText(/\d{4}–Now/);
+	for (const card of await cards.all()) {
+		const tags = card.getByRole("list", { name: "Technologies" });
+		await expect(tags.getByRole("listitem").first()).toBeVisible();
+	}
 });
 
 test("about page lists open source contributions with a status on each", async ({
@@ -950,6 +994,7 @@ test("links use the readable --primary-text color in both themes", async ({
 				// Headings carry a hidden a.anchor first; check the visible body link
 				".custom-md a:not(.anchor)",
 				'a[href="/privacy/"]',
+				'section[aria-labelledby="personal-projects-heading"] h3 a',
 				'section[aria-labelledby="open-source-heading"] h3 a',
 			].map((selector) => {
 				const element = document.querySelector(selector);
@@ -966,12 +1011,14 @@ test("links use the readable --primary-text color in both themes", async ({
 		light.primaryText,
 		light.primaryText,
 		light.primaryText,
+		light.primaryText,
 	]);
 
 	await reloadInDarkMode(page);
 	const dark = await readColors();
 	expect(dark.primaryText).toBe(dark.primary);
 	expect(dark.links).toEqual([
+		dark.primaryText,
 		dark.primaryText,
 		dark.primaryText,
 		dark.primaryText,
