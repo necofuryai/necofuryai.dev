@@ -28,9 +28,11 @@ Fix such an alert by hand. Run `pnpm update <package> --lockfile-only --config.m
 
 ## `audit.ignore`
 
-`audit.ignore` in `pnpm-workspace.yaml` holds GHSA-gcqx-w48m-w2h4 in `deepmerge`, which only `@sveltejs/vite-plugin-svelte` uses. The advisory lets a `__proto__` key in a merged source set the prototype of objects in the merge result. No release fixes it: 4.3.1 is the latest, and the maintainer declined to fix it in TehShrike/deepmerge#273. The plugin does run the affected `mergeObject()`, so its Dependabot alert is dismissed as a tolerable risk rather than as not used, but it merges only its own defaults and values with the options `@astrojs/svelte` passes from `astro.config.mjs` while Vite resolves its config, so no outside data reaches it, and no deepmerge code reaches `dist`. Do not override it with a patched fork: the forks on npm are new single-maintainer packages, a larger supply-chain risk than this advisory poses to a build-time merge of the repository's own config. Remove the entry once the advisory is withdrawn, a deepmerge release fixes it, or `@sveltejs/vite-plugin-svelte` stops depending on deepmerge, as sveltejs/vite-plugin-svelte#1415 proposes.
+The project has no `audit.ignore` entries. The last exception became unnecessary when [`@sveltejs/vite-plugin-svelte` 7.3.3](https://github.com/sveltejs/vite-plugin-svelte/releases/tag/@sveltejs%2Fvite-plugin-svelte@7.3.3) dropped its dependency on `deepmerge`.
 
-When an advisory is withdrawn, GitHub drops its alert without a dismissal, but the entry stays: `pnpm audit` does not warn about stale entries, and `pnpm audit --fix` prunes them only when `audit.ignorePrune: true` is set in `pnpm-workspace.yaml` (pnpm 12.0.0 or later, off by default; verified with pnpm 12.9.1), so remove it by hand. Edit `audit.ignore` by hand: on pnpm 12.9.1, `pnpm audit --ignore` appends the ID to an existing `audit.ignore` list but re-renders that block, dropping the comments inside it and the blank line after it, while the rest of the file is preserved. The explanatory comment therefore sits above the `audit:` key, where the writer leaves it.
+Remove an exception when the advisory is withdrawn or `pnpm-lock.yaml` no longer contains an affected version. Run `pnpm audit` after removing it. pnpm 12.9.1 does not warn about stale entries, and `pnpm audit --fix` prunes them only with `audit.ignorePrune: true` (off by default).
+
+Edit `audit.ignore` by hand. In pnpm 12.9.1, `pnpm audit --ignore` rewrites the `ignore:` block and drops comments inside it. Keep the reason for any exception and the conditions for removing it above the `audit:` key.
 
 ## Removing an optional peer of Vite
 
