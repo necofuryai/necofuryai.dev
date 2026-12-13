@@ -40,7 +40,10 @@ Pagefind indexes `dist` at build time, not `dev`; verify search with `pnpm build
 
 ## Commit messages and pull requests
 
-IMPORTANT: Write `git commit` messages and PR titles in English as `<type>: <description>` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`), even when the session language is Japanese. Write PR bodies in Japanese. Because squash merge defaults to `COMMIT_OR_PR_TITLE`, both single-commit subjects and PR titles enter `main` history.
+- Write commit messages and PR titles in English, even in Japanese sessions. Write PR bodies in Japanese.
+- Use Conventional Commits for both commit subjects and PR titles. Squash merges default to `COMMIT_OR_PR_TITLE`, so either can appear in `main` history.
+- Default to `<type>: <description>` (e.g. `docs: update the privacy policy`). Choose a type from `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`.
+- Scope is optional. Use `<type>(<scope>): <description>` when naming a specific area makes the history easier to search. Write scopes in lowercase kebab-case (e.g. `fix(navbar): close the search panel on navigation`).
 
 ## UI smoke tests
 
