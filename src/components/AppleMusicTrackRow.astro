@@ -4,16 +4,17 @@ import { artworkUrl, formatDuration } from "../utils/playlist-utils";
 
 interface Props {
 	track: PlaylistTrack;
-	number: number;
+	number?: number;
 }
 
 const { track, number } = Astro.props;
 const Element = track.url ? "a" : "div";
+const showRanks = Astro.slots.has("default");
 ---
 
-<li class="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-[var(--btn-plain-bg-hover)]">
-	<span class="w-7 shrink-0 text-right text-sm tabular-nums text-30">{number}</span>
-	<span class="relative h-10 w-10 shrink-0">
+<li class="am-track flex items-center gap-2 rounded-xl px-2 py-2 transition hover:bg-[var(--btn-plain-bg-hover)] sm:gap-3">
+	{number !== undefined && <span class="w-6 shrink-0 text-right text-sm tabular-nums text-50 sm:w-7">{number}</span>}
+	<span class="relative size-[40px] shrink-0">
 		{
 			track.artworkUrlTemplate ? (
 				<img
@@ -21,12 +22,12 @@ const Element = track.url ? "a" : "div";
 					width="40"
 					height="40"
 					alt=""
-					class="h-10 w-10 rounded-md"
+					class="size-full rounded-md"
 					loading="lazy"
 					decoding="async"
 				/>
 			) : (
-				<span class="block h-10 w-10 rounded-md bg-[var(--btn-regular-bg)]" aria-hidden="true" />
+				<span class="block size-full rounded-md bg-[var(--btn-regular-bg)]" aria-hidden="true" />
 			)
 		}
 		{
@@ -34,7 +35,7 @@ const Element = track.url ? "a" : "div";
 				<button
 					type="button"
 					data-am-preview-url={track.previewUrl}
-					aria-label={`${track.title} を 30 秒試聴`}
+					aria-label={`${track.title}（${track.artist}）を30秒試聴`}
 					aria-pressed="false"
 					class="am-preview absolute inset-0 flex items-center justify-center rounded-md text-white"
 				>
@@ -49,14 +50,14 @@ const Element = track.url ? "a" : "div";
 						<path d="M4.5 2.7a.8.8 0 0 1 1.2-.7l8 5.3a.8.8 0 0 1 0 1.4l-8 5.3a.8.8 0 0 1-1.2-.7z" />
 					</svg>
 					<svg
-						class="am-icon-pause"
+						class="am-icon-stop"
 						viewBox="0 0 16 16"
 						width="16"
 						height="16"
 						fill="currentColor"
 						aria-hidden="true"
 					>
-						<path d="M4 2.5h2.8v11H4zM9.2 2.5H12v11H9.2z" />
+						<rect x="3" y="3" width="10" height="10" rx="1.5" />
 					</svg>
 				</button>
 			)
@@ -66,19 +67,28 @@ const Element = track.url ? "a" : "div";
 		href={track.url ?? undefined}
 		target={track.url ? "_blank" : undefined}
 		rel={track.url ? "noopener" : undefined}
-		class="flex min-w-0 flex-1 items-center gap-3"
+		class:list={[
+			"flex min-w-0 flex-1 sm:items-center sm:gap-3",
+			showRanks ? "flex-col gap-1 sm:flex-row" : "items-center gap-2",
+		]}
 	>
 		<span class="min-w-0 flex-1">
-			<span class="block truncate text-sm font-medium text-75">{track.title}</span>
-			<span class="block truncate text-xs text-50">
-				{track.artist}{track.album ? ` — ${track.album}` : ""}
+			<span data-am-title class="block truncate text-base font-medium text-90 md:text-sm">{track.title}</span>
+			<span class="block truncate text-[12px] text-75">
+				<span data-am-artist>{track.artist}</span>{track.album && !showRanks && <span class="hidden sm:inline"> — {track.album}</span>}
 			</span>
 		</span>
-		<span class="shrink-0 text-sm tabular-nums text-30">{formatDuration(track.durationMs)}</span>
+		<slot>
+			<span class="shrink-0 text-sm tabular-nums text-50">{formatDuration(track.durationMs)}</span>
+		</slot>
 	</Element>
 </li>
 
 <style>
+	.am-track:has([data-am-playing]) {
+		background: color-mix(in oklab, var(--am-bg, var(--primary)) 12%, var(--card-bg));
+		box-shadow: inset 3px 0 var(--am-bg, var(--primary));
+	}
 	.am-preview {
 		background: rgb(0 0 0 / 0.35);
 		transition: background 0.15s;
@@ -90,13 +100,13 @@ const Element = track.url ? "a" : "div";
 	.am-preview svg {
 		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
 	}
-	.am-icon-pause {
+	.am-icon-stop {
 		display: none;
 	}
 	.am-preview[data-am-playing] .am-icon-play {
 		display: none;
 	}
-	.am-preview[data-am-playing] .am-icon-pause {
+	.am-preview[data-am-playing] .am-icon-stop {
 		display: block;
 	}
 </style>

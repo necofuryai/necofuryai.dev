@@ -4,9 +4,13 @@ This is the detailed reference for the Apple Music playlist page, its data refre
 
 ## Implementation
 
-The playlist page renders Apple Music playlists statically from build-time data. Its implementation lives in `src/pages/playlists.astro`, `src/components/AppleMusicPlaylist.astro`, and `src/components/AppleMusicTrackRow.astro`, the track row that carries the preview button.
+The playlist page renders Apple Music playlists statically from build-time data. `src/pages/playlists.astro` uses the JSON filenames for the section anchors and shortcut labels. `AppleMusicPlaylist.astro` shows five tracks initially and groups the rest in a collapsible list.
 
-The artwork in each track row acts as a 30-second preview button through `data-am-preview-url`. The player is the inline script in `src/pages/playlists.astro`: all tracks share one `<audio>` element mounted directly under `body` and protected by `data-am-preview-ready`. Stop playback on Swup's `content:replace` event because the body-level audio element survives content replacement.
+`getThreeYearReplay()` in `src/utils/playlist-utils.ts` matches Apple Music track IDs across the three latest `replay-YYYY` files, excluding All Time. It preserves the latest year's order and displays each track's position in all three years, oldest first. The page omits this section if a year is missing, the data includes a placeholder, or no tracks match.
+
+`AppleMusicTrackRow.astro` provides a 30-second preview button through `data-am-preview-url` in both lists. `AppleMusicPreview.astro` delegates clicks once per document (`data-am-preview-ready`) and shares one `<audio>` element. On first use it moves the floating player under `body` so the page transition's transform does not anchor it to the scrolling content. Collapsing a list keeps the preview playing. The player shows the actual media time and provides a stop button. Escape also stops playback from the playlist or player. The glow uses the row's artwork with a theme-color fallback, and stays still with reduced motion.
+
+Swup replaces `main` while the body-level elements survive. On `swup:content:replace`, stop playback, release the media source, and remove the moved player. On the next visit, reuse the audio element and look up the new page's controls.
 
 ## Data and `pnpm fetch-playlists`
 

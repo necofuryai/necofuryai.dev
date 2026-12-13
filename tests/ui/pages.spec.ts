@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { getThreeYearReplay } from "../../src/utils/playlist-utils";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
 
@@ -1099,7 +1101,188 @@ test("playlist track lists expand and collapse without an iframe", async ({
 	await verifyTrackListCollapse(page);
 });
 
+test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile", async ({
+	page,
+}) => {
+	const directory = new URL("../../src/data/playlists/", import.meta.url);
+	const lists = readdirSync(directory)
+		.filter((file) => file.endsWith(".json"))
+		.map((file) => ({
+			slug: file.slice(0, -5),
+			playlist: JSON.parse(readFileSync(new URL(file, directory), "utf8")),
+		}))
+		.sort((a, b) => a.playlist.order - b.playlist.order);
+	await page.setViewportSize({ width: 320, height: 667 });
+	await page.goto("/playlists/", { waitUntil: "load" });
+	const shortcuts = page.getByRole("navigation", {
+		name: "プレイリストを選ぶ",
+	});
+	expect(
+		await shortcuts
+			.locator("a")
+			.evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+	).toEqual(lists.map(({ slug }) => `#${slug}`));
+	const replay = getThreeYearReplay(lists);
+	const favorites = page.getByRole("region", { name: "3年連続で聴いた曲" });
+	await expect(favorites).toHaveCount(replay ? 1 : 0);
+	if (replay) {
+		const tracks = favorites.getByRole("listitem");
+		await expect(tracks).toHaveCount(replay.tracks.length);
+		const { track, ranks } = replay.tracks[0];
+		await expect(tracks.first()).toContainText(track.title);
+		for (const [i, rank] of ranks.entries()) {
+			await expect(tracks.first()).toContainText(
+				`${replay.years[i]}年 ${rank}位`,
+			);
+		}
+	}
+	const first = await firstTrackList(page);
+	await first.locator("summary").click();
+	await shortcuts.getByRole("link").last().click();
+	const last = lists[lists.length - 1];
+	const section = page.locator(`#${last.slug}`);
+	await expect(section.getByRole("heading")).toBeInViewport();
+	await expect(section.getByRole("listitem")).toHaveCount(5);
+	await expect(section.getByRole("listitem").last()).toBeInViewport();
+	await expect(first).toHaveAttribute("open", "");
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+		320,
+	);
+});
+
+// Serve silent 8-bit mono PCM. The browser handles playback and media events
+// normally, even when the Apple CDN is unavailable or the preview URLs change.
+async function serveSilentPreview(page: Page, seconds = 30) {
+	const rate = 8000;
+	const samples = rate * seconds;
+	const wav = Buffer.alloc(44 + samples, 128);
+	wav.write("RIFF", 0);
+	wav.writeUInt32LE(36 + samples, 4);
+	wav.write("WAVEfmt ", 8);
+	wav.writeUInt32LE(16, 16);
+	wav.writeUInt16LE(1, 20);
+	wav.writeUInt16LE(1, 22);
+	wav.writeUInt32LE(rate, 24);
+	wav.writeUInt32LE(rate, 28);
+	wav.writeUInt16LE(1, 32);
+	wav.writeUInt16LE(8, 34);
+	wav.write("data", 36);
+	wav.writeUInt32LE(samples, 40);
+	await page.route("**/*", (route) =>
+		route.request().resourceType() === "media"
+			? route.fulfill({ contentType: "audio/wav", body: wav })
+			: route.fallback(),
+	);
+}
+
+test("playlist preview stays controllable after collapse and follows the active track", async ({
+	page,
+}) => {
+	await serveSilentPreview(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/playlists/", { waitUntil: "load" });
+	const player = page.getByRole("region", { name: "試聴プレイヤー" });
+	await expect(player).toBeHidden();
+	const list = await firstTrackList(page);
+	await list.locator("summary").click();
+	const row = list.locator("li:has([data-am-preview-url])").first();
+	const track = row.getByRole("button", { includeHidden: true });
+	await track.click();
+	await expect(track).toHaveAttribute("aria-pressed", "true");
+	const title = await row.locator("[data-am-title]").textContent();
+	if (!title) throw new Error("Missing track title");
+	await expect(player.locator("[data-am-title]")).toHaveText(title);
+	await expect(player).toBeInViewport({ ratio: 1 });
+	await expect(player.locator(".am-glow")).toHaveCSS("animation-name", "none");
+	await expect
+		.poll(() =>
+			player
+				.getByRole("progressbar")
+				.evaluate((bar: HTMLProgressElement) => bar.value),
+		)
+		.toBeGreaterThan(0);
+	await expect(player).toContainText("/ 0:30");
+	await list.getByRole("button", { name: "曲一覧を折りたたむ" }).click();
+	await expect(track).toBeHidden();
+	await expect(player).toBeInViewport({ ratio: 1 });
+	await expect(list.locator("summary")).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(player).toBeHidden();
+	await expect(list.locator("summary")).toBeFocused();
+	await expect(track).toHaveAttribute("aria-pressed", "false");
+
+	const buttons = page.locator("main [data-am-preview-url]:visible");
+	await buttons.first().click();
+	await expect(player).toBeVisible();
+	await buttons.nth(1).click();
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-am-playing]")).toHaveCount(1);
+	const audio = page.locator("audio[data-am-preview-audio]");
+	await expect(audio).toHaveCount(1);
+	await audio.evaluate((element: HTMLAudioElement) => element.pause());
+	await expect(player).toBeHidden();
+	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
+});
+
+test("playlist preview recovers from media errors, quick switches and playback ending", async ({
+	page,
+}) => {
+	await page.goto("/about/", { waitUntil: "load" });
+	await page.locator('#navbar a[aria-label="Playlists"]').click();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-am-preview-ready",
+		"",
+	);
+	const buttons = page.locator("main [data-am-preview-url]:visible");
+	const player = page.locator("#am-player");
+
+	// The default route blocks remote audio. A failed start must not leave a playing row.
+	const failed = page.waitForEvent(
+		"requestfailed",
+		(req) => req.resourceType() === "media",
+	);
+	await buttons.first().click();
+	await failed;
+	await expect(buttons.first()).not.toHaveAttribute("aria-busy");
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+	await expect(player).toBeHidden();
+
+	await serveSilentPreview(page, 2);
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	// Both attempts on A use the same button. Rejection of the first play()
+	// must leave the second attempt alone.
+	await buttons.evaluateAll(([a, b]) => {
+		if (!(a instanceof HTMLButtonElement && b instanceof HTMLButtonElement)) {
+			throw new Error("Expected two preview buttons");
+		}
+		a.click();
+		b.click();
+		a.click();
+	});
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-am-playing]")).toHaveCount(1);
+	await expect(page.locator("[data-am-preview-url][aria-busy]")).toHaveCount(0);
+	await expect(player).toBeInViewport({ ratio: 1 });
+	await expect(player.locator(".am-glow")).not.toHaveCSS(
+		"animation-name",
+		"none",
+	);
+	await expect(player).toContainText("/ 0:02");
+	await expect(player).toBeHidden();
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+
+	await buttons.first().click();
+	await player.getByRole("button", { name: "試聴を停止" }).click();
+	await expect(player).toBeHidden();
+	await expect(page.locator("audio[data-am-preview-audio]")).toHaveJSProperty(
+		"paused",
+		true,
+	);
+});
+
 test("playlist controls survive a Swup revisit", async ({ page }) => {
+	await serveSilentPreview(page);
 	await page.goto("/playlists/", { waitUntil: "load" });
 	await page.evaluate(() => {
 		(
@@ -1107,12 +1290,21 @@ test("playlist controls survive a Swup revisit", async ({ page }) => {
 		).__uiSmokeSwupSentinel = true;
 	});
 
+	const play = page.locator("main [data-am-preview-url]").first();
+	const player = page.locator("#am-player");
+	await play.click();
+	await expect(player).toBeVisible();
 	const aboutLink = page.locator('#navbar a[aria-label="About"]');
 	await expect(aboutLink).toHaveCount(1);
 	await Promise.all([page.waitForURL("**/about/"), aboutLink.click()]);
 	await expect(
 		page.getByRole("heading", { level: 1, name: "About" }),
 	).toBeVisible();
+	await expect(player).toHaveCount(0);
+	await expect(page.locator("audio[data-am-preview-audio]")).toHaveJSProperty(
+		"paused",
+		true,
+	);
 
 	const playlistsLink = page.locator('#navbar a[aria-label="Playlists"]');
 	await expect(playlistsLink).toHaveCount(1);
@@ -1126,6 +1318,11 @@ test("playlist controls survive a Swup revisit", async ({ page }) => {
 		),
 	).toBe(true);
 	await verifyTrackListCollapse(page);
+	await play.click();
+	await expect(player).toBeVisible();
+	await expect(page.locator("audio[data-am-preview-audio]")).toHaveCount(1);
+	await play.click();
+	await expect(player).toBeHidden();
 });
 
 test("the code copy button copies once per click after Swup revisits", async ({
