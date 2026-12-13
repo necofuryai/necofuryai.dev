@@ -1,7 +1,7 @@
 // Statuses are checked by hand against GitHub. Re-check every entry and update
 // statusCheckedAt together, so the date on the page stays true for all of them.
 // Dates are UTC calendar days (YYYY-MM-DD), as GitHub's timestamps give them.
-export const statusCheckedAt = "2026-10-27";
+export const statusCheckedAt = "2026-12-13";
 
 export type ContributionStatus =
 	| { state: "released"; version: string; url: string; date: string }
@@ -97,17 +97,21 @@ export const openSourceContributions = [
 		project: "Zed extensions",
 		repo: "zed-industries/extensions",
 		type: "Registry submission",
-		number: 7091,
-		title: "Add Genko Novel language support (grammar and LSP)",
-		url: "https://github.com/zed-industries/extensions/pull/7091",
-		opened: "2026-08-05",
+		number: 8385,
+		title: "Adds Genko (`genko`) v0.1.3, a Japanese fiction writing extension",
+		url: "https://github.com/zed-industries/extensions/pull/8385",
+		opened: "2026-11-19",
 		status: {
 			state: "awaiting-review",
-			note: "Open with no review yet, so Genko cannot be installed from Zed's extension registry.",
+			note: "This submission replaces #7091 and is awaiting its first review.",
 		},
 		summary:
-			"Submits Genko, my own Zed extension for Japanese fiction manuscripts, to Zed's official extension registry. Genko adds a Tree-sitter grammar for .genko files, covering headings, dialogue, explicit ruby, emphasis, and Aozora Bunko annotations, and a Rust language server that shows the body character count on hover.",
+			"I submitted Genko to Zed’s extension registry and tested it locally in Zed Preview. I checked file recognition, syntax highlighting, the heading outline, Japanese bracket completion, and character counts on hover.",
 		related: [
+			{
+				label: "Previous submission #7091",
+				url: "https://github.com/zed-industries/extensions/pull/7091",
+			},
 			{
 				label: "Source: necofuryai/genko-zed",
 				url: "https://github.com/necofuryai/genko-zed",

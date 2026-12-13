@@ -4,6 +4,7 @@ import { getEntry, render } from "astro:content";
 import ExperienceTimeline from "@components/ExperienceTimeline.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import OpenSourceContributions from "@components/OpenSourceContributions.astro";
+import PersonalProjects from "@components/PersonalProjects.astro";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
@@ -21,7 +22,7 @@ const { Content } = await render(aboutPost);
 
 <MainGridLayout
 	title={i18n(I18nKey.about)}
-	description="About necofuryai, a backend and cloud engineer focused on reliable systems and automation."
+	description="About necofuryai, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools."
 	lang="en"
 >
 	<div
@@ -32,6 +33,7 @@ const { Content } = await render(aboutPost);
 				<Content />
 			</Markdown>
 			<ExperienceTimeline />
+			<PersonalProjects />
 			<OpenSourceContributions />
 			<p class="mt-10 border-t border-[var(--line-color)] pt-6 text-sm leading-6 text-50">
 				Built with <a class="link-underline text-[var(--primary-text)]" href="https://astro.build">Astro</a>
