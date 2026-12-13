@@ -7,38 +7,38 @@ export interface ExperienceItem {
 export const experienceItems = [
 	{
 		period: "2026–Now",
-		title: "Independent Product Builder",
+		title: "Software Engineer, B2B Support Systems",
 		description:
-			"Designed, shipped, and now operate an iOS productivity product end to end, from its Go API and Flutter client to cloud infrastructure, CI/CD, observability, security, and monetization.",
+			"I work on a ticketing system that our business customers and internal teams use to track and manage inquiries. We use TypeScript and Hono on the backend and Next.js on the frontend.",
 	},
 	{
-		period: "2025–Now",
+		period: "2025–2026",
 		title: "Cloud Infrastructure & CI/CD Lead",
 		description:
-			"Lead cloud infrastructure and software delivery for an internal engineering product. Migrated live infrastructure to Terraform and introduced keyless CI/CD, automated rollback, monitoring, and operational runbooks.",
+			"I led cloud infrastructure and CI/CD for an internal web application. I brought existing AWS resources under Terraform management and introduced keyless authentication, automated rollbacks, monitoring, and operational runbooks.",
 	},
 	{
 		period: "2024–2025",
 		title: "Embedded Data Systems",
 		description:
-			"Ported a Python-validated estimation algorithm to a constrained embedded runtime while preserving its accuracy, and designed its testing and data-output workflows.",
+			"I ported an estimation algorithm from Python to a resource-constrained embedded system, verified its accuracy, and designed the testing and data output workflows.",
 	},
 	{
 		period: "2022–2024",
 		title: "Data Platform R&D",
 		description:
-			"Worked across requirements, backend, frontend, AWS, and Terraform on a cross-organization data platform, shaping its first viable release and improving delivery across teams.",
+			"I helped deliver the first release of a platform for sharing data across organizations. I worked on requirements, frontend and backend development, and AWS infrastructure managed with Terraform.",
 	},
 	{
 		period: "2021–2022",
 		title: "Security Operations",
 		description:
-			"Operated a security monitoring platform, automated repeatable maintenance with Ansible, and strengthened log onboarding and upgrade procedures.",
+			"I operated a security monitoring platform, automated routine maintenance with Ansible, and improved the procedures for adding log sources and upgrading the platform.",
 	},
 	{
 		period: "2018–2021",
 		title: "Enterprise Systems & Automation",
 		description:
-			"Extended open-source internal systems and automated operational workflows, then led a secure file-exchange platform. Redesigned approval and detection processes to reduce manual review effort by roughly one-third without weakening controls.",
+			"I customized open source software for internal use and automated routine tasks. I later led development and operations for a secure file transfer service, redesigning approval and detection workflows to reduce manual reviews.",
 	},
 ] satisfies ExperienceItem[];
