@@ -1148,6 +1148,37 @@ test("playlist track lists expand and collapse without an iframe", async ({
 	await verifyTrackListCollapse(page);
 });
 
+test("playlist track titles highlight on link hover and keyboard focus in both themes", async ({
+	page,
+}) => {
+	const checkHighlight = async () => {
+		const list = await firstTrackList(page);
+		await list.locator("summary").click();
+		const row = list
+			.locator("li:has([data-am-preview-url]):has(a[href])")
+			.first();
+		const preview = row.getByRole("button");
+		const link = row.getByRole("link");
+		const title = link.locator("[data-am-title]");
+		const [primaryText] = await resolveColors(page, ["var(--primary-text)"]);
+		const normal = await title.evaluate((el) => getComputedStyle(el).color);
+		expect(normal).not.toBe(primaryText);
+
+		await link.locator("[data-am-artist]").hover();
+		await expect(title).toHaveCSS("color", primaryText);
+		await preview.hover();
+		await expect(title).toHaveCSS("color", normal);
+		await preview.press("Tab");
+		await expect(link).toBeFocused();
+		await expect(title).toHaveCSS("color", primaryText);
+	};
+
+	await page.goto("/playlists/", { waitUntil: "load" });
+	await checkHighlight();
+	await reloadInDarkMode(page);
+	await checkHighlight();
+});
+
 test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile", async ({
 	page,
 }) => {
@@ -1169,6 +1200,15 @@ test("playlist shortcuts follow the current Replay files and keep the top five v
 			.locator("a")
 			.evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
 	).toEqual(lists.map(({ slug }) => `#${slug}`));
+	const buttonRadius = await page
+		.getByRole("link", { name: "Apple Music で聴く" })
+		.first()
+		.evaluate((link) => getComputedStyle(link).borderRadius);
+	for (const shortcut of await shortcuts.locator("a").all()) {
+		await expect(shortcut).toHaveAttribute("data-no-swup");
+		await expect(shortcut).toHaveCSS("border-radius", buttonRadius);
+		expect((await shortcut.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+	}
 	const replay = getThreeYearReplay(lists);
 	const favorites = page.getByRole("region", { name: "3年連続で聴いた曲" });
 	await expect(favorites).toHaveCount(replay ? 1 : 0);
@@ -1240,6 +1280,10 @@ test("playlist preview stays controllable after collapse and follows the active 
 	if (!title) throw new Error("Missing track title");
 	await expect(player.locator("[data-am-title]")).toHaveText(title);
 	await expect(player).toBeInViewport({ ratio: 1 });
+	const cardRadius = await page
+		.locator("main header")
+		.evaluate((card) => getComputedStyle(card).borderRadius);
+	await expect(player).toHaveCSS("border-radius", cardRadius);
 	await expect(player.locator(".am-glow")).toHaveCSS("animation-name", "none");
 	await expect
 		.poll(() =>
