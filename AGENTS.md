@@ -126,7 +126,7 @@ Renders Apple Music playlists statically from committed `src/data/playlists/*.js
 
 - run `pnpm fetch-playlists`/`scripts/fetch-playlists.mjs` or edit `PLAYLISTS` (also see `.env*` gate in `Non-negotiable guardrails`)
 - edit `.github/workflows/{refresh-playlists,monitor-playlist-refresh}.yml`
-- edit the preview player (`src/pages/playlists.astro` inline script, `AppleMusicTrackRow.astro`)
+- edit the preview player (`src/pages/playlists.astro`, `AppleMusicPreview.astro`, `AppleMusicTrackRow.astro`)
 - act on a refresh PR
 
 ### Page transitions (Swup)
