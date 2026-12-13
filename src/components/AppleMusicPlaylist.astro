@@ -5,9 +5,10 @@ import AppleMusicTrackRow from "./AppleMusicTrackRow.astro";
 
 interface Props {
 	playlist: PlaylistData;
+	slug: string;
 }
 
-const { playlist } = Astro.props;
+const { playlist, slug } = Astro.props;
 
 const VISIBLE_TRACKS = 5;
 const visibleTracks = playlist.tracks.slice(0, VISIBLE_TRACKS);
@@ -25,9 +26,9 @@ const headerBg = playlist.artwork?.bgColor
 	: "oklch(0.5 0.09 var(--hue))";
 ---
 
-<section class="card-base overflow-hidden rounded-[var(--radius-large)]">
-	<div class="am-header relative px-6 py-6 md:px-8" style={`--am-bg: ${headerBg}`}>
-		<div class="flex flex-col gap-5 sm:flex-row sm:items-end">
+<section id={slug} aria-labelledby={`${slug}-title`} class="card-base scroll-mt-20" style={`--am-bg: ${headerBg}`}>
+	<div class="am-header px-5 py-5 sm:p-6 md:px-8">
+		<div class="flex items-center gap-4 sm:gap-6">
 			{
 				playlist.artwork ? (
 					<img
@@ -36,34 +37,33 @@ const headerBg = playlist.artwork?.bgColor
 						width="160"
 						height="160"
 						alt={`${playlist.name} のアートワーク`}
-						class="h-40 w-40 shrink-0 rounded-xl shadow-lg"
+						class="size-[96px] shrink-0 rounded-xl shadow-md sm:size-40"
 						loading="lazy"
 						decoding="async"
 					/>
 				) : (
-					<div class="am-artwork-fallback h-40 w-40 shrink-0 rounded-xl shadow-lg" aria-hidden="true" />
+					<div class="am-artwork-fallback size-[96px] shrink-0 rounded-xl shadow-md sm:size-40" aria-hidden="true" />
 				)
 			}
 			<div class="min-w-0">
-				<h2 class="mb-1 text-2xl font-bold text-90">{playlist.name}</h2>
-				<div class="text-sm text-50">
-					{playlist.curator && <span>{playlist.curator} · </span>}
+				<h2 id={`${slug}-title`} class="mb-1 text-lg font-bold leading-snug text-90 sm:text-2xl">{playlist.name}</h2>
+				<div class="text-sm text-75">
+					{playlist.curator && <span class="hidden sm:inline">{playlist.curator} · </span>}
 					<span>{playlist.tracks.length} 曲</span>
 					{totalMinutes > 0 && <span> · 約 {totalMinutes} 分</span>}
 				</div>
-				{playlist.description && <p class="mt-2 text-sm text-75">{playlist.description}</p>}
 				<a
 					href={playlist.url}
 					target="_blank"
 					rel="noopener"
-					class="btn-regular mt-4 inline-flex rounded-lg px-4 py-2 text-sm font-medium"
+					class="btn-regular mt-2 inline-flex min-h-[40px] rounded-lg px-3 text-sm font-medium sm:mt-4 sm:px-4"
 				>
 					Apple Music で聴く
 				</a>
 			</div>
 		</div>
 	</div>
-	<div class="px-3 py-3 md:px-4">
+	<div class="px-2 pb-3 sm:px-4">
 		{
 			playlist.placeholder && (
 				<div class="mb-3 rounded-lg border-l-4 border-[var(--primary)] bg-[var(--btn-regular-bg)] px-4 py-3 text-sm text-75">
@@ -81,7 +81,7 @@ const headerBg = playlist.artwork?.bgColor
 						<span class="group-open:hidden">残り {hiddenTracks.length} 曲を表示</span>
 						<span class="hidden group-open:inline">曲一覧を折りたたむ</span>
 					</summary>
-					<ol class="mt-1 flex flex-col">
+					<ol start={VISIBLE_TRACKS + 1} class="mt-1 flex flex-col">
 						{hiddenTracks.map((track, index) => (
 							<AppleMusicTrackRow track={track} number={VISIBLE_TRACKS + index + 1} />
 						))}
