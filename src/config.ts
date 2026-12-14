@@ -10,10 +10,11 @@ import { AVATAR_FAVICONS } from "./utils/favicon.mjs";
 
 // The artist of the banner and the avatar, credited in the banner, the footer, and the profile
 const ILLUSTRATOR = { name: "こでびる", url: "https://x.com/kodebiru2" };
+const AUTHOR = { name: "necofuryai", alternateName: "ねこふりゃい" };
 
 export const siteConfig: SiteConfig = {
 	title: "necofuryai.dev",
-	subtitle: "necofuryai の技術ブログ",
+	subtitle: `${AUTHOR.alternateName}の技術ブログ`,
 	lang: "ja", // Language code, e.g. 'en', 'zh_CN', 'ja', etc.
 	themeColor: {
 		hue: 250, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
@@ -59,7 +60,7 @@ export const navBarConfig: NavBarConfig = {
 export const profileConfig: ProfileConfig = {
 	// Written by scripts/prepare-site-assets.mjs, like the banner
 	avatar: "assets/images/witch-avatar.webp", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
-	name: "necofuryai",
+	...AUTHOR,
 	bio: "技術メモと開発記録を書いています。",
 	// (Optional) A line under the bio: the label, the text linked to the URL, then the suffix
 	credit: {

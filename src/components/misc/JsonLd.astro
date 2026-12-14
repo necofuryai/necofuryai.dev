@@ -1,0 +1,12 @@
+---
+interface Props {
+	data: { "@type": string; [key: string]: unknown };
+}
+
+// 記事タイトルなどに含まれる「<」は script 要素の中でも JSON の文字として扱う。
+const json = JSON.stringify({
+	"@context": "https://schema.org",
+	...Astro.props.data,
+}).replaceAll("<", "\\u003c");
+---
+<script is:inline type="application/ld+json" set:html={json}></script>
