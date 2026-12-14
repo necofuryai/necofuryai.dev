@@ -203,6 +203,10 @@ test("dark --primary-text stays --primary and reads on dark backgrounds", () => 
 	);
 });
 
+test("dark --btn-content reads on static labels", () => {
+	assertContrast("dark", "--btn-content", ["--btn-regular-bg"], TEXT);
+});
+
 test("dark --title-active does not inherit the darker light value", () => {
 	// The post title is text-3xl bold, so the large-text minimum applies
 	assertContrast("dark", "--title-active", ["--card-bg"], LARGE_TEXT_OR_ICON);
