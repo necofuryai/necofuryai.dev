@@ -2,12 +2,15 @@
 
 import { getEntry, render } from "astro:content";
 import ExperienceTimeline from "@components/ExperienceTimeline.astro";
+import JsonLd from "@components/misc/JsonLd.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import OpenSourceContributions from "@components/OpenSourceContributions.astro";
 import PersonalProjects from "@components/PersonalProjects.astro";
+import { profileConfig } from "../config";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { author } from "../utils/structured-data";
 
 const aboutPost = await getEntry("spec", "about");
 
@@ -16,15 +19,25 @@ if (!aboutPost) {
 }
 
 const { Content } = await render(aboutPost);
+const authorName = `${author.name} (${author.alternateName})`;
+const profilePage = {
+	"@type": "ProfilePage",
+	url: author.url,
+	mainEntity: {
+		...author,
+		sameAs: profileConfig.links.map((link) => link.url),
+	},
+};
 // The page is in English, so <html lang> is "en" here; the navbar, sidebar,
 // banner credit, and footer keep their Japanese UI marked with lang={uiLang}
 ---
 
 <MainGridLayout
-	title={i18n(I18nKey.about)}
-	description="About necofuryai, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools."
+	title={`${i18n(I18nKey.about)} ${authorName}`}
+	description={`About ${authorName}, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools.`}
 	lang="en"
 >
+	<JsonLd slot="head" data={profilePage} />
 	<div
 		class="relative flex min-h-32 w-full overflow-hidden rounded-[var(--radius-large)]"
 	>

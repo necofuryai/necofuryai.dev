@@ -4,6 +4,7 @@ import { licenseConfig, profileConfig } from "../../config";
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+import { url } from "../../utils/url-utils";
 
 interface Props {
 	title: string;
@@ -25,10 +26,10 @@ const postUrl = decodeURIComponent(Astro.url.toString());
     <a href={postUrl} class="link text-[var(--primary-text)]">
         {postUrl}
     </a>
-    <div class="flex gap-6 mt-2">
+    <div class="flex flex-wrap gap-x-6 gap-y-2 mt-2">
         <div>
             <div class="transition text-black/30 dark:text-white/30 text-sm">{i18n(I18nKey.author)}</div>
-            <div class="transition text-black/75 dark:text-white/75 line-clamp-2">{profileConf.name}</div>
+            <a href={url("/about/")} rel="author" class="link text-[var(--primary-text)]">{profileConf.name}</a>
         </div>
         <div>
             <div class="transition text-black/30 dark:text-white/30 text-sm">{i18n(I18nKey.publishedAt)}</div>

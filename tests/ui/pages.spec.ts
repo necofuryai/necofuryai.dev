@@ -3,6 +3,13 @@ import { expect, type Page, test } from "@playwright/test";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
+const AUTHOR = {
+	"@type": "Person",
+	"@id": `${SITE_ORIGIN}/about/#person`,
+	name: "necofuryai",
+	alternateName: "ねこふりゃい",
+	url: `${SITE_ORIGIN}/about/`,
+};
 
 const cases = [
 	{ path: "/", ready: 'a[href="/posts/hello-world/"]' },
@@ -639,6 +646,43 @@ test("indexable pages declare self-referencing canonical URLs without noindex", 
 	).toHaveCount(0);
 });
 
+async function readJsonLd(page: Page) {
+	const script = page.locator('script[type="application/ld+json"]');
+	await expect(script).toHaveCount(1);
+	const data = JSON.parse((await script.textContent()) ?? "");
+	expect(data["@context"]).toBe("https://schema.org");
+	return data;
+}
+
+test("home names the author in its metadata and profile link at 320px", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/", { waitUntil: "load" });
+	const title = "necofuryai.dev - ねこふりゃいの技術ブログ";
+	await expect(page).toHaveTitle(title);
+	const description =
+		(await page
+			.locator('head meta[name="description"]')
+			.getAttribute("content")) ?? "";
+	expect(description).toContain("necofuryai（ねこふりゃい）");
+	for (const [key, content] of Object.entries({ title, description })) {
+		await expect(
+			page.locator(`head meta[property="og:${key}"]`),
+		).toHaveAttribute("content", content);
+		await expect(
+			page.locator(`head meta[name="twitter:${key}"]`),
+		).toHaveAttribute("content", content);
+	}
+	const profile = page.locator('#sidebar a[href="/about/"]');
+	await expect(profile).toHaveAccessibleName("necofuryai ねこふりゃい");
+	await expect(profile).toHaveText("necofuryai ねこふりゃい", {
+		useInnerText: true,
+	});
+	await profile.scrollIntoViewIfNeeded();
+	await expect(profile).toBeInViewport({ ratio: 1 });
+});
+
 test("sitemap lists all indexable trailing-slash pages and excludes 404 and drafts", async ({
 	request,
 }) => {
@@ -668,12 +712,19 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 	expect(draftResponse.status()).toBe(404);
 });
 
-test("post page renders a single h1 for the title and emits no empty hash links", async ({
+test("post page renders a single title, links its author and emits no empty hash links", async ({
 	page,
 }) => {
 	await page.goto("/posts/hello-world/", { waitUntil: "load" });
 	await expect(page.locator("main h1")).toHaveCount(1);
 	await expect(page.locator("#post-container h1")).toHaveText("Hello World");
+	const author = page.locator('.license-container a[rel~="author"]');
+	await expect(author).toHaveAttribute("href", "/about/");
+	await expect(author).toContainText(AUTHOR.name);
+	expect(await readJsonLd(page)).toMatchObject({
+		"@type": "BlogPosting",
+		author: AUTHOR,
+	});
 	// #post-container と前後記事ページャの両方を含む main 全体で空の href="#" を出さない
 	await expect(page.locator('main a[href="#"]')).toHaveCount(0);
 });
@@ -847,9 +898,12 @@ test("about page exposes the profile and experience timeline", async ({
 	page,
 }) => {
 	await page.goto("/about/", { waitUntil: "load" });
-	await expect(
-		page.locator("main p").filter({ hasText: "a software engineer with" }),
-	).toHaveCount(1);
+	const intro = page
+		.locator("main p")
+		.filter({ hasText: "a software engineer with" });
+	await expect(intro).toHaveCount(1);
+	await expect(intro).toContainText("necofuryai (ねこふりゃい)");
+	await expect(intro.locator('[lang="ja"]')).toHaveText(AUTHOR.alternateName);
 	await expect(
 		page.getByRole("heading", { level: 2, name: "Experience" }),
 	).toBeVisible();
@@ -1046,6 +1100,10 @@ test("about labels follow the theme and contribution links highlight on hover an
 			.getByRole("region", { name: "Open Source" })
 			.locator("h3 a")
 			.first();
+		// fade-in-up の開始前に hover すると、遅れてリンクが動いてポインターから外れる。
+		await page.locator("#content-wrapper").evaluate(async (wrapper) => {
+			await Promise.all(wrapper.getAnimations().map((a) => a.finished));
+		});
 		await link.hover();
 		await expect(link).toHaveCSS("background-color", highlight);
 		await page.mouse.move(0, 0);
@@ -1597,11 +1655,21 @@ test("about page declares English while the shared UI stays Japanese across Swup
 	await expect(aboutLink).toHaveCount(1);
 	await Promise.all([page.waitForURL("**/about/"), aboutLink.click()]);
 	await expect(
-		page.getByRole("heading", { level: 1, name: "About" }),
+		page.getByRole("heading", { level: 1, name: /^About\s*#?$/ }),
 	).toBeVisible();
 	// Swup replaces only main and #toc; its head plugin copies <html lang>
 	await expect(html).toHaveAttribute("lang", "en");
-	await expect(page).toHaveTitle("About - necofuryai.dev");
+	await expect(page).toHaveTitle(
+		"About necofuryai (ねこふりゃい) - necofuryai.dev",
+	);
+	const profiles = await page
+		.locator('#sidebar a[rel~="me"]')
+		.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+	expect(profiles).toContain("https://github.com/necofuryai");
+	expect(await readJsonLd(page)).toMatchObject({
+		"@type": "ProfilePage",
+		mainEntity: { ...AUTHOR, sameAs: profiles },
+	});
 	// The page body inherits English from <html>, while the navbar, sidebar,
 	// banner credit, and footer keep their Japanese UI marked as such
 	expect(
@@ -1622,6 +1690,11 @@ test("about page declares English while the shared UI stays Japanese across Swup
 		homeLink.click(),
 	]);
 	await expect(html).toHaveAttribute("lang", "ja");
+	expect(await readJsonLd(page)).toMatchObject({
+		"@type": "WebSite",
+		name: "necofuryai.dev",
+		url: `${SITE_ORIGIN}/`,
+	});
 	expect(
 		await page.evaluate(
 			() =>
@@ -1640,8 +1713,12 @@ test("the About page and the Japanese posts share one search index", async ({
 	const searchPanel = page.locator("#search-panel");
 
 	await page.goto("/", { waitUntil: "load" });
-	await searchInput.fill("observability");
-	await expect(searchPanel.locator('a[href="/about/"]')).toBeVisible();
+	for (const query of ["observability", AUTHOR.name, AUTHOR.alternateName]) {
+		await searchInput.fill(query);
+		await expect(searchPanel.locator('a[href="/about/"]')).toBeVisible();
+		await searchInput.clear();
+		await expect(searchPanel.locator('a[href="/about/"]')).toHaveCount(0);
+	}
 
 	await page.goto("/about/", { waitUntil: "load" });
 	await searchInput.fill("開設");
@@ -1751,7 +1828,8 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 	);
 	await expect(page.locator('a[href*="coconala.com"]')).toHaveCount(0);
 
-	const avatar = page.locator('img[alt="Profile Image of the Author"]');
+	const avatar = page.locator('#sidebar a[href="/about/"] img');
+	await expect(avatar).toHaveAttribute("alt", "");
 	await expect(avatar).toHaveAttribute(
 		"src",
 		/^\/_astro\/witch-avatar\.[\w-]+\.webp$/,
@@ -1798,10 +1876,7 @@ test("pages share the prepared 1200x630 JPEG as the default social image", async
 		);
 	}
 	// 記事の JSON-LD も同じ画像を指す
-	const jsonLd = JSON.parse(
-		(await page.locator('script[type="application/ld+json"]').textContent()) ??
-			"{}",
-	);
+	const jsonLd = await readJsonLd(page);
 	expect(jsonLd.image).toBe(expected);
 
 	// request は page.route を通らないので、外部への中断の対象にならない
