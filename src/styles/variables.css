@@ -58,7 +58,7 @@
     --admonitions-color-warning: oklch(0.7 0.14 60);
     --admonitions-color-caution: oklch(0.6 0.2 25);
     /* アドモニションの見出しとアイコン。上の色は白地で 2.46〜4.36:1 しかないため、文字にはこちらを使う。
-       上の色は左の帯と状態バッジの背景が使うので変えない。白地で最悪 4.81:1 (tip) */
+       上の色は左の帯に使うので変えない。白地で最悪 4.81:1 (tip) */
     --admonitions-text-tip: oklch(0.52 0.14 180);
     --admonitions-text-note: oklch(0.52 0.14 250);
     --admonitions-text-important: oklch(0.52 0.14 310);

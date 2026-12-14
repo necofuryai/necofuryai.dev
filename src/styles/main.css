@@ -61,6 +61,10 @@
         @apply transition flex items-center justify-center bg-[var(--btn-regular-bg)] hover:bg-[var(--btn-regular-bg-hover)] active:bg-[var(--btn-regular-bg-active)]
         text-[var(--btn-content)] dark:text-white/75
     }
+    .static-label {
+        @apply inline-flex min-h-6 items-center rounded-md bg-[var(--btn-regular-bg)] px-2
+        text-[length:max(0.75rem,12px)] leading-4 text-[var(--btn-content)]
+    }
 
     .link-underline {
         @apply transition underline decoration-2 decoration-dashed decoration-[var(--link-underline)]
