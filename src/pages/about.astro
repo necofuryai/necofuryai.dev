@@ -28,14 +28,14 @@ const { Content } = await render(aboutPost);
 	<div
 		class="relative flex min-h-32 w-full overflow-hidden rounded-[var(--radius-large)]"
 	>
-		<div class="card-base relative z-10 w-full px-9 py-6">
+		<div class="card-base relative z-10 w-full px-5 py-6 sm:px-9">
 			<Markdown class="mt-2">
 				<Content />
 			</Markdown>
 			<ExperienceTimeline />
 			<PersonalProjects />
 			<OpenSourceContributions />
-			<p class="mt-10 border-t border-[var(--line-color)] pt-6 text-sm leading-6 text-50">
+			<p class="mt-10 border-t border-dashed border-[var(--line-divider)] pt-6 text-sm leading-6 text-75">
 				Built with <a class="link-underline text-[var(--primary-text)]" href="https://astro.build">Astro</a>
 				on the <a class="link-underline text-[var(--primary-text)]" href="https://github.com/saicaca/fuwari">fuwari</a>
 				template. If you spot an error, please open a
@@ -44,3 +44,18 @@ const { Content } = await render(aboutPost);
 		</div>
 	</div>
 </MainGridLayout>
+
+<style>
+	/* Paint each line of a wrapped title separately. The .link pseudo-element
+	   would draw a single rectangle between the first and last lines. */
+	.card-base :global(.link-underline) {
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+		border-radius: var(--radius-md);
+		text-decoration-thickness: 1px;
+	}
+	.card-base :global(.link-underline:is(:hover, :focus-visible)) {
+		background-color: var(--btn-plain-bg-hover);
+		text-decoration-color: currentColor;
+	}
+</style>

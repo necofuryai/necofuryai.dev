@@ -1,21 +1,9 @@
 ---
 import StatusBadge from "@components/control/StatusBadge.astro";
-import type { ComponentProps } from "astro/types";
 import {
-	type ContributionStatus,
 	openSourceContributions,
 	statusCheckedAt,
 } from "../data/open-source";
-
-const STATUS_BADGES = {
-	released: { label: "Released", tone: "positive" },
-	merged: { label: "Merged", tone: "neutral" },
-	"in-review": { label: "In review", tone: "pending" },
-	"awaiting-review": { label: "Awaiting review", tone: "pending" },
-} as const satisfies Record<
-	ContributionStatus["state"],
-	{ label: string; tone: ComponentProps<typeof StatusBadge>["tone"] }
->;
 
 // The dates are calendar days, so format them in UTC to keep the build's time zone out
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -32,37 +20,35 @@ const contributions = [...openSourceContributions].sort((a, b) =>
 );
 ---
 
-<section class="mt-10" aria-labelledby="open-source-heading">
+<section class="mt-10 [&_time]:whitespace-nowrap" aria-labelledby="open-source-heading">
 	<h2 id="open-source-heading" class="text-2xl font-bold text-90">
 		Open Source
 	</h2>
-	<p class="mt-2 text-sm leading-6 text-50">
+	<p class="mt-2 text-sm leading-6 text-75">
 		Contributions to projects maintained by others, newest first. Statuses were
 		last checked on <time datetime={statusCheckedAt}>{formatDate(statusCheckedAt)}</time>; anything marked In review or Awaiting review is not merged yet. Dates are in UTC.
 	</p>
 
-	<ol class="mt-7 flex list-none flex-col gap-4 p-0">
+	<ol class="mt-6 list-none divide-y divide-dashed divide-[var(--line-divider)] p-0">
 		{
 			contributions.map((item) => {
 				const { status } = item;
-				const badge = STATUS_BADGES[status.state];
 				return (
-					<li class="flex flex-col rounded-xl border border-[var(--line-color)] px-5 py-4">
-						<h3 class="m-0 wrap-break-word text-base font-bold leading-6">
+					<li class="flex flex-col py-5 first:pt-0 last:pb-0">
+						<h3 class="m-0 wrap-break-word text-base font-bold leading-6 text-balance">
 							<a class={LINK} href={item.url}>{item.title}</a>
 						</h3>
 						{/* After the heading in the DOM, so heading navigation reaches the project and status, but shown above it */}
-						<div class="order-first mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-							<p class="m-0 text-sm font-bold text-75">
+						<div class="order-first mb-2 flex items-start justify-between gap-3 sm:items-center">
+							<p class="m-0 min-w-0 wrap-anywhere text-sm font-bold leading-6 text-75">
 								{item.project}
-								<span class="font-normal text-50">
-									{" · "}
+								<span class="block font-normal leading-5 sm:inline sm:before:content-['·'] sm:before:mx-1">
 									{item.repo}
 								</span>
 							</p>
-							<StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+							<StatusBadge state={status.state} />
 						</div>
-						<p class="mt-1 mb-0 text-xs leading-5 text-75">
+						<p class="mt-1 mb-0 text-[length:max(0.75rem,12px)] leading-5 text-75">
 							{item.type} #{item.number} · Opened{" "}
 							<time datetime={item.opened}>{formatDate(item.opened)}</time>
 						</p>
@@ -95,7 +81,7 @@ const contributions = [...openSourceContributions].sort((a, b) =>
 							</ul>
 						)}
 						{item.aiDisclosure && (
-							<p class="mt-2 mb-0 text-xs leading-5 text-75">
+							<p class="mt-2 mb-0 text-[length:max(0.75rem,12px)] leading-5 text-75">
 								{item.aiDisclosure}
 							</p>
 						)}

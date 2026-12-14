@@ -928,14 +928,21 @@ test("about page lists open source contributions with a status on each", async (
 
 	const entries = await section.locator(":scope > ol > li").all();
 	expect(entries.length).toBeGreaterThan(0);
+	// The status is a text label, with no decorative dot next to it.
+	await expect(
+		section.locator('[data-status] [aria-hidden="true"]'),
+	).toHaveCount(0);
 	const openedDates: (string | null)[] = [];
 	for (const entry of entries) {
 		await expect(
 			entry.locator('h3 a[href^="https://github.com/"]'),
 		).toHaveCount(1);
-		// A RegExp is matched against the raw text, which keeps the markup's whitespace
-		await expect(entry.locator("[data-status-tone]")).toHaveText(
+		const status = entry.locator("[data-status]");
+		await expect(status).toHaveText(
 			/^\s*(Released|Merged|In review|Awaiting review)\s*$/,
+		);
+		expect(await status.getAttribute("data-status")).toBe(
+			(await status.textContent())?.trim().toLowerCase().replace(" ", "-"),
 		);
 		// Astro keeps line breaks around inline elements, which would render as "2026 ."
 		// biome-ignore lint/performance/useDomNodeTextContent: Playwright's Locator.innerText() returns the rendered text this check inspects; textContent() keeps the raw markup whitespace
@@ -952,6 +959,44 @@ test("about page lists open source contributions with a status on each", async (
 
 	await page.waitForLoadState("networkidle");
 	expect(githubApiRequests).toEqual([]);
+});
+
+test("about keeps dates above roles and statuses beside projects at 320px", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/about/", { waitUntil: "load" });
+	// The card clips overflow, so checking the document width would miss it.
+	const overflow = await page
+		.locator("main section > :is(ol, ul) > li")
+		.evaluateAll((items) =>
+			items
+				.filter((item) => item.scrollWidth > item.clientWidth)
+				.map((item) => item.querySelector("h3")?.textContent),
+		);
+	expect(overflow).toEqual([]);
+
+	const bounds = (elements: Element[]) =>
+		elements.map((element) => {
+			const { top, bottom, left, right } = element.getBoundingClientRect();
+			return { top, bottom, left, right };
+		});
+	const jobs = page.getByRole("region", { name: "Experience" });
+	const [period, role] = await jobs
+		.getByRole("listitem")
+		.first()
+		.locator(":scope > :first-child, h3")
+		.evaluateAll(bounds);
+	expect(period.bottom).toBeLessThanOrEqual(role.top + 0.5);
+
+	const projects = page.getByRole("region", { name: "Open Source" });
+	for (const entry of await projects.locator("ol > li").all()) {
+		const [project, repo, status] = await entry
+			.locator("div > p, p > span, [data-status]")
+			.evaluateAll(bounds);
+		expect(status.left).toBeGreaterThan(project.right);
+		expect(status.top).toBeLessThan(repo.top);
+	}
 });
 
 // Resolves CSS color values in the page. A fresh probe per value: the site gives
@@ -978,6 +1023,47 @@ async function reloadInDarkMode(page: Page) {
 	await page.reload({ waitUntil: "load" });
 	await expect(page.locator("html")).toHaveClass(/dark/);
 }
+
+test("about labels follow the theme and contribution links highlight on hover and keyboard focus", async ({
+	page,
+}) => {
+	const checkTheme = async () => {
+		const [bg, content, highlight, primaryText] = await resolveColors(page, [
+			"var(--btn-regular-bg)",
+			"var(--btn-content)",
+			"var(--btn-plain-bg-hover)",
+			"var(--primary-text)",
+		]);
+		const labels = page.locator(
+			'main [data-status], main [aria-label="Technologies"] > li',
+		);
+		for (const label of await labels.all()) {
+			await expect(label).toHaveCSS("background-color", bg);
+			await expect(label).toHaveCSS("color", content);
+		}
+
+		const link = page
+			.getByRole("region", { name: "Open Source" })
+			.locator("h3 a")
+			.first();
+		await link.hover();
+		await expect(link).toHaveCSS("background-color", highlight);
+		await page.mouse.move(0, 0);
+		await expect(link).not.toHaveCSS("background-color", highlight);
+		await link.press("Tab");
+		await page.keyboard.press("Shift+Tab");
+		await expect(link).toBeFocused();
+		await expect(link).toHaveCSS("background-color", highlight);
+		await expect(link).toHaveCSS("color", primaryText);
+		await expect(link).toHaveCSS("text-decoration-line", "underline");
+	};
+
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/about/", { waitUntil: "load" });
+	await checkTheme();
+	await reloadInDarkMode(page);
+	await checkTheme();
+});
 
 test("links use the readable --primary-text color in both themes", async ({
 	page,
@@ -1098,7 +1184,7 @@ test("admonition titles and icons use the readable text tokens in both themes", 
 
 	await page.goto("/about/", { waitUntil: "load" });
 	for (const title of await readTitles()) {
-		// The accent stays on the side bar and the status badges
+		// The accent stays on the admonition's side bar.
 		expect(title.token, title.type).not.toBe(title.accent);
 		expect([title.text, title.icon], title.type).toEqual([
 			title.token,
