@@ -49,8 +49,10 @@ Apache-2.0 第 4 条 (b) は、改変したファイル自身に変更した旨�
 両 `SKILL.md` 末尾の "Skill feedback" 節が読ませる `wrangler/references/skill-feedback.md` と `workers-best-practices/references/skill-feedback.md` は、上流がスキルごとに置く資料で、どちらも同梱している。
 スキルの案内が誤っている・古い・足りないとユーザーが報告したときに、送るかどうかを尋ね、Issue の題と本文をユーザーに見せて承認を得てから cloudflare/skills に公開 Issue として投稿する手順を定めている。
 `workers-best-practices/references/observability/README.md` 末尾の `../tail-workers/README.md` への相対リンクは上流の包括スキル内の資料を指しており、このリポジトリには同梱していないためリンク切れになる。
-両 `SKILL.md` は Cloudflare CLI (`cf`) 向けの `cf-cli` スキルにも言及するが、同梱していない。
-このリポジトリは `wrangler.jsonc` を持ち `cloudflare.config.ts` を持たないため、どちらの `SKILL.md` の分岐でも `wrangler` スキルの側に入る。
+
+両 `SKILL.md` は既存のプロジェクトにも Cloudflare CLI (`cf`) 1.0 を推奨している。`cf-cli` スキルは同梱していない。
+このリポジトリには `wrangler.jsonc` があり、`cloudflare.config.ts` がないため、引き続き `wrangler` スキルを使う。
+`wrangler/SKILL.md` の指示どおり、`cf migrate` はユーザーの承認を得た場合にのみ実行する。
 
 ## 上流への再同期
 
