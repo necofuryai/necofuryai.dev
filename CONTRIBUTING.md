@@ -1,31 +1,31 @@
-# Contributing
+# 記事の誤り報告と修正提案
 
-necofuryai.dev への貢献に関心を持っていただきありがとうございます。
+記事の誤りに気づいたら、[記事の誤り報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=01-article-correction.yml)から記事の URL、該当箇所、誤りの内容をお知らせください。修正案や出典は任意です。
 
-## 歓迎する貢献
+ページの表示が崩れたり、ボタンが反応しなかったりする場合は、[サイトの不具合報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml)をご利用ください。
 
-- **記事の誤りの指摘**: 技術的な間違い・誤字脱字・リンク切れなど。[記事の誤り報告](https://github.com/necofuryai/necofuryai.dev/issues/new?template=01-article-correction.yml) からどうぞ
-- **サイト不具合の報告**: 表示崩れ・動作不良など。[サイトの不具合報告](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml) からどうぞ
-- **typo 修正などの小さな PR**: Issue を立てずに直接 PR を送っていただいて構いません
+## Pull Request を送る
 
-大きな変更 (機能追加・デザイン変更など) は、作業前に Issue で相談してください。個人ブログという性質上、お受けできない場合があります。
+小さな修正なら、Issue を立てずに Pull Request（PR）を送れます。[記事の原稿](src/content/posts/)は GitHub 上で直接編集できます。
 
-## 開発環境
+誤字脱字やリンク切れなど、**記事の軽微な修正だけならローカルでの確認は不要です。** PR を送った後に GitHub Actions（CI）の結果を確認してください。
+
+機能追加やデザイン変更など、大きな変更を提案する場合は、作業を始める前に [Issue](https://github.com/necofuryai/necofuryai.dev/issues) でご相談ください。
+
+## ローカルで確認する
+
+記事の軽微な修正以外では、PR を送る前に次のコマンドが成功することを確認してください。
+Node.js 22.23.4 以上と、[package.json](package.json) の `packageManager` で指定したバージョンの pnpm が必要です。
 
 ```sh
 pnpm install
-pnpm dev        # 開発サーバー
-pnpm check      # Astro check
-pnpm build      # 本番ビルド
-pnpm lint       # Biome (自動修正込み)
-pnpm format     # フォーマット
+pnpm check
+pnpm build
 ```
 
-PR を送る前に `pnpm check` と `pnpm build` が通ることを確認してください。
+コードを変更した場合は、`pnpm exec biome ci .` も実行してください。
+手元で表示を確認するには、`pnpm dev` で開発サーバーを起動します。
 
 ## ライセンス
 
-- **コード**: [MIT License](LICENSE) に従います。コードへの貢献は MIT License で提供されたものとみなします (`.claude/skills/` 以下を除く)
-- **記事本文** (`src/content/` 以下): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja) です。記事本文への貢献は同ライセンスで提供されたものとみなします
-- **バナーとアバターのイラスト**: 依頼して制作していただいた作品で、リポジトリには含まれず、どのライセンスの対象でもありません。開発環境のビルドでは、同じ寸法の仮の画像が使われます
-- **同梱スキル** (`.claude/skills/` 以下): [cloudflare/skills](https://github.com/cloudflare/skills) から取り込んだもので、[Apache License 2.0](.claude/skills/LICENSE) に従います。このディレクトリへの貢献は Apache License 2.0 で提供されたものとみなします。上流のファイルを改変する場合は、先に `pnpm diff-skills` でそのファイルが上流と「一致」であることを確かめ、編集する前の git blob SHA (`git hash-object` で求める) とともに `scripts/cloudflare-skills-manifest.mjs` の `LOCALLY_MODIFIED` に登録し、改変したファイルの冒頭 (frontmatter があればその直後) に変更告知を追加 (既にあれば更新) したうえで、[.claude/skills/README.md](.claude/skills/README.md) の「上流からの改変点」に記録してください
+PR で送っていただいた変更は、[変更対象のファイルと同じライセンス](README.md#ライセンス)で提供されたものとみなします。
