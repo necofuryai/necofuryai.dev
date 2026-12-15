@@ -1,58 +1,29 @@
-# necofuryai.dev
+# [necofuryai.dev](https://necofuryai.dev/)
 
-necofuryai の技術ブログです。日々の開発で得た知見、技術メモ、開発記録を書いています。
+necofuryai の技術ブログです。日々の開発で得た知見や技術メモを公開しています。
 
-- サイト: https://necofuryai.dev/
-- 記事の誤りのご指摘や修正提案は [Issues](https://github.com/necofuryai/necofuryai.dev/issues) / Pull Request で歓迎します
+## 記事の誤り報告と修正提案
+
+技術的な誤りや誤字脱字、リンク切れに気づいたら、[記事の誤り報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=01-article-correction.yml)からお知らせください。
+
+[記事の原稿](src/content/posts/)への Pull Request も歓迎します。誤字脱字などの小さな修正なら、事前に Issue を立てる必要はありません。
+開発環境の準備や提出前の確認事項は [CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください。
 
 ## 技術スタック
 
-- [Astro](https://astro.build) — 静的サイトジェネレーター
-- [Tailwind CSS](https://tailwindcss.com) — スタイリング
-- [Svelte](https://svelte.dev) — インタラクティブコンポーネント
-- [Pagefind](https://pagefind.app/) — 全文検索
-- デプロイ先: Cloudflare Workers (Static Assets)
+[Astro](https://astro.build)、[Tailwind CSS](https://tailwindcss.com)、[Svelte](https://svelte.dev) でサイトを構築し、Cloudflare Workers Static Assets で配信しています。全文検索には [Pagefind](https://pagefind.app/) を使っています。
 
-## 開発
-
-Node.js >= 22.23.4 と [pnpm](https://pnpm.io) が必要です。
-
-```sh
-pnpm install          # 依存関係のインストール
-pnpm dev              # 開発サーバー起動 (localhost:4321)
-pnpm new-post <slug>  # 新しい記事の作成
-pnpm build            # 本番ビルド (Pagefind インデックス生成込み)
-pnpm preview          # ビルド結果のプレビュー
-pnpm check            # astro check
-pnpm type-check       # astro sync && tsc --noEmit
-pnpm lint             # Biome チェック (自動修正あり)
-pnpm format           # Biome フォーマット
-```
-
-## バナーとアバター
-
-バナーとアバターのイラストは、[こでびる様](https://x.com/kodebiru2)に依頼して制作していただいた作品です。
-原画はこのリポジトリに含めず、ビルドの前に `scripts/prepare-site-assets.mjs` が WebP に変換して `src/assets/images/` に書き出します。
-SNS で共有したときに表示する画像 (`og:image`) も、同じ原画のバナーを切り抜いた 1200x630 の JPEG として `public/og/witch-banner.jpg` に書き出します (いずれも Git の管理外。WebP の `og:image` を表示しないサービスがあるため JPEG にしています)。
-favicon も、同じ原画のアバターを縮小した正方形の PNG として `public/favicon/` に書き出します (Git の管理外)。
-
-- 手元: 既定では同じ寸法の仮の画像を使います。原画で確かめるときは、原画を `.site-assets/` に置き、`SITE_ASSETS_SOURCE=local pnpm dev` のようにそのコマンドにだけ指定します (シェルの設定には書きません。AI エージェントのコマンドにも引き継がれるため)
-- 本番 (Cloudflare Workers Builds): 非公開の R2 バケットから取得します。ビルド用のシークレット `SITE_ASSETS_R2_ACCOUNT_ID`、`SITE_ASSETS_R2_ACCESS_KEY_ID`、`SITE_ASSETS_R2_SECRET_ACCESS_KEY` (アカウント ID と、バケットを限定した読み取り専用の R2 API トークン) が必要です
-- CI (GitHub Actions): 常に仮の画像を使います
-
-## アクセス解析
-
-Google アナリティクス 4 (GA4) を使用しています。
-ビルド時に環境変数 `PUBLIC_GA_MEASUREMENT_ID` (測定 ID) が設定されている場合のみ、本番ビルドにタグが出力されます。
-未設定のビルドと開発サーバーでは計測は行われません。
-収集する情報の詳細は[プライバシーポリシー](https://necofuryai.dev/privacy/)を参照してください。
+アクセス解析については[プライバシーポリシー](https://necofuryai.dev/privacy/)をご覧ください。
 
 ## ライセンス
 
-- コード: [MIT License](LICENSE) (`.claude/skills/` を除く)
-- 記事コンテンツ: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-- `.claude/skills/` 以下 ([cloudflare/skills](https://github.com/cloudflare/skills) から同梱したスキルと参照資料、およびその改変): [Apache License 2.0](.claude/skills/LICENSE)。上流からの改変点は [.claude/skills/README.md](.claude/skills/README.md) を参照
-- バナーとアバターのイラスト: こでびる様の作品で、リポジトリには含まれず、上記のどのライセンスの対象でもありません
+| 対象 | ライセンス |
+| --- | --- |
+| 記事などのコンテンツ (`src/content/` 以下) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| ソースコード (`.claude/skills/` を除く) | [MIT License](LICENSE) |
+| `.claude/skills/` 以下のスキルと参照資料 ([上流からの改変](.claude/skills/README.md#上流からの改変点)を含む) | [Apache License 2.0](.claude/skills/LICENSE) |
+
+バナーとアバターのイラストは[こでびる](https://x.com/kodebiru2)様の作品です。このリポジトリには含まれておらず、上記のいずれのライセンスも適用されません。
 
 ## Credits
 
