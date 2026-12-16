@@ -1,55 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-	openSourceContributions,
-	statusCheckedAt,
-} from "../../src/data/open-source.ts";
+import { openSourceContributions } from "../../src/data/open-source.ts";
 
-// 手で書く日付と URL の取り違えを、ビルド時の不明瞭な RangeError ではなくここで止める
-const isCalendarDay = (value) =>
-	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-	new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+const githubItem =
+	/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|issues|discussions)\/[1-9]\d*$/;
 
-const datesOf = (item) =>
-	"date" in item.status ? [item.opened, item.status.date] : [item.opened];
-
-test("every date is a real YYYY-MM-DD calendar day", () => {
-	assert.ok(isCalendarDay(statusCheckedAt), statusCheckedAt);
+test("contributions link to numbered GitHub items and related labels match their targets", () => {
 	for (const item of openSourceContributions) {
-		for (const date of datesOf(item)) {
-			assert.ok(isCalendarDay(date), `${item.url}: ${date}`);
-		}
-	}
-});
-
-test("each entry links to its own number in its own repository", () => {
-	for (const item of openSourceContributions) {
-		assert.ok(
-			item.url.startsWith(`https://github.com/${item.repo}/`),
-			item.url,
-		);
-		assert.ok(item.url.endsWith(`/${item.number}`), item.url);
+		assert.match(item.url, githubItem);
 		for (const link of item.related ?? []) {
-			assert.ok(link.url.startsWith("https://github.com/"), link.url);
+			assert.match(link.url, githubItem);
+			assert.ok(
+				link.label.endsWith(`#${link.url.split("/").at(-1)}`),
+				link.label,
+			);
 		}
 	}
 });
 
 test("a release links to its tag in the same repository", () => {
-	for (const item of openSourceContributions) {
-		if (item.status.state !== "released") continue;
+	for (const { url, status } of openSourceContributions) {
+		if (status.state !== "released") continue;
 		assert.equal(
-			item.status.url,
-			`https://github.com/${item.repo}/releases/tag/${item.status.version}`,
+			status.url,
+			new URL(`../releases/tag/${status.version}`, url).href,
 		);
-	}
-});
-
-test("merge and release dates fall between opening and the last status check", () => {
-	for (const item of openSourceContributions) {
-		for (const date of datesOf(item)) {
-			assert.ok(date >= item.opened, `${item.url}: ${date}`);
-			assert.ok(date <= statusCheckedAt, `${item.url}: ${date}`);
-		}
 	}
 });

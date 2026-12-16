@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { openSourceContributions } from "../../src/data/open-source";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
@@ -957,7 +958,7 @@ test("about separates personal projects from employment and links only the publi
 	}
 });
 
-test("about page lists open source contributions with a status on each", async ({
+test("about lists open source contributions without dates or review history", async ({
 	page,
 }) => {
 	// The list is static HTML; the page must not call the GitHub API at runtime
@@ -975,41 +976,48 @@ test("about page lists open source contributions with a status on each", async (
 	await expect(
 		section.getByRole("heading", { level: 2, name: "Open Source" }),
 	).toBeVisible();
-	await expect(section.locator(":scope > p time")).toHaveAttribute(
-		"datetime",
-		/^\d{4}-\d{2}-\d{2}$/,
+	await expect(section.locator("time")).toHaveCount(0);
+	await expect(section).not.toContainText(
+		/last checked|awaiting review|in review|previous submission|@[\w-]+/i,
 	);
 
-	const entries = await section.locator(":scope > ol > li").all();
-	expect(entries.length).toBeGreaterThan(0);
+	const entries = section.locator(":scope > ol > li");
+	await expect(entries).toHaveCount(openSourceContributions.length);
 	// The status is a text label, with no decorative dot next to it.
 	await expect(
 		section.locator('[data-status] [aria-hidden="true"]'),
 	).toHaveCount(0);
-	const openedDates: (string | null)[] = [];
-	for (const entry of entries) {
-		await expect(
-			entry.locator('h3 a[href^="https://github.com/"]'),
-		).toHaveCount(1);
+	for (const [index, item] of openSourceContributions.entries()) {
+		const entry = entries.nth(index);
+		await expect(entry.locator("div > p")).toHaveText(item.project);
+		const link = entry.locator("h3 a");
+		await expect(link).toHaveText(item.title);
+		await expect(link).toHaveAttribute("href", item.url);
 		const status = entry.locator("[data-status]");
-		await expect(status).toHaveText(
-			/^\s*(Released|Merged|In review|Awaiting review)\s*$/,
+		await expect(status).toHaveText(/^\s*(Released|Merged|Submitted)\s*$/);
+		await expect(status).toHaveAttribute("data-status", item.status.state);
+		expect((await status.textContent())?.trim().toLowerCase()).toBe(
+			item.status.state,
 		);
-		expect(await status.getAttribute("data-status")).toBe(
-			(await status.textContent())?.trim().toLowerCase().replace(" ", "-"),
-		);
-		// Astro keeps line breaks around inline elements, which would render as "2026 ."
+		const release = entry.locator('a[href*="/releases/tag/"]');
+		if (item.status.state === "released") {
+			await expect(release).toHaveText(item.status.version);
+			await expect(release).toHaveAttribute("href", item.status.url);
+		} else {
+			await expect(release).toHaveCount(0);
+		}
+		// Astro keeps line breaks around inline elements, including release links.
 		// biome-ignore lint/performance/useDomNodeTextContent: Playwright's Locator.innerText() returns the rendered text this check inspects; textContent() keeps the raw markup whitespace
 		expect(await entry.innerText()).not.toMatch(/\s[.,;:](\s|$)/);
-		openedDates.push(
-			await entry
-				.locator("p", { hasText: "Opened" })
-				.locator("time")
-				.getAttribute("datetime"),
-		);
 	}
-	// The intro promises newest first
-	expect(openedDates).toEqual([...openedDates].sort().reverse());
+	const action = entries.filter({ hasText: "Claude Code Action" });
+	await expect(action).toContainText("another contributor’s fix");
+	await expect(
+		action.getByRole("link", { name: "Original fix #1259", exact: true }),
+	).toHaveAttribute(
+		"href",
+		"https://github.com/anthropics/claude-code-action/pull/1259",
+	);
 
 	await page.waitForLoadState("networkidle");
 	expect(githubApiRequests).toEqual([]);
@@ -1045,11 +1053,12 @@ test("about keeps dates above roles and statuses beside projects at 320px", asyn
 
 	const projects = page.getByRole("region", { name: "Open Source" });
 	for (const entry of await projects.locator("ol > li").all()) {
-		const [project, repo, status] = await entry
-			.locator("div > p, p > span, [data-status]")
+		const [project, status] = await entry
+			.locator("div > p, [data-status]")
 			.evaluateAll(bounds);
 		expect(status.left).toBeGreaterThan(project.right);
-		expect(status.top).toBeLessThan(repo.top);
+		expect(status.top).toBeLessThan(project.bottom);
+		expect(status.bottom).toBeGreaterThan(project.top);
 	}
 });
 
