@@ -21,7 +21,7 @@ necofuryai の技術ブログです。日々の開発で得た知見や技術メ
 | --- | --- |
 | 記事などのコンテンツ (`src/content/` 以下) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | ソースコード (`.claude/skills/` を除く) | [MIT License](LICENSE) |
-| `.claude/skills/` 以下のスキルと参照資料 ([上流からの改変](.claude/skills/README.md#上流からの改変点)を含む) | [Apache License 2.0](.claude/skills/LICENSE) |
+| `.claude/skills/` 以下のスキルと参照資料 | [Apache License 2.0](.claude/skills/LICENSE) |
 
 バナーとアバターのイラストは[こでびる](https://x.com/kodebiru2)様の作品です。このリポジトリには含まれておらず、上記のいずれのライセンスも適用されません。
 

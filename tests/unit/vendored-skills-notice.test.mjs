@@ -39,7 +39,7 @@ test("locally modified vendored files start with the change notice", async () =>
 		const text = await readFile(new URL(name, SKILLS_DIR), "utf8");
 		assert.ok(
 			firstContentLine(text).startsWith(`> ${MODIFICATION_NOTICE}`),
-			`${name} の冒頭 (frontmatter の直後) に "> ${MODIFICATION_NOTICE}" で始まる変更告知がない。.claude/skills/README.md の「上流からの改変点」を参照`,
+			`${name} の冒頭 (frontmatter の直後) に "> ${MODIFICATION_NOTICE}" で始まる変更告知がない。.claude/skills/README.md の「このリポジトリでの変更点」を参照`,
 		);
 	}
 });

@@ -17,7 +17,7 @@ Detailed references live in `docs/`; sections with one name the file and when to
 
 necofuryai's Japanese technical blog: a static Astro site based on [Fuwari](https://github.com/saicaca/fuwari) (`6d39b0d`), deployed with Cloudflare Workers Static Assets.
 
-The commissioned banner and avatar illustrations are not in the repository and are outside all its licenses (see `Non-negotiable guardrails`). Repo licenses: source code is MIT (except `.claude/skills/`), `src/content/` is CC BY-NC-SA 4.0, and `.claude/skills/` (vendored Cloudflare skills plus local changes) is Apache-2.0 (`.claude/skills/LICENSE`). Before modifying a vendored file under `.claude/skills/`, or when `pnpm diff-skills` reports a modified file as `更新`, follow "上流への再同期" in `.claude/skills/README.md`; recording changes in 「上流からの改変点」 is checked only in review.
+The commissioned banner and avatar illustrations are not in the repository and are outside all its licenses (see `Non-negotiable guardrails`). Repo licenses: source code is MIT (except `.claude/skills/`), `src/content/` is CC BY-NC-SA 4.0, and `.claude/skills/` (vendored Cloudflare skills plus local changes) is Apache-2.0 (`.claude/skills/LICENSE`). Before modifying a vendored file under `.claude/skills/`, or when `pnpm diff-skills` reports a modified file as `更新`, follow "Cloudflare の更新を取り込む手順" in `.claude/skills/README.md`; recording changes in 「このリポジトリでの変更点」 is checked only in review.
 
 ## Commands
 

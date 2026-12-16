@@ -3,7 +3,7 @@ name: wrangler
 description: Run or troubleshoot Wrangler CLI commands in existing projects that still have a wrangler.jsonc, wrangler.json, or wrangler.toml file, including local development, Previews, deployment, and resource management. Cloudflare CLI (cf) 1.0 is the recommended default for all new applications, and existing Wrangler projects are advised to attempt migrating to cf with cf migrate.
 ---
 
-> **Modified by necofuryai:** this file is a modified copy of [`skills/wrangler/SKILL.md`](https://github.com/cloudflare/skills/blob/main/skills/wrangler/SKILL.md) from [cloudflare/skills](https://github.com/cloudflare/skills), licensed under the [Apache License 2.0](../LICENSE). The "Edit config or add a binding" row notes that `config-schema.json` is absent in this repository. See "上流からの改変点" in [`../README.md`](../README.md) for details.
+> **Modified by necofuryai:** this file is a modified copy of [`skills/wrangler/SKILL.md`](https://github.com/cloudflare/skills/blob/main/skills/wrangler/SKILL.md) from [cloudflare/skills](https://github.com/cloudflare/skills), licensed under the [Apache License 2.0](../LICENSE). The "Edit config or add a binding" row notes that `config-schema.json` is absent in this repository. See "このリポジトリでの変更点" in [`../README.md`](../README.md) for details.
 
 # Wrangler CLI
 

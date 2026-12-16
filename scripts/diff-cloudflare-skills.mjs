@@ -11,7 +11,7 @@
  * 意図的にローカル改変しているファイル (cloudflare-skills-manifest.mjs の LOCALLY_MODIFIED) は
  * 手元と上流が食い違って当然なので、全文ではなく、上流の blob SHA を改変の元にした版の値と比べる。
  * 上流がその版のままなら「改変」として終了コードに影響させず、変わっていれば「更新」として報告する。
- * 改変した旨は各ファイル冒頭の告知に、改変の詳細は .claude/skills/README.md の「上流からの改変点」に
+ * 改変した旨は各ファイル冒頭の告知に、改変の詳細は .claude/skills/README.md の「このリポジトリでの変更点」に
  * 記録している。告知の有無は通信を要しないので、ここではなく必須チェックで走る
  * tests/unit/vendored-skills-notice.test.mjs が検査する。
  *
@@ -165,7 +165,7 @@ if (failure) exitAsCheckFailure(failure);
 console.log();
 if (upstreamDrift > 0) {
 	console.log(
-		`上流に ${upstreamDrift} 件の更新あり。取り込む手順は .claude/skills/README.md の「上流への再同期」を参照 (改変したファイルは「上流からの改変点」を当て直し、LOCALLY_MODIFIED の blob SHA を更新する)。`,
+		`対応が必要な差分が ${upstreamDrift} 件あります。.claude/skills/README.md の「Cloudflare の更新を取り込む手順」を参照してください。「更新」と表示されたファイルは、新版に「このリポジトリでの変更点」を反映し、LOCALLY_MODIFIED の blob SHA を更新してください。`,
 	);
 	process.exit(EXIT_DRIFT);
 }
