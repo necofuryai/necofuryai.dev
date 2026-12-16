@@ -20,7 +20,6 @@ export interface OpenSourceContribution {
 	status: ContributionStatus;
 	summary: string;
 	related?: { label: string; url: string }[];
-	aiDisclosure?: string;
 }
 
 export const openSourceContributions = [
