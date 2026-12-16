@@ -13,9 +13,9 @@ import { createHash } from "node:crypto";
 export const UPSTREAM =
 	"https://raw.githubusercontent.com/cloudflare/skills/main";
 
-// static-assets と observability は上流では包括スキル skills/cloudflare/ 側の参照資料。
-// このリポジトリで実際に使う 2 領域だけを workers-best-practices の下へ移して同梱している。
-const SHARED_REFERENCES = ["static-assets", "observability"];
+// skills/cloudflare/ の参照資料を workers-best-practices に同梱する。
+// observability/README.md からの相対リンクを保つため、tail-workers も含める。
+const SHARED_REFERENCES = ["static-assets", "observability", "tail-workers"];
 const SHARED_REFERENCE_FILES = [
 	"README",
 	"api",
@@ -54,7 +54,7 @@ export const FILES = [
 
 // 意図的にローカル改変しているファイル (.claude/skills/ からの相対パス) と、改変の元にした上流の版の
 // git blob SHA。単体テストはこれらのファイルに冒頭の変更告知を要求する。
-// 改変の内容は .claude/skills/README.md の「上流からの改変点」に記録している。
+// 改変の内容は .claude/skills/README.md の「このリポジトリでの変更点」に記録している。
 //
 // 改変したファイルは上流と全文を比べると常に食い違うため、差分検査は現在の上流の blob SHA をこの値と比べ、
 // 上流が改変の元にした版から変わっていれば要対応として報告する。

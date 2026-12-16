@@ -10,9 +10,10 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import MarkdownIt from "markdown-it";
 import {
 	EXIT_DRIFT,
 	FILES,
@@ -105,6 +106,28 @@ test("every locally modified file records a blob SHA and is vendored", () => {
 			gitBlobSha(readFileSync(join(ROOT, ".claude/skills", name))),
 			`${name} の値が改変後の手元のファイルの blob SHA になっている。改変の元にした上流の版の値を記録する`,
 		);
+	}
+});
+
+test("relative links in vendored references point to files in the manifest", () => {
+	const md = new MarkdownIt();
+	const files = new Set(FILES.map(([name]) => name));
+	for (const name of files) {
+		if (!name.includes("/references/") || !name.endsWith(".md")) continue;
+		const text = readFileSync(join(ROOT, ".claude/skills", name), "utf8");
+		const tokens = md.parse(text, {}).flatMap((block) => block.children ?? []);
+		for (const token of tokens) {
+			if (token.type !== "link_open") continue;
+			const href = token.attrGet("href");
+			if (!href || URL.canParse(href) || href.startsWith("//")) continue;
+			const [path] = href.split(/[?#]/);
+			if (!path) continue;
+			const target = posix.join(posix.dirname(name), decodeURIComponent(path));
+			assert.ok(
+				files.has(target),
+				`${name} のリンク先 ${href} が FILES にない`,
+			);
+		}
 	}
 });
 
