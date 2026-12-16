@@ -8,8 +8,7 @@ interface Props {
 const LABELS = {
 	released: "Released",
 	merged: "Merged",
-	"in-review": "In review",
-	"awaiting-review": "Awaiting review",
+	submitted: "Submitted",
 } satisfies Record<Props["state"], string>;
 
 const { state } = Astro.props;
