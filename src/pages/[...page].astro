@@ -1,4 +1,5 @@
 ---
+import { getLocale } from "@i18n/translation";
 import type { GetStaticPaths } from "astro";
 import Pagination from "../components/control/Pagination.astro";
 import JsonLd from "../components/misc/JsonLd.astro";
@@ -9,7 +10,7 @@ import MainGridLayout from "../layouts/MainGridLayout.astro";
 import { getSortedPosts } from "../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const allBlogPosts = await getSortedPosts();
+	const allBlogPosts = await getSortedPosts("ja");
 	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
 }) satisfies GetStaticPaths;
 // https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
@@ -18,12 +19,15 @@ const { page } = Astro.props;
 
 const len = page.data.length;
 const isHome = page.currentPage === 1;
-const description = `ソフトウェアエンジニアの ${profileConfig.name}（${profileConfig.alternateName}）による技術ブログです。バックエンド開発やクラウドインフラ、個人開発で得た知見や技術メモをまとめています。`;
+const locale = getLocale(Astro.url);
+const description = locale === "en"
+	? `Technical notes from ${profileConfig.name}, a software engineer writing about backend development, cloud infrastructure, and personal projects.`
+	: `ソフトウェアエンジニアの ${profileConfig.name}（${profileConfig.alternateName}）による技術ブログです。バックエンド開発やクラウドインフラ、個人開発で得た知見や技術メモをまとめています。`;
 ---
 
 <MainGridLayout description={isHome ? description : undefined}>
     <Fragment slot="head">
-        {isHome && <JsonLd data={{ "@type": "WebSite", name: siteConfig.title, url: Astro.site }} />}
+        {isHome && <JsonLd data={{ "@type": "WebSite", name: siteConfig.title, url: new URL(Astro.url.pathname, Astro.site).href }} />}
     </Fragment>
     <!-- 記事一覧に視覚的な見出しはないため、スクリーンリーダー向けの h1 のみ置く -->
     <h1 class="sr-only">{siteConfig.title}</h1>

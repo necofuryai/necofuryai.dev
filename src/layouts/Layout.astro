@@ -9,6 +9,7 @@ import "../styles/markdown-extend.css";
 import "../styles/variables.css";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
+import { getLocale } from "@i18n/translation";
 import { profileConfig, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
@@ -23,6 +24,7 @@ import {
 } from "../constants/constants";
 import {
 	DEFAULT_OG_IMAGE,
+	localizedPath,
 	pathsEqual,
 	resolveOgImage,
 	url,
@@ -33,19 +35,24 @@ interface Props {
 	title?: string;
 	banner?: string;
 	description?: string;
-	lang?: string;
+	hasEnglish?: boolean;
 	setOGTypeArticle?: boolean;
 	image?: string;
 	canonical?: boolean;
 }
 
-let { title, banner, description, lang, setOGTypeArticle } = Astro.props;
-const { image, canonical = true } = Astro.props;
+let { title, banner, description, setOGTypeArticle } = Astro.props;
+const { image, canonical = true, hasEnglish = true } = Astro.props;
+const siteLang = getLocale(Astro.url);
+const english = siteLang === "en";
+const japanesePath = localizedPath(Astro.url.pathname, "ja");
+const englishPath = localizedPath(Astro.url.pathname, "en");
+const ogAlt = english ? `Banner illustration for ${siteConfig.title} by ${siteConfig.banner.credit.text}` : DEFAULT_OG_IMAGE.alt;
 
 // 404 など正規 URL を持たないページでは canonical={false} として canonical / og:url / twitter:url を省く
 const canonicalUrl =
 	canonical && Astro.site
-		? new URL(Astro.url.pathname, Astro.site).href
+		? new URL(hasEnglish ? Astro.url.pathname : japanesePath, Astro.site).href
 		: undefined;
 // 寸法・形式・代替テキストが分かるのは、ビルド時に作る既定の画像だけ。その場合だけ meta に出す
 const ogImage = resolveOgImage(image, Astro.site);
@@ -53,7 +60,7 @@ const ogImage = resolveOgImage(image, Astro.site);
 // apply a class to the body element to decide the height of the banner, only used for initial page load
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
 // so use Swup hooks instead to change the height immediately when a link is clicked
-const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
+const isHomePage = pathsEqual(japanesePath, url("/"));
 
 // defines global css variables
 // why doing this in Layout instead of a dedicated styles component: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
@@ -71,14 +78,8 @@ let pageTitle: string;
 if (title) {
 	pageTitle = `${title} - ${siteConfig.title}`;
 } else {
-	pageTitle = `${siteConfig.title} - ${siteConfig.subtitle}`;
+	pageTitle = `${siteConfig.title} - ${english ? "necofuryai’s tech blog" : siteConfig.subtitle}`;
 }
-
-// const siteLang = siteConfig.lang.replace('_', '-')
-if (!lang) {
-	lang = `${siteConfig.lang}`;
-}
-const siteLang = lang.replace("_", "-");
 
 const bannerOffsetByPosition = {
 	top: `${BANNER_HEIGHT_EXTEND}vh`,
@@ -149,8 +150,14 @@ const gaInlineScript = gaMeasurementId
 		<meta name="author" content={profileConfig.name}>
 		{canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
+		{canonical && hasEnglish && Astro.site && <>
+			<link rel="alternate" hreflang="ja" href={new URL(japanesePath, Astro.site)} />
+			<link rel="alternate" hreflang="en" href={new URL(englishPath, Astro.site)} />
+			<link rel="alternate" hreflang="x-default" href={new URL(japanesePath, Astro.site)} />
+		</>}
+		<link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={localizedPath("/rss.xml", siteLang)} />
 		<meta property="og:site_name" content={siteConfig.title}>
-		{canonical && <meta property="og:url" content={Astro.url} />}
+		{canonical && <meta property="og:url" content={canonicalUrl} />}
 		<meta property="og:title" content={pageTitle}>
 		<meta property="og:description" content={description || pageTitle}>
 		{ogImage && <meta property="og:image" content={ogImage.url} />}
@@ -159,7 +166,7 @@ const gaInlineScript = gaMeasurementId
 				<meta property="og:image:type" content={DEFAULT_OG_IMAGE.type} />
 				<meta property="og:image:width" content={String(DEFAULT_OG_IMAGE.width)} />
 				<meta property="og:image:height" content={String(DEFAULT_OG_IMAGE.height)} />
-				<meta property="og:image:alt" content={DEFAULT_OG_IMAGE.alt} />
+				<meta property="og:image:alt" content={ogAlt} />
 			</>
 		)}
 		{setOGTypeArticle ? (
@@ -169,11 +176,11 @@ const gaInlineScript = gaMeasurementId
         )}
 
 		<meta name="twitter:card" content="summary_large_image">
-		{canonical && <meta property="twitter:url" content={Astro.url} />}
+		{canonical && <meta property="twitter:url" content={canonicalUrl} />}
 		<meta name="twitter:title" content={pageTitle}>
 		<meta name="twitter:description" content={description || pageTitle}>
 		{ogImage && <meta name="twitter:image" content={ogImage.url} />}
-		{ogImage?.isDefault && <meta name="twitter:image:alt" content={DEFAULT_OG_IMAGE.alt} />}
+		{ogImage?.isDefault && <meta name="twitter:image:alt" content={ogAlt} />}
 
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
@@ -251,7 +258,7 @@ const gaInlineScript = gaMeasurementId
 		@apply h-[var(--banner-height-home)] translate-y-[var(--bannerOffset)];
 	}
 	.enable-banner #top-row {
-		@apply h-[calc(var(--banner-height-home)_-_4.5rem)] transition-all duration-300;
+		@apply h-[calc(var(--banner-height-home)_-_4.5rem)];
 	}
 	.navbar-hidden {
 		@apply opacity-0 -translate-y-16;
@@ -339,7 +346,7 @@ import {
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT
 } from "../constants/constants";
 import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
-import {pathsEqual, url} from "../utils/url-utils";
+import {localizedPath, pathsEqual, url} from "../utils/url-utils";
 
 /* Preload fonts */
 // (async function() {
@@ -568,7 +575,7 @@ const setup = () => {
 
 		// change banner height immediately when a link is clicked
 		const bodyElement = document.querySelector('body')
-		if (pathsEqual(visit.to.url, url('/'))) {
+		if (pathsEqual(localizedPath(new URL(visit.to.url, location.href).pathname, 'ja'), url('/'))) {
 			bodyElement?.classList.add('lg:is-home');
 		} else {
 			bodyElement?.classList.remove('lg:is-home');

@@ -1,7 +1,7 @@
 # About
 
-I’m **necofuryai** (<span lang="ja">ねこふりゃい</span>), a software engineer with a background in backend development and cloud infrastructure. My work spans web applications, CI/CD, observability, and security.
+ソフトウェアエンジニアの **necofuryai**（ねこふりゃい）です。バックエンドとクラウドインフラを中心に、Web アプリケーションの開発や CI/CD、オブザーバビリティ、セキュリティに携わっています。
 
-Outside work, I build mobile apps and developer tools. This blog is where I share technical notes and lessons from developing and running software.
+個人ではモバイルアプリや開発者向けのツールを作っています。このブログでは、技術メモやソフトウェアの開発・運用を通じて学んだことを公開しています。
 
-- GitHub: [@necofuryai](https://github.com/necofuryai)
+- [GitHub（@necofuryai）](https://github.com/necofuryai)

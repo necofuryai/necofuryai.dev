@@ -59,7 +59,7 @@ function markSponsoredLink(tagName, attribs) {
  * Renders a post's markdown body to sanitized feed HTML.
  *
  * @param {string} markdown
- * @param {{ promotion?: boolean }} [options]
+ * @param {{ promotion?: boolean, locale?: "ja" | "en" }} [options]
  * @returns {string}
  */
 export function renderFeedContent(markdown, options = {}) {
@@ -71,5 +71,10 @@ export function renderFeedContent(markdown, options = {}) {
 		},
 		transformTags: { a: markSponsoredLink },
 	});
-	return options.promotion ? PROMOTION_NOTICE_HTML + html : html;
+	if (!options.promotion) return html;
+	const translation =
+		options.locale === "en"
+			? "<p>This post contains promotional referral links.</p>\n"
+			: "";
+	return translation + PROMOTION_NOTICE_HTML + html;
 }

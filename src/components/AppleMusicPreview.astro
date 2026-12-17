@@ -1,14 +1,21 @@
+---
+import { playlistText } from "@i18n/playlists";
+import { getLocale } from "@i18n/translation";
+
+const text = playlistText[getLocale(Astro.url)];
+---
+
 <!-- 初回の試聴時に、transform のある #content-wrapper から body 直下へ移す。 -->
-<section id="am-player" aria-label="試聴プレイヤー" hidden>
+<section id="am-player" aria-label={text.player} hidden>
 	<div class="am-glow" aria-hidden="true">
 		<img alt="" width="96" height="96" />
 	</div>
 	<div class="am-controls flex items-center gap-3 overflow-hidden rounded-[inherit] px-3 py-2.5">
 		<button
 			type="button"
-			aria-label="試聴を停止"
+			aria-label={text.stop}
 			aria-keyshortcuts="Escape"
-			title="試聴を停止（Esc）"
+			title={text.stopHint}
 			class="btn-regular size-[44px] shrink-0 rounded-full"
 		>
 			<span class="size-3.5 rounded-xs bg-current" aria-hidden="true" />
@@ -18,7 +25,7 @@
 			<div data-am-artist class="truncate text-[12px] text-75"></div>
 		</div>
 		<span data-am-time class="shrink-0 pr-1 text-[12px] tabular-nums text-75"></span>
-		<progress aria-label="試聴の再生位置" value="0" max="30"></progress>
+		<progress aria-label={text.progress} value="0" max="30"></progress>
 	</div>
 </section>
 

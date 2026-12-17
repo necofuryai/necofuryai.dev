@@ -10,10 +10,10 @@ test("contributions link to numbered GitHub items and related labels match their
 		assert.match(item.url, githubItem);
 		for (const link of item.related ?? []) {
 			assert.match(link.url, githubItem);
-			assert.ok(
-				link.label.endsWith(`#${link.url.split("/").at(-1)}`),
-				link.label,
-			);
+			for (const locale of ["ja", "en"]) {
+				const label = link.label[locale];
+				assert.ok(label.endsWith(`#${link.url.split("/").at(-1)}`), label);
+			}
 		}
 	}
 });

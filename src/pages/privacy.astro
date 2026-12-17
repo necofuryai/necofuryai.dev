@@ -3,10 +3,11 @@
 import { getEntry, render } from "astro:content";
 import Markdown from "@components/misc/Markdown.astro";
 import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { getLocale, i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 
-const privacyPost = await getEntry("spec", "privacy");
+const locale = getLocale(Astro.url);
+const privacyPost = await getEntry("spec", locale === "en" ? "en/privacy" : "privacy");
 
 if (!privacyPost) {
 	throw new Error("Privacy policy page content not found");
@@ -15,12 +16,12 @@ if (!privacyPost) {
 const { Content } = await render(privacyPost);
 ---
 <MainGridLayout
-    title={i18n(I18nKey.privacyPolicy)}
-    description="necofuryai.dev のプライバシーポリシー。Google アナリティクス 4 によるアクセス解析と無効化方法、紹介リンクの取り扱い、免責事項を記載しています。"
+    title={i18n(I18nKey.privacyPolicy, locale)}
+    description={locale === "en" ? "How necofuryai.dev uses Google Analytics 4 and local storage, how to opt out of analytics, and how referral links work." : "necofuryai.dev のプライバシーポリシー。Google アナリティクス 4 によるアクセス解析と無効化方法、紹介リンクの取り扱い、免責事項を記載しています。"}
 >
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
         <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
+            <Markdown searchable class="mt-2">
                 <Content />
             </Markdown>
         </div>

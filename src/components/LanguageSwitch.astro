@@ -1,0 +1,93 @@
+---
+import { getLocale } from "@i18n/translation";
+import { localizedPath } from "@utils/url-utils";
+
+const locale = getLocale(Astro.url);
+const languages = [
+	{ code: "ja", label: "日本語" },
+	{ code: "en", label: "English" },
+] as const;
+---
+
+<nav
+	aria-label={locale === "ja" ? "言語切り替え" : "Language"}
+	class="language-switch flex items-center self-center h-10 rounded-xl sm:mr-3"
+>
+	{languages.map(({ code, label }) => (
+		<a
+			href={localizedPath(Astro.url.pathname, code)}
+			hreflang={code}
+			lang={code}
+			aria-current={code === locale ? "page" : undefined}
+			aria-label={`${code.toUpperCase()} · ${label}`}
+			title={label}
+			data-no-swup
+			class="flex items-center rounded-lg font-bold text-sm first:pl-1 first:pr-px last:pr-1 last:pl-px"
+		>
+			<span class="flex h-8 w-full items-center justify-center rounded-lg lg:min-w-9">{code.toUpperCase()}</span>
+		</a>
+	))}
+</nav>
+
+<style>
+	.language-switch {
+		background: var(--btn-plain-bg-hover);
+	}
+	.language-switch a {
+		/* The whole link is tappable, including the space around its label. */
+		color: var(--primary-text);
+		height: 100%;
+	}
+	@media (width < 64rem) {
+		.language-switch a {
+			width: 44px;
+			height: 44px;
+		}
+	}
+	@media (width < 375px) {
+		.language-switch a {
+			width: 38px;
+		}
+	}
+	@media (width < 360px) {
+		.language-switch a {
+			width: 32px;
+		}
+	}
+	.language-switch a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: -2px;
+	}
+	.language-switch a:hover span {
+		background: var(--btn-plain-bg-active);
+	}
+	.language-switch a[aria-current] span {
+		background: var(--primary-text);
+		color: var(--card-bg);
+	}
+</style>
+
+<script>
+import { localizedPath } from "@utils/url-utils";
+
+// The navbar survives Swup visits. Keep its real links current for keyboard
+// navigation, context menus and opening the translated page in another tab.
+function updateLanguageLinks() {
+	const { pathname, search, hash } = window.location;
+	const missing = document.querySelector("main [data-not-found]");
+	for (const link of document.querySelectorAll<HTMLAnchorElement>(".language-switch a")) {
+		const locale = link.hreflang === "en" ? "en" : "ja";
+		const path = localizedPath(missing ? "/404/" : pathname, locale);
+		const filter = path.endsWith("/archive/") ? search : "";
+		const section = path.endsWith("/playlists/") ? hash : "";
+		link.href = path + filter + section;
+	}
+}
+
+if (!document.documentElement.hasAttribute("data-language-switch-ready")) {
+	document.documentElement.setAttribute("data-language-switch-ready", "");
+	document.addEventListener("astro:page-load", updateLanguageLinks);
+	window.addEventListener("hashchange", updateLanguageLinks);
+	updateLanguageLinks();
+}
+</script>

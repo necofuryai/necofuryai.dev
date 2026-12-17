@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18n, type Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { url } from "@utils/url-utils.ts";
 import { onMount } from "svelte";
@@ -8,17 +8,25 @@ import type { SearchResult } from "@/global";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
-let { icons }: { icons: { search: IconifyIcon; chevronRight: IconifyIcon } } =
+let { icons, locale }: { locale: Locale; icons: { search: IconifyIcon; chevronRight: IconifyIcon } } =
 	$props();
 
-// テンプレートから参照する値だけを $state にする。
-// pagefindLoaded / initialized / latestSearchRequest は描画に使わない内部フラグなので
-// リアクティブにする必要がない。
-let keywordDesktop = $state("");
-let keywordMobile = $state("");
+const messages = {
+	ja: {
+		empty: "日本語の検索結果は0件です。",
+		error: "検索できませんでした。ページを再読み込みしてください。",
+	},
+	en: {
+		empty: "No results in English.",
+		error: "Search is unavailable. Please reload the page.",
+	},
+};
+
+// Keep the query and its results together across desktop/mobile resizes.
+let keyword = $state("");
 let result = $state<SearchResult[]>([]);
-let pagefindLoaded = false;
-let initialized = false;
+let notice = $state<"empty" | "error" | null>(null);
+let waitingForPagefind: HTMLInputElement | null = null;
 let latestSearchRequest = 0;
 
 const fakeResult: SearchResult[] = [
@@ -44,120 +52,94 @@ const togglePanel = () => {
 	panel?.classList.toggle("float-panel-closed");
 };
 
-const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
-	const panel = document.getElementById("search-panel");
-	if (!panel || !isDesktop) return;
+function showDesktopResults(input: HTMLInputElement, show: boolean) {
+	// The mobile input lives in the panel itself. Only its switch opens it.
+	if (input.id !== "site-search-desktop") return;
+	if (show && document.activeElement !== input) return;
+	document.getElementById("search-panel")
+		?.classList.toggle("float-panel-closed", !show);
+}
 
-	if (show) {
-		panel.classList.remove("float-panel-closed");
-	} else {
-		panel.classList.add("float-panel-closed");
-	}
-};
-
-const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
+async function search(input: HTMLInputElement) {
 	const requestId = ++latestSearchRequest;
-
-	if (!keyword) {
-		setPanelVisibility(false, isDesktop);
+	const query = input.value.trim();
+	waitingForPagefind = null;
+	notice = null;
+	if (!query) {
 		result = [];
+		showDesktopResults(input, false);
 		return;
 	}
 
-	if (!initialized) {
+	const pagefind = window.pagefind;
+	if (import.meta.env.DEV) {
+		result = fakeResult;
+	} else if (pagefind === undefined) {
+		// Retry only the most recent query when the loader finishes.
+		waitingForPagefind = input;
 		return;
-	}
-
-	try {
-		let searchResults: SearchResult[] = [];
-
-		if (import.meta.env.PROD && pagefindLoaded && window.pagefind) {
-			const response = await window.pagefind.search(keyword);
+	} else if (pagefind === null) {
+		result = [];
+		notice = "error";
+	} else {
+		try {
+			const response = await pagefind.search(query, {
+				filters: { language: locale },
+			});
 			if (requestId !== latestSearchRequest) return;
-			searchResults = await Promise.all(
-				response.results.map((item) => item.data()),
-			);
-		} else if (import.meta.env.DEV) {
-			searchResults = fakeResult;
-		} else {
-			searchResults = [];
-			console.error("Pagefind is not available in production environment.");
+			const matches = await Promise.all(response.results.map((item) => item.data()));
+			if (requestId !== latestSearchRequest) return;
+			result = matches;
+			if (matches.length === 0) notice = "empty";
+		} catch (error) {
+			if (requestId !== latestSearchRequest) return;
+			console.error("Search error:", error);
+			result = [];
+			notice = "error";
 		}
-
-		if (requestId !== latestSearchRequest) return;
-		result = searchResults;
-		setPanelVisibility(result.length > 0, isDesktop);
-	} catch (error) {
-		if (requestId !== latestSearchRequest) return;
-		console.error("Search error:", error);
-		result = [];
-		setPanelVisibility(false, isDesktop);
 	}
-};
+	showDesktopResults(input, true);
+}
 
 onMount(() => {
-	// Swup で移動し始めたら、結果待ちの検索を古いものとして捨てる。この部品はナビバーにあって
-	// 遷移後も残るので、移動前の検索が遅れて返ると、Layout.astro が visit:start で閉じた
-	// 検索パネルを新しいページの上で開き直してしまう
+	// Swup keeps the navbar. Never reopen a panel for the previous page.
+	const controller = new AbortController();
+	const { signal } = controller;
 	document.addEventListener("swup:visit:start", () => {
 		latestSearchRequest++;
-	});
+		waitingForPagefind = null;
+	}, { signal });
 
-	const initializeSearch = () => {
-		initialized = true;
-		pagefindLoaded =
-			typeof window !== "undefined" &&
-			!!window.pagefind &&
-			typeof window.pagefind.search === "function";
-		if (keywordDesktop) search(keywordDesktop, true);
-		if (keywordMobile) search(keywordMobile, false);
+	const resumeSearch = () => {
+		if (waitingForPagefind) void search(waitingForPagefind);
 	};
-
-	if (import.meta.env.DEV) {
-		initializeSearch();
-	} else {
-		document.addEventListener("pagefindready", () => {
-			initializeSearch();
-		});
-		document.addEventListener("pagefindloaderror", () => {
-			console.warn(
-				"Pagefind load error event received. Search functionality will be limited.",
-			);
-			initializeSearch(); // Initialize with pagefindLoaded as false
-		});
-
-		// Fallback in case events are not caught or pagefind is already loaded by the time this script runs
-		setTimeout(() => {
-			if (!initialized) {
-				initializeSearch();
-			}
-		}, 2000); // Adjust timeout as needed
-	}
+	document.addEventListener("pagefindready", resumeSearch, { signal });
+	document.addEventListener("pagefindloaderror", resumeSearch, { signal });
+	return () => controller.abort();
 });
 
-const handleSearchInput = (event: Event, isDesktop: boolean): void => {
-	const input = event.currentTarget;
-	if (!(input instanceof HTMLInputElement)) return;
-	void search(input.value, isDesktop);
-};
+function handleSearchInput(event: Event) {
+	if (event.currentTarget instanceof HTMLInputElement) {
+		void search(event.currentTarget);
+	}
+}
 </script>
 
 <!-- search bar for desktop view -->
-<div id="search-bar" class="hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
+<div id="search-bar" class="search-field hidden lg:flex transition-colors items-center h-11 mr-2 rounded-lg
       bg-black/[0.04] hover:bg-black/[0.06] focus-within:bg-black/[0.06]
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
-    <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"></Icon>
-    <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search)}</label>
-    <input id="site-search-desktop" type="search" placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop}
-           oninput={(event) => handleSearchInput(event, true)} onfocus={() => search(keywordDesktop, true)}
-           class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 focus:w-48 xl:focus:w-60 text-black/50 dark:text-white/50"
+    <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
+    <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search, locale)}</label>
+    <input id="site-search-desktop" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+           oninput={handleSearchInput} onfocus={handleSearchInput}
+           class="h-full w-48 xl:w-60 pl-10 pr-3 text-sm text-75 bg-transparent outline-0"
     >
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button type="button" onclick={togglePanel} aria-label="Search Panel" id="search-switch"
+<button type="button" onclick={togglePanel} aria-label={locale === "ja" ? "検索パネル" : "Search Panel"} id="search-switch"
         class="btn-plain scale-animation lg:hidden! rounded-lg w-11 h-11 active:scale-90">
     <Icon icon={icons.search} class="text-[1.25rem]"></Icon>
 </button>
@@ -167,17 +149,22 @@ const handleSearchInput = (event: Event, isDesktop: boolean): void => {
 top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
 
     <!-- search bar inside panel for phone/tablet -->
-    <div id="search-bar-inside" class="flex relative lg:hidden transition-all items-center h-11 rounded-xl
+    <div id="search-bar-inside" class="search-field flex relative lg:hidden transition-colors items-center h-11 rounded-xl
       bg-black/[0.04] hover:bg-black/[0.06] focus-within:bg-black/[0.06]
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
-        <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"></Icon>
-        <label class="sr-only" for="site-search-mobile">{i18n(I18nKey.search)}</label>
-        <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile}
-               oninput={(event) => handleSearchInput(event, false)}
-               class="pl-10 absolute inset-0 text-sm bg-transparent outline-0
-               focus:w-60 text-black/50 dark:text-white/50"
+        <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
+        <label class="sr-only" for="site-search-mobile">{i18n(I18nKey.search, locale)}</label>
+        <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+               oninput={handleSearchInput}
+               class="h-full w-full min-w-0 pl-10 pr-3 text-[16px] text-75 bg-transparent outline-0"
         >
+    </div>
+
+    <div role="status" aria-atomic="true">
+        {#if notice}
+            <p class="px-3 py-3 text-sm leading-6 text-75">{messages[locale][notice]}</p>
+        {/if}
     </div>
 
     <!-- search results -->
@@ -188,7 +175,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
             <div class="transition text-90 inline-flex font-bold group-hover:text-[var(--primary-text)]">
                 {item.meta.title}<Icon icon={icons.chevronRight} class="transition text-[0.75rem] translate-x-1 my-auto text-[var(--primary-text)]"></Icon>
             </div>
-            <div class="transition text-sm text-50">
+            <div class="transition text-sm text-75">
                 {@html item.excerpt}
             </div>
         </a>
@@ -196,8 +183,17 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
 </div>
 
 <style>
-  input:focus {
-    outline: 0;
+  .search-field:focus-within {
+    outline: 2px solid var(--primary-text);
+    outline-offset: 2px;
+  }
+  /* Keep the browser's clear button visible on dark surfaces. */
+  :global(.dark) .search-field input {
+    color-scheme: dark;
+  }
+  .search-field input::placeholder {
+    color: currentColor;
+    opacity: 0.85;
   }
   .search-panel {
     max-height: calc(100vh - 100px);

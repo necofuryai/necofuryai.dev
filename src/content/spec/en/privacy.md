@@ -1,0 +1,66 @@
+# Privacy Policy
+
+This policy explains how necofuryai.dev handles information about its visitors.
+
+## Analytics
+
+This site uses Google Analytics 4, a service provided by Google LLC. It uses cookies to collect data.
+
+### What Google receives and how the data is used
+
+When you visit a page, your browser sends the following information to Google LLC.
+
+- The URL and title of the page you visit and the referring URL
+- Details about your device and browser, such as browser type, operating system, screen resolution, and language settings
+- A browser identifier stored in a cookie
+- Your IP address
+
+This site uses this information only to analyze how people use the site and to improve its content.
+
+Google Analytics uses your IP address to estimate your general location and prevent spam. It discards the original IP address after use without linking it to your user identifier.
+
+For details, see [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites?hl=en) and the [Google Privacy Policy](https://policies.google.com/privacy?hl=en).
+
+### How to opt out
+
+To opt out, install and enable the [Google Analytics Opt-out Browser Add-on](https://tools.google.com/dlpage/gaoptout?hl=en).
+
+Blocking or deleting cookies alone does not disable analytics.
+
+- Blocking cookies limits the ability to identify your browser. Your browser may still send information to Google.
+- Deleting this site’s cookies removes the stored identifier. If you allow cookies, your browser will receive a new cookie on your next visit.
+
+## Display preferences
+
+This site saves your theme preference (light, dark, or system) and theme color in your browser’s local storage. It does not send these settings to external servers.
+
+You can remove these preferences in your browser settings.
+
+## Hosting and external content
+
+This site uses Cloudflare for content delivery and security. Cloudflare processes network information, including your IP address.
+
+When your browser loads artwork or audio previews on the [Playlists](/en/playlists/) page, it sends information such as your IP address and browser details directly to Apple.
+
+## Advertising and referral links
+
+Posts that include referral links disclose them at the beginning of the post. If you sign up for a service through a referral link, the site operator may receive a reward.
+
+## Disclaimer
+
+The site operator is not responsible for information or services provided by external websites linked from this site.
+
+## Changes to this policy
+
+This policy may change in response to changes in the law or the addition of new site features. Revisions take effect when published on this page.
+
+## Site operator and contact
+
+necofuryai ([About](/en/about/), [GitHub](https://github.com/necofuryai)) operates this site.
+
+For questions about this policy or the handling of your information, contact [@necofuryai on X](https://x.com/necofuryai).
+You can also use [GitHub Issues](https://github.com/necofuryai/necofuryai.dev/issues) to report article errors, site bugs, and other issues you’re comfortable sharing publicly.
+
+Effective July 19, 2026
+
+Last revised December 16, 2026

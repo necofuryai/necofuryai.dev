@@ -1,4 +1,6 @@
 ---
+import { playlistText } from "@i18n/playlists";
+import { getLocale } from "@i18n/translation";
 import type { PlaylistData } from "../types/playlist";
 import { artworkUrl } from "../utils/playlist-utils";
 import AppleMusicTrackRow from "./AppleMusicTrackRow.astro";
@@ -9,6 +11,7 @@ interface Props {
 }
 
 const { playlist, slug } = Astro.props;
+const text = playlistText[getLocale(Astro.url)];
 
 const VISIBLE_TRACKS = 5;
 const visibleTracks = playlist.tracks.slice(0, VISIBLE_TRACKS);
@@ -36,7 +39,7 @@ const headerBg = playlist.artwork?.bgColor
 						srcset={`${artworkUrl(playlist.artwork.urlTemplate, 320)} 1x, ${artworkUrl(playlist.artwork.urlTemplate, 640)} 2x`}
 						width="160"
 						height="160"
-						alt={`${playlist.name} のアートワーク`}
+						alt={text.artwork(playlist.name)}
 						class="size-[96px] shrink-0 rounded-xl shadow-md sm:size-40"
 						loading="lazy"
 						decoding="async"
@@ -49,8 +52,8 @@ const headerBg = playlist.artwork?.bgColor
 				<h2 id={`${slug}-title`} class="mb-1 text-lg font-bold leading-snug text-90 sm:text-2xl">{playlist.name}</h2>
 				<div class="text-sm text-75">
 					{playlist.curator && <span class="hidden sm:inline">{playlist.curator} · </span>}
-					<span>{playlist.tracks.length} 曲</span>
-					{totalMinutes > 0 && <span> · 約 {totalMinutes} 分</span>}
+					<span>{text.trackCount(playlist.tracks.length)}</span>
+					{totalMinutes > 0 && <span> · {text.duration(totalMinutes)}</span>}
 				</div>
 				<a
 					href={playlist.url}
@@ -58,7 +61,7 @@ const headerBg = playlist.artwork?.bgColor
 					rel="noopener"
 					class="btn-regular mt-2 inline-flex min-h-[40px] rounded-lg px-3 text-sm font-medium sm:mt-4 sm:px-4"
 				>
-					Apple Music で聴く
+					{text.listen}
 				</a>
 			</div>
 		</div>
@@ -67,7 +70,7 @@ const headerBg = playlist.artwork?.bgColor
 		{
 			playlist.placeholder && (
 				<div class="mb-3 rounded-lg border-l-4 border-[var(--primary)] bg-[var(--btn-regular-bg)] px-4 py-3 text-sm text-75">
-					これはプレースホルダーデータです。<code>pnpm fetch-playlists</code> を実行すると実データに置き換わります。
+					{text.placeholder}<code>pnpm fetch-playlists</code>{text.replacePlaceholder}
 				</div>
 			)
 		}
@@ -78,8 +81,8 @@ const headerBg = playlist.artwork?.bgColor
 			hiddenTracks.length > 0 && (
 				<details class="group mt-1">
 					<summary class="btn-regular cursor-pointer select-none list-none rounded-lg px-4 py-2 text-sm font-medium">
-						<span class="group-open:hidden">残り {hiddenTracks.length} 曲を表示</span>
-						<span class="hidden group-open:inline">曲一覧を折りたたむ</span>
+						<span class="group-open:hidden">{text.showMore(hiddenTracks.length)}</span>
+						<span class="hidden group-open:inline">{text.collapse}</span>
 					</summary>
 					<ol start={VISIBLE_TRACKS + 1} class="mt-1 flex flex-col">
 						{hiddenTracks.map((track, index) => (
@@ -91,7 +94,7 @@ const headerBg = playlist.artwork?.bgColor
 						data-am-collapse-tracks
 						class="btn-regular mt-1 hidden w-full rounded-lg px-4 py-2 text-sm font-medium group-open:block"
 					>
-						曲一覧を折りたたむ
+						{text.collapse}
 					</button>
 				</details>
 			)

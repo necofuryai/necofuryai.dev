@@ -1,4 +1,6 @@
 ---
+import { getLocale } from "@i18n/translation";
+
 interface Props {
 	class?: string;
 }
@@ -10,10 +12,11 @@ const className = Astro.props.class;
      and keep it clearly readable — do not shrink or fade this text. -->
 <div
 	class:list={[
-		"flex items-center gap-2 rounded-xl border border-[var(--line-divider)] px-4 py-2.5",
+		"flex flex-col gap-2 rounded-xl border border-[var(--line-divider)] px-4 py-2.5",
 		"text-sm text-black/75 dark:text-white/75",
 		className,
 	]}
 >
-	本記事はプロモーション (紹介リンク) を含みます
+	{getLocale(Astro.url) === "en" && <span lang="en">This post contains promotional referral links.</span>}
+	<span lang="ja">本記事はプロモーション (紹介リンク) を含みます</span>
 </div>

@@ -1,4 +1,5 @@
 import rss from "@astrojs/rss";
+import { getLocale } from "@i18n/translation";
 import { getSortedPosts } from "@utils/content-utils";
 import { renderFeedContent } from "@utils/rss-content.mjs";
 import { getPostUrlBySlug } from "@utils/url-utils";
@@ -14,12 +15,19 @@ function stripInvalidXmlChars(str: string): string {
 }
 
 export async function GET(context: APIContext): Promise<Response> {
-	const blog = await getSortedPosts();
+	const locale = getLocale(context.url);
+	const blog = (await getSortedPosts(locale)).filter(
+		(post) => locale === "ja" || post.hasEnglish,
+	);
 
 	return rss({
 		title: siteConfig.title,
-		description: siteConfig.subtitle || "No description",
-		site: context.site ?? "https://necofuryai.dev",
+		description:
+			locale === "en" ? "necofuryai’s tech blog" : siteConfig.subtitle,
+		site: new URL(
+			locale === "en" ? "/en/" : "/",
+			context.site ?? "https://necofuryai.dev",
+		),
 		items: blog.map((post) => {
 			const content =
 				typeof post.body === "string" ? post.body : String(post.body || "");
@@ -28,12 +36,13 @@ export async function GET(context: APIContext): Promise<Response> {
 				title: post.data.title,
 				pubDate: post.data.published,
 				description: post.data.description || "",
-				link: getPostUrlBySlug(post.id),
+				link: getPostUrlBySlug(post.slug, locale),
 				content: renderFeedContent(cleanedContent, {
 					promotion: post.data.promotion,
+					locale,
 				}),
 			};
 		}),
-		customData: `<language>${siteConfig.lang}</language>`,
+		customData: `<language>${locale}</language>`,
 	});
 }

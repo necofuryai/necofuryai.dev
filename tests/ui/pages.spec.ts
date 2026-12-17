@@ -12,7 +12,7 @@ const AUTHOR = {
 	url: `${SITE_ORIGIN}/about/`,
 };
 
-const cases = [
+const japanesePages = [
 	{ path: "/", ready: 'a[href="/posts/hello-world/"]' },
 	{ path: "/about/", ready: "main h1" },
 	{ path: "/privacy/", ready: "main h1" },
@@ -20,6 +20,13 @@ const cases = [
 	{ path: "/archive/", ready: 'a[aria-label="Hello World"]' },
 	{ path: "/posts/hello-world/", ready: "#post-container" },
 ] as const;
+const cases = [
+	...japanesePages,
+	...japanesePages.map(({ path, ready }) => ({
+		path: `/en${path}`,
+		ready: ready.replace('href="/posts/', 'href="/en/posts/'),
+	})),
+];
 
 // Requests to the Iconify API in the current test. The Svelte islands get their
 // icon data at build time (Navbar.astro), so a request here means an island
@@ -52,10 +59,228 @@ for (const item of cases) {
 		const response = await page.goto(item.path, { waitUntil: "load" });
 		expect(response?.ok()).toBe(true);
 
+		const english = item.path.startsWith("/en/");
+		const locale = english ? "en" : "ja";
+		const path = item.path.replace(/^\/en\//, "/");
+		await expect(page.locator("html")).toHaveAttribute("lang", locale);
+		await expect(page.locator("#navbar")).toHaveAttribute("lang", locale);
+		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
+		const toggle = page.locator(".language-switch:visible");
+		await expect(toggle.locator("[aria-current]")).toHaveText(
+			locale.toUpperCase(),
+		);
+		for (const [language, href] of [
+			["ja", path],
+			["en", `/en${path}`],
+			["x-default", path],
+		]) {
+			await expect(
+				page.locator(`head link[hreflang="${language}"]`),
+			).toHaveAttribute("href", SITE_ORIGIN + href);
+			if (language !== "x-default") {
+				await expect(
+					toggle.locator(`a[hreflang="${language}"]`),
+				).toHaveAttribute("href", href);
+			}
+		}
+
 		// count() does not wait; toBeVisible() retries until the landmark is rendered
 		await expect(page.locator(item.ready).first()).toBeVisible();
 	});
 }
+
+test("switching language follows the current Swup page, retains filters and loads the matching UI", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await expect(page.locator("#scheme-switch")).toBeVisible();
+	await page.locator('#navbar a[aria-label="About"]').click();
+	const english = page.locator('.language-switch a[hreflang="en"]');
+	const japanese = page.locator('.language-switch a[hreflang="ja"]');
+	await expect(english).toHaveAttribute("href", "/en/about/");
+	await expect(english).toHaveAttribute("data-no-swup");
+	await english.focus();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/en\/about\/$/);
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.locator("#site-search-desktop")).toHaveAttribute(
+		"placeholder",
+		"Search",
+	);
+	await expect(
+		page.locator('#navbar a[aria-label="Subscribe via RSS"]'),
+	).toHaveAttribute("href", "/en/rss.xml");
+	await expect(
+		page
+			.locator(".footer:visible")
+			.getByRole("link", { name: "Privacy Policy" }),
+	).toHaveAttribute("href", "/en/privacy/");
+	expect(await readJsonLd(page)).toMatchObject({
+		"@type": "ProfilePage",
+		url: `${SITE_ORIGIN}/en/about/`,
+		mainEntity: AUTHOR,
+	});
+	await page.evaluate(() =>
+		document.documentElement.setAttribute("data-test-swup", "active"),
+	);
+	await page.locator('#navbar a[aria-label="Home"]').click();
+	await expect(page).toHaveURL(/\/en\/$/);
+	await expect(page.locator("body")).toHaveClass(/lg:is-home/);
+	await expect(japanese).toHaveAttribute("href", "/");
+	await page.locator('#tags a[href="/en/archive/?tag=Blog"]').click();
+	await expect(japanese).toHaveAttribute("href", "/archive/?tag=Blog");
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
+	);
+	await expect(page.locator("main")).toContainText(/\d+ posts?/);
+	await page.goBack();
+	await expect(japanese).toHaveAttribute("href", "/");
+	await page.goForward();
+	await expect(japanese).toHaveAttribute("href", "/archive/?tag=Blog");
+	await japanese.click();
+	await expect(page).toHaveURL(/\/archive\/\?tag=Blog$/);
+	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+	await expect(page.locator("html")).not.toHaveAttribute("data-test-swup");
+	await expect(page.locator("main")).toContainText(/\d+ 件の投稿/);
+});
+
+test("a link across languages in article content also replaces the shared UI", async ({
+	page,
+}) => {
+	await page.goto("/en/posts/hello-world/");
+	await expect.poll(() => page.evaluate(() => "swup" in window)).toBe(true);
+	// Untranslated posts can contain ordinary Markdown links to Japanese pages.
+	await page.locator("main .custom-md").evaluate((body) => {
+		const link = document.createElement("a");
+		link.textContent = "Japanese profile";
+		link.href = "/about/";
+		body.append(link);
+	});
+	await page.getByRole("link", { name: "Japanese profile" }).click();
+	await expect(page.locator("#experience-heading")).toHaveText("職歴");
+	await expect(page.locator("#navbar")).toHaveAttribute("lang", "ja");
+	await expect(page.locator("#site-search-desktop")).toHaveAttribute(
+		"placeholder",
+		"検索",
+	);
+	await expect(page.locator(".language-switch [aria-current]")).toHaveText(
+		"JA",
+	);
+});
+
+test("mobile switching works in dark mode for posts and playlist anchors", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/posts/hello-world/");
+	await page.locator('.language-switch a[hreflang="en"]').click();
+	await expect(page).toHaveURL(/\/en\/posts\/hello-world\/$/);
+	await expect(page.locator("html")).toHaveClass(/dark/);
+	await expect(page.locator("#post-container")).toContainText(
+		"I’ve launched my tech blog",
+	);
+	await expect(page.locator('#post-container a[rel="author"]')).toHaveAttribute(
+		"href",
+		"/en/about/",
+	);
+	await expect(
+		page.locator('#post-container a[href="/en/archive/?category=General"]'),
+	).toBeVisible();
+	await expect(page.locator("#toc a").first()).toHaveAttribute(
+		"href",
+		"#introduction",
+	);
+	expect(await readJsonLd(page)).toMatchObject({
+		inLanguage: "en",
+		author: AUTHOR,
+	});
+	await page.locator("#nav-menu-switch").click();
+	await page.locator('#nav-menu-panel a[href="/en/playlists/"]').click();
+	await expect(
+		page.getByRole("heading", { name: "Three years on repeat" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /^Play a 30-second preview/ }).first(),
+	).toBeVisible();
+	const shortcuts = page.getByRole("navigation", { name: "Choose a playlist" });
+	await shortcuts.locator('a[href="#replay-all-time"]').click();
+	const japanese = page.locator('.language-switch a[hreflang="ja"]');
+	await expect(japanese).toHaveAttribute("href", "/playlists/#replay-all-time");
+	await japanese.click();
+	await expect(page).toHaveURL(/\/playlists\/#replay-all-time$/);
+	await expect(
+		page.getByRole("heading", { name: "3年連続で聴いた曲" }),
+	).toBeVisible();
+});
+
+test.describe("static navigation", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("language links and privacy pages work without JavaScript", async ({
+		page,
+	}) => {
+		await page.goto("/privacy/");
+		await page.locator('.language-switch a[hreflang="en"]').click();
+		await expect(page.locator("main h1")).toContainText("Privacy Policy");
+		await expect(
+			page.locator('.custom-md a[href="/en/playlists/"]'),
+		).toHaveText("Playlists");
+		await page.locator('.custom-md a[href="/en/about/"]').click();
+		await expect(page.locator("#experience-heading")).toHaveText("Experience");
+		await page.locator('.language-switch a[hreflang="ja"]').click();
+		await expect(page.locator("#experience-heading")).toHaveText("職歴");
+	});
+});
+
+test("English and Japanese feeds include only their own published posts", async ({
+	request,
+}) => {
+	for (const [prefix, locale, heading] of [
+		["", "ja", "はじめに"],
+		["/en", "en", "Introduction"],
+	]) {
+		const response = await request.get(`${prefix}/rss.xml`);
+		expect(response.ok()).toBe(true);
+		const xml = await response.text();
+		expect(xml).toContain(`<language>${locale}</language>`);
+		expect(xml).toContain(
+			`<link>${SITE_ORIGIN}${prefix}/posts/hello-world/</link>`,
+		);
+		expect(xml).toContain(heading);
+		expect(xml).not.toContain("speak-review");
+		const links = [...xml.matchAll(/<item>.*?<link>(.*?)<\/link>/gs)].map(
+			(match) => match[1],
+		);
+		expect(links.length).toBeGreaterThan(0);
+		expect(
+			links.every((link) => link.startsWith(`${SITE_ORIGIN}${prefix}/posts/`)),
+		).toBe(true);
+		expect(new Set(links).size).toBe(links.length);
+	}
+});
+
+test("the English 404 is a localized Workers fallback without indexable metadata", async ({
+	page,
+	request,
+}) => {
+	const fallback = await request.get("/en/404.html");
+	expect(await fallback.text()).toContain("Page not found");
+	await page.goto("/en/404/");
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.locator("main h1")).toHaveText("Page not found");
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+		"content",
+		"noindex",
+	);
+	await expect(
+		page.locator('head link[rel="canonical"], head link[hreflang]'),
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("link", { name: "Back to home" }),
+	).toHaveAttribute("href", "/en/");
+});
 
 test("the Svelte islands draw their icons from build-time data", async ({
 	page,
@@ -84,7 +309,7 @@ test("the Svelte islands draw their icons from build-time data", async ({
 		square,
 	);
 	await expect(
-		page.locator('#display-setting button[aria-label="Reset to Default"] svg'),
+		page.locator('#display-setting button[aria-label="既定の色に戻す"] svg'),
 	).toHaveAttribute("viewBox", "0 0 512 512");
 
 	// The result arrow keeps chevron-right's own 320-wide box
@@ -155,6 +380,91 @@ test("mobile search clears results without closing its input panel", async ({
 	await expect(helloWorldResult).toHaveCount(0);
 	await expect(searchPanel).not.toHaveClass(/float-panel-closed/);
 	await expect(searchInput).toBeVisible();
+});
+
+for (const [path, message] of [
+	["/", "日本語の検索結果は0件です。"],
+	["/en/", "No results in English."],
+]) {
+	test(`search reports no matches in the active language: ${path}`, async ({
+		page,
+	}) => {
+		for (const mobile of [false, true]) {
+			await page.setViewportSize({ width: mobile ? 320 : 1280, height: 740 });
+			await page.emulateMedia({ colorScheme: mobile ? "dark" : "light" });
+			await page.goto(path);
+			if (mobile) await page.locator("#search-switch").click();
+			const field = page.locator(mobile ? "#search-bar-inside" : "#search-bar");
+			const input = field.getByRole("searchbox");
+			const panel = page.locator("#search-panel");
+			const status = panel.locator('[role="status"]');
+			await input.focus();
+			const [accent] = await resolveColors(page, ["var(--primary-text)"]);
+			await expect(field).toHaveCSS("outline-color", accent);
+			await expect(field).toHaveCSS("outline-style", "solid");
+			await expect(field).toHaveCSS("outline-width", "2px");
+			const [readableText] = await resolveColors(page, [
+				`color-mix(in oklab, ${mobile ? "white" : "black"} 75%, transparent)`,
+			]);
+			await expect(input).toHaveCSS("color", readableText);
+			if (mobile) await expect(input).toHaveCSS("color-scheme", "dark");
+			await expect(status).toBeEmpty();
+			await input.fill("zzxqvnomatchqq");
+			await expect(status).toBeVisible();
+			await expect(status).toHaveText(message);
+			await expect(panel.locator("a")).toHaveCount(0);
+			await input.press("Escape");
+			await expect(input).toHaveValue("");
+			await expect(status).toBeEmpty();
+			await input.fill("Hello");
+			await expect(
+				panel.locator(`a[href="${path}posts/hello-world/"]`),
+			).toBeVisible();
+			await expect(status).toBeEmpty();
+			await input.fill("zzxqvnomatchqq");
+			await expect(status).toHaveText(message);
+			await input.fill("   ");
+			await expect(status).toBeEmpty();
+			if (mobile) await expect(input).toBeVisible();
+			else await expect(panel).toBeHidden();
+		}
+	});
+}
+
+test("a slow Pagefind load resumes only the last query without flashing a no-results message", async ({
+	page,
+}) => {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	await page.route("**/pagefind/pagefind.js", async (route) => {
+		await promise;
+		await route.continue();
+	});
+	await page.goto("/", { waitUntil: "domcontentloaded" });
+	const input = page.locator("#site-search-desktop");
+	const panel = page.locator("#search-panel");
+	try {
+		await input.fill("zzxqvnomatchqq");
+		await input.fill("Hello");
+		await expect(panel.locator("[role=status]")).toBeEmpty();
+		await expect(panel).toBeHidden();
+	} finally {
+		resolve();
+	}
+	await expect(panel.locator('a[href="/posts/hello-world/"]')).toBeVisible();
+	await expect(panel.locator("[role=status]")).toBeEmpty();
+});
+
+test("a failed search module does not look like zero matches", async ({
+	page,
+}) => {
+	await page.route("**/pagefind/pagefind.js", (route) => route.abort());
+	await page.goto("/en/");
+	await page.locator("#site-search-desktop").fill("Hello");
+	const status = page.locator("#search-panel [role=status]");
+	await expect(status).toHaveText(
+		"Search is unavailable. Please reload the page.",
+	);
+	await expect(status).toBeVisible();
 });
 
 // Replace Pagefind with a search whose single Hello World result stays pending
@@ -239,6 +549,7 @@ test("desktop search ignores a stale result after its query is cleared", async (
 	await holdNextSearch(page);
 	await searchInput.fill("Delayed");
 	await waitForHeldSearch(page);
+	await expect(searchPanel.locator("[role=status]")).toBeEmpty();
 	await searchInput.fill("");
 	await releaseHeldSearch(page);
 
@@ -296,11 +607,11 @@ async function expectNavbarRowInsideCard(page: Page, label: string) {
 			expect(control.width, where).toBeCloseTo(control.height, 0);
 		}
 	}
-	// The two icon links must keep their hit areas even when search expands.
+	// The two icon links must keep their hit areas alongside the fixed search field.
 	if (row.desktop) {
 		const [theme, rss, github] = row.controls.slice(-3);
 		expect([theme.name, rss.name, github.name], label).toEqual([
-			"Light/Dark Mode",
+			"表示テーマ",
 			...navbarShortcuts.map((link) => link.name),
 		]);
 		expect(rss.left, label).toBeGreaterThanOrEqual(theme.right - 0.5);
@@ -317,12 +628,14 @@ test("the navbar row fits its card and moves the links into the menu below lg", 
 }) => {
 	// The links share the lg breakpoint with the desktop search field, and the
 	// root font size changes at md, so check both sides of md and lg. 320px is
-	// the width WCAG 1.4.10 asks content to reflow at; below 360px the site
+	// the width WCAG 1.4.10 asks content to reflow at; below 400px the site
 	// title drops its home icon to fit
 	for (const [width, height, inlineLinks] of [
 		[320, 640, false],
 		[359, 780, false],
 		[360, 780, false],
+		[400, 780, false],
+		[440, 780, false],
 		[767, 1024, false],
 		[768, 1024, false],
 		[834, 1112, false],
@@ -346,6 +659,9 @@ test("the navbar row fits its card and moves the links into the menu below lg", 
 			await expect(page.locator("#search-switch")).toBeVisible();
 		}
 		await expectNavbarRowInsideCard(page, `${width}x${height}`);
+		await expect(
+			page.locator('.language-switch a[hreflang="en"]'),
+		).toBeVisible();
 
 		const navbar = page.locator("#navbar");
 		const menu = page.locator("#nav-menu-panel");
@@ -393,12 +709,10 @@ test("the open menu fits a short landscape viewport and hides at lg", async ({
 	await expect(menu).toBeHidden();
 });
 
-test("a focused desktop search field keeps the navbar row inside its card", async ({
+test("desktop search keeps the header still on focus and blur", async ({
 	page,
 }) => {
-	// The field grows on focus. Below xl it grows less, because at 1024px the
-	// full width would push the theme buttons past the card
-	for (const [width, height, focusedWidth] of [
+	for (const [width, height, fieldWidth] of [
 		[1024, 768, 192],
 		[1279, 800, 192],
 		[1280, 720, 240],
@@ -406,15 +720,68 @@ test("a focused desktop search field keeps the navbar row inside its card", asyn
 		await page.setViewportSize({ width, height });
 		await page.goto("/", { waitUntil: "load" });
 		await expect(page.locator("#scheme-switch")).toBeVisible();
-		// Measure the grown field, not a frame of its width transition
+		await page.evaluate(() => document.fonts.ready);
+		// Disable transitions so any change of width is measured at its endpoint.
 		await page.addStyleTag({
 			content: "#site-search-desktop { transition: none !important; }",
 		});
+		const positions = () =>
+			page
+				.locator(
+					'#navbar a[aria-label="About"], .language-switch a, #site-search-desktop, #scheme-switch',
+				)
+				.evaluateAll((controls) =>
+					controls.map((control) => {
+						const { left, width } = control.getBoundingClientRect();
+						return [left, width];
+					}),
+				);
 		const searchInput = page.locator("#site-search-desktop");
+		await expect(searchInput).toHaveCSS("width", `${fieldWidth}px`);
+		const before = await positions();
 		await searchInput.focus();
-		await expect(searchInput).toHaveCSS("width", `${focusedWidth}px`);
+		await expect(searchInput).toHaveCSS("width", `${fieldWidth}px`);
+		expect(await positions()).toEqual(before);
 		await expectNavbarRowInsideCard(page, `${width}x${height} focused`);
+		await searchInput.blur();
+		expect(await positions()).toEqual(before);
 	}
+});
+
+test("mobile language links have separate tap areas even while resizing", async ({
+	page,
+}) => {
+	await page.goto("/en/");
+	await expect(page.locator("#scheme-switch")).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [320, 359, 360, 374, 375, 390, 400, 440, 768, 1023]) {
+		await page.setViewportSize({ width, height: 760 });
+		await expectNavbarRowInsideCard(page, `${width}px English`);
+		const [title, ja, en, search] = await page
+			.locator("#navbar > .card-base > a, .language-switch a, #search-switch")
+			.evaluateAll((controls) =>
+				controls.map((control) => {
+					const { left, right, height, width } =
+						control.getBoundingClientRect();
+					return { left, right, height, width };
+				}),
+			);
+		expect(title.right).toBeLessThanOrEqual(ja.left);
+		expect(ja.right).toBeLessThanOrEqual(en.left);
+		expect(en.right).toBeLessThanOrEqual(search.left);
+		for (const link of [ja, en]) {
+			expect(link.height).toBeCloseTo(44, 0);
+			expect(link.width).toBeGreaterThanOrEqual(
+				width < 360 ? 32 : width < 375 ? 38 : 44,
+			);
+		}
+	}
+	// The space above the painted label is also part of the link.
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page
+		.locator('.language-switch a[hreflang="ja"]')
+		.click({ position: { x: 16, y: 2 } });
+	await expect(page).toHaveURL("/");
 });
 
 test("Tab skips the controls of closed float panels", async ({ page }) => {
@@ -462,7 +829,7 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 			`${width}x${height}`,
 		).toEqual([]);
 		// The walk went through the navbar and reached the page content after it
-		expect(stops.map((stop) => stop.name)).toContain("Light/Dark Mode");
+		expect(stops.map((stop) => stop.name)).toContain("表示テーマ");
 		expect(stops.at(-1)?.inNavbar, `${width}x${height}`).toBe(false);
 		// From lg the theme panel is the only way to pick light, dark, or system
 		// by keyboard, so the walk must open it and visit its three buttons
@@ -587,7 +954,7 @@ test("the theme color reset button shows only after the hue changes and hands fo
 	if (!defaultHue) throw new Error("#config-carrier has no data-hue");
 	await page.locator("#display-settings-switch").click();
 	const reset = page.locator(
-		'#display-setting button[aria-label="Reset to Default"]',
+		'#display-setting button[aria-label="既定の色に戻す"]',
 	);
 	const slider = page.locator("#colorSlider");
 	await expect(slider).toBeVisible();
@@ -773,6 +1140,8 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 	}
 	expect(locs.filter((loc) => /\/404(?:\.html|\/)?$/.test(loc))).toEqual([]);
 	expect(locs).not.toContain(`${SITE_ORIGIN}/posts/speak-review/`);
+	expect(locs).not.toContain(`${SITE_ORIGIN}/en/posts/speak-review/`);
+	expect((await request.get("/en/posts/speak-review/")).status()).toBe(404);
 
 	const draftResponse = await request.get("/posts/speak-review/");
 	expect(draftResponse.status()).toBe(404);
@@ -946,7 +1315,7 @@ test("theme switch enables dark mode and persists it", async ({ page }) => {
 	// 親に role="menu" が必要になり (menu の子は menuitem 系のみ許される)、
 	// パネル内のテーマ選択ボタンが不正な子として aria-required-children に落ちていた。
 	const switchButton = page.getByRole("button", {
-		name: "Light/Dark Mode",
+		name: "表示テーマ",
 	});
 	await expect(switchButton).toHaveCount(1);
 	await expect(switchButton).toBeVisible();
@@ -963,7 +1332,7 @@ test("theme switch enables dark mode and persists it", async ({ page }) => {
 test("about page exposes the profile and experience timeline", async ({
 	page,
 }) => {
-	await page.goto("/about/", { waitUntil: "load" });
+	await page.goto("/en/about/", { waitUntil: "load" });
 	const intro = page
 		.locator("main p")
 		.filter({ hasText: "a software engineer with" });
@@ -993,7 +1362,7 @@ test("about page exposes the profile and experience timeline", async ({
 test("about separates personal projects from employment and links only the public repositories", async ({
 	page,
 }) => {
-	await page.goto("/about/", { waitUntil: "load" });
+	await page.goto("/en/about/", { waitUntil: "load" });
 	await expect(page.locator("main h2")).toHaveText([
 		"Experience",
 		"Personal Projects",
@@ -1033,7 +1402,7 @@ test("about lists open source contributions without dates or review history", as
 			githubApiRequests.push(request.url());
 		}
 	});
-	await page.goto("/about/", { waitUntil: "load" });
+	await page.goto("/en/about/", { waitUntil: "load" });
 
 	const section = page.locator(
 		'section[aria-labelledby="open-source-heading"]',
@@ -1056,7 +1425,7 @@ test("about lists open source contributions without dates or review history", as
 		const entry = entries.nth(index);
 		await expect(entry.locator("div > p")).toHaveText(item.project);
 		const link = entry.locator("h3 a");
-		await expect(link).toHaveText(item.title);
+		await expect(link).toHaveText(item.title.en);
 		await expect(link).toHaveAttribute("href", item.url);
 		const status = entry.locator("[data-status]");
 		await expect(status).toHaveText(/^\s*(Released|Merged|Submitted)\s*$/);
@@ -1092,7 +1461,7 @@ test("about keeps dates above roles and statuses beside projects at 320px", asyn
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
-	await page.goto("/about/", { waitUntil: "load" });
+	await page.goto("/en/about/", { waitUntil: "load" });
 	// The card clips overflow, so checking the document width would miss it.
 	const overflow = await page
 		.locator("main section > :is(ol, ul) > li")
@@ -1191,7 +1560,7 @@ test("about labels follow the theme and contribution links highlight on hover an
 	};
 
 	await page.setViewportSize({ width: 320, height: 640 });
-	await page.goto("/about/", { waitUntil: "load" });
+	await page.goto("/en/about/", { waitUntil: "load" });
 	await checkTheme();
 	await reloadInDarkMode(page);
 	await checkTheme();
@@ -1713,7 +2082,7 @@ test("the code copy button copies once per click after Swup revisits", async ({
 	).toEqual(["copy me"]);
 });
 
-test("about page declares English while the shared UI stays Japanese across Swup visits", async ({
+test("Japanese About and the shared UI stay Japanese across Swup visits", async ({
 	page,
 }) => {
 	await page.goto("/", { waitUntil: "load" });
@@ -1731,8 +2100,34 @@ test("about page declares English while the shared UI stays Japanese across Swup
 	await expect(
 		page.getByRole("heading", { level: 1, name: /^About\s*#?$/ }),
 	).toBeVisible();
-	// Swup replaces only main and #toc; its head plugin copies <html lang>
-	await expect(html).toHaveAttribute("lang", "en");
+	await expect(html).toHaveAttribute("lang", "ja");
+	await expect(page.locator("main h2")).toHaveText([
+		"職歴",
+		"個人開発",
+		"オープンソースへの貢献",
+	]);
+	await expect(page.locator("main")).toContainText(
+		"ソフトウェアエンジニアの necofuryai（ねこふりゃい）です。",
+	);
+	await expect(page.locator("#experience-heading ~ ol > li")).toHaveCount(6);
+	await expect(
+		page.locator("#experience-heading ~ ol > li").first(),
+	).toContainText("2026年〜現在");
+	await expect(page.getByRole("region", { name: "個人開発" })).toContainText(
+		"iOS 向けタスク管理アプリ",
+	);
+	const contributions = page.getByRole("region", {
+		name: "オープンソースへの貢献",
+	});
+	await expect(contributions.locator("h3")).toHaveText(
+		openSourceContributions.map((item) => item.title.ja),
+	);
+	await expect(contributions.locator("[data-status]").first()).toHaveText(
+		"提出済み",
+	);
+	await expect(
+		page.locator('.language-switch:visible a[hreflang="en"]'),
+	).toHaveAttribute("href", "/en/about/");
 	await expect(page).toHaveTitle(
 		"About necofuryai (ねこふりゃい) - necofuryai.dev",
 	);
@@ -1744,8 +2139,7 @@ test("about page declares English while the shared UI stays Japanese across Swup
 		"@type": "ProfilePage",
 		mainEntity: { ...AUTHOR, sameAs: profiles },
 	});
-	// The page body inherits English from <html>, while the navbar, sidebar,
-	// banner credit, and footer keep their Japanese UI marked as such
+	// The page body inherits the language of the current site from <html>.
 	expect(
 		await page
 			.locator("main h1")
@@ -1778,18 +2172,24 @@ test("about page declares English while the shared UI stays Japanese across Swup
 	).toBe(true);
 });
 
-test("the About page and the Japanese posts share one search index", async ({
+test("search finds About and posts only in the current language", async ({
 	page,
 }) => {
-	// Pagefind searches only the index of the <html lang> it starts on, so an
-	// index split by language would hide each side from searches on the other
+	// Both translations have the same author names. Neither one should
+	// cause a link to the other language in the Swup search panel.
 	const searchInput = page.locator("#search-bar input");
 	const searchPanel = page.locator("#search-panel");
 
 	await page.goto("/", { waitUntil: "load" });
-	for (const query of ["observability", AUTHOR.name, AUTHOR.alternateName]) {
+	for (const query of [
+		"オブザーバビリティ",
+		"depatrol",
+		AUTHOR.name,
+		AUTHOR.alternateName,
+	]) {
 		await searchInput.fill(query);
 		await expect(searchPanel.locator('a[href="/about/"]')).toBeVisible();
+		await expect(searchPanel.locator('a[href^="/en/"]')).toHaveCount(0);
 		await searchInput.clear();
 		await expect(searchPanel.locator('a[href="/about/"]')).toHaveCount(0);
 	}
@@ -1799,6 +2199,22 @@ test("the About page and the Japanese posts share one search index", async ({
 	await expect(
 		searchPanel.locator('a[href="/posts/hello-world/"]'),
 	).toBeVisible();
+
+	await page.goto("/en/about/");
+	await expect(searchInput).toHaveAttribute("placeholder", "Search");
+	for (const query of ["observability", "depatrol", AUTHOR.name]) {
+		await searchInput.fill(query);
+		await expect(searchPanel.locator('a[href="/en/about/"]')).toBeVisible();
+		await expect(searchPanel.locator('a[href="/about/"]')).toHaveCount(0);
+		await searchInput.clear();
+	}
+	await searchInput.fill("Hello");
+	await expect(
+		searchPanel.locator('a[href="/en/posts/hello-world/"]'),
+	).toBeVisible();
+	await expect(
+		searchPanel.locator('a[href="/posts/hello-world/"]'),
+	).toHaveCount(0);
 });
 
 test("desktop home banner rules shift the grid and keep the sidebar sticky offset", async ({
@@ -2170,7 +2586,7 @@ test("dark mode fades the banner's bottom edge inside the card overlap", async (
 	await expect(html).not.toHaveClass(/\bdark\b/);
 	expect(await maskImage()).toBe("none");
 
-	await page.getByRole("button", { name: "Light/Dark Mode" }).click();
+	await page.getByRole("button", { name: "表示テーマ" }).click();
 	await expect(html).toHaveClass(/\bdark\b/);
 	await expect.poll(maskImage).toContain("linear-gradient");
 

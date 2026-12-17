@@ -1,6 +1,6 @@
 ---
 import type { MarkdownHeading } from "astro";
-import { uiLang } from "../../i18n/translation";
+import { getLocale } from "../../i18n/translation";
 import Categories from "./Categories.astro";
 import Profile from "./Profile.astro";
 import Tag from "./Tags.astro";
@@ -10,9 +10,10 @@ interface Props {
 	headings?: MarkdownHeading[];
 }
 
+const locale = getLocale(Astro.url);
 const className = Astro.props.class;
 ---
-<div id="sidebar" class:list={[className, "w-full"]} lang={uiLang}>
+<div id="sidebar" class:list={[className, "w-full"]} lang={locale}>
     <div class="flex flex-col w-full gap-4 mb-4">
         <Profile></Profile>
     </div>

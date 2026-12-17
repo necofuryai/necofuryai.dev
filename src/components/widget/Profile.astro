@@ -1,13 +1,16 @@
 ---
+import { getLocale } from "@i18n/translation";
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "../../config";
-import { url } from "../../utils/url-utils";
+import { localizedPath } from "../../utils/url-utils";
 import ImageWrapper from "../misc/ImageWrapper.astro";
 
+const locale = getLocale(Astro.url);
 const config = profileConfig;
+const bio = locale === "en" ? "I write about software development and share technical notes." : config.bio;
 ---
 <div class="card-base p-3">
-    <a href={url('/about/')} class="group block mx-auto mt-1 mb-1 max-w-[12rem] rounded-xl text-center lg:mx-0 lg:mt-0 lg:max-w-none">
+    <a href={localizedPath("/about/", locale)} class="group block mx-auto mt-1 mb-1 max-w-[12rem] rounded-xl text-center lg:mx-0 lg:mt-0 lg:max-w-none">
         <div class="relative mb-3 overflow-hidden rounded-xl transition active:scale-95">
             <div class="absolute transition pointer-events-none group-hover:bg-black/30 group-active:bg-black/50
             w-full h-full z-50 flex items-center justify-center">
@@ -18,15 +21,15 @@ const config = profileConfig;
             <ImageWrapper src={config.avatar || ""} alt="" class="mx-auto lg:w-full h-full lg:mt-0 "></ImageWrapper>
         </div>
         <span class="block text-xl font-bold dark:text-neutral-50 group-hover:text-[var(--primary-text)]">{config.name}</span>
-        <span class="block text-sm text-75">{config.alternateName}</span>
+        <span class="block text-sm text-75" lang="ja">{config.alternateName}</span>
     </a>
     <div class="px-2">
         <div class="h-1 w-5 bg-[var(--primary)] mx-auto rounded-full mb-2 transition"></div>
         <div class="text-center text-neutral-400 mb-2.5 transition lg:text-sm">
-            {config.bio}
+            {bio}
             {config.credit && <>
-                {config.bio && <br>}
-                {`${config.credit.label} `}<a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" rel="noopener" href={config.credit.url}>{config.credit.text}</a>{config.credit.suffix && ` ${config.credit.suffix}`}
+                {bio && <br>}
+                {`${config.credit.label} `}<a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" rel="noopener" href={config.credit.url}>{config.credit.text}</a>{locale === "ja" && config.credit.suffix && ` ${config.credit.suffix}`}
             </>}
         </div>
         <div class="flex flex-wrap gap-2 justify-center mb-1">

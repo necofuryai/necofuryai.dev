@@ -4,11 +4,17 @@ This is the detailed reference for the navbar (`src/components/Navbar.astro`), i
 
 ## Layout
 
-At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The other links sit between the site title and search. At 1024px the row has about 40px to spare with the search field focused (`focus:w-48`, `xl:focus:w-60`), less than one 44px button. Make room before adding a link or lengthening the site title.
+At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The page links sit between the site title and the language switch. The search field stays at `w-48` from `lg` and `w-60` from `xl`, so focusing it does not move the language switch or page links. Check the row at 1024px before adding a link or lengthening the site title.
 
-Below `lg`, the menu shows all links with their labels in configuration order, and a toggle replaces the search field. The menu scrolls on short screens, leaving room for its 5.25rem top offset and 1rem below. Below 360px the site title drops its home icon so the row fits at 320px, the width WCAG 1.4.10 asks content to reflow at.
+Below `lg`, the menu shows the configured links in order and a toggle replaces the search field. The language switch stays visible in the navbar. The menu scrolls on short screens, leaving room for its 5.25rem top offset and 1rem below. Below 400px the title drops its home icon. Below 360px the icon buttons use 2.5rem squares and the card has narrower padding to fit at 320px. The top row animates its height only. Animating font size or padding can briefly push the menu outside the card when crossing `md`.
 
 The navbar's height (`h-[4.5rem]`) also sets where `#banner-credit` is hidden at `md` and wider. Before changing it, read "Banner credit placement" in `docs/site-assets.md` and recompute the thresholds there.
+
+## Language switch
+
+`LanguageSwitch.astro` renders links for both languages at build time. It updates them after each Swup visit and on hash changes so an archive filter or playlist year follows the visitor across languages. Since Swup keeps the navbar and sidebar, `data-no-swup` on these links and the `ignore` callback in `astro.config.mjs` let the browser load a new document when crossing languages. The URL selects the language without a cookie or automatic redirect.
+
+Below `lg`, the link includes the space around the label. Each tap target is 44px high and 44px wide. Width drops to 38px below 375px and 32px below 360px to keep the targets separate from the title and search.
 
 ## Opening and closing the float panels
 
@@ -19,5 +25,9 @@ The float panels (`#nav-menu-panel`, `#search-panel`, `#display-setting`, `#ligh
 The navbar sits outside the Swup containers and persists across visits, and `setClickOutsideToClose` ignores clicks inside a panel. `Layout.astro` therefore closes the panels when a link inside one is clicked, which also covers a link to the current page (Swup only scrolls) and a link that opens a new tab, and again on Swup's `visit:start` for back and forward. If focus is inside the panel (after keyboard selection, and in Chromium after a mouse click too), the click handler first returns focus to the panel's switch, because a hidden link would otherwise keep the focus. Svelte state (`panelOpen`) drives `#light-dark-panel`; never toggle its class from outside.
 
 ## Search (`Search.svelte`, `PagefindLoader`)
+
+`Search.svelte` filters the shared Pagefind index by the language on `main`. Both inputs share a query. A successful search with no matches displays the current language in a status message. Clearing the field hides the message and closes the desktop panel. On mobile the panel stays open so the input remains available.
+
+`window.pagefind` is undefined while loading and null if loading failed. Only the latest pending query resumes when the loader finishes. Loading and query failures show an error with a reload suggestion.
 
 `PagefindLoader` (`src/components/misc/PagefindLoader.astro`) carries `data-swup-ignore-script`: when `reloadScripts` re-ran it on each visit, `pagefindready` fired again, and `Search.svelte` searched for the keyword left in the field and reopened the closed panel. As a result, a failed Pagefind load now lasts until a full reload. For the same reason, `Search.svelte` drops a search still pending when a visit starts.

@@ -1,0 +1,10 @@
+---
+import { PAGE_SIZE } from "@constants/constants";
+import { getSortedPosts } from "@utils/content-utils";
+import type { GetStaticPaths } from "astro";
+import Home from "../[...page].astro";
+
+export const getStaticPaths = (async ({ paginate }) =>
+	paginate(await getSortedPosts("en"), { pageSize: PAGE_SIZE })) satisfies GetStaticPaths;
+---
+<Home page={Astro.props.page} />

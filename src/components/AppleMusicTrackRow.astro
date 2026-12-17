@@ -1,4 +1,6 @@
 ---
+import { playlistText } from "@i18n/playlists";
+import { getLocale } from "@i18n/translation";
 import type { PlaylistTrack } from "../types/playlist";
 import { artworkUrl, formatDuration } from "../utils/playlist-utils";
 
@@ -8,6 +10,7 @@ interface Props {
 }
 
 const { track, number } = Astro.props;
+const text = playlistText[getLocale(Astro.url)];
 const Element = track.url ? "a" : "div";
 const showRanks = Astro.slots.has("default");
 ---
@@ -35,7 +38,7 @@ const showRanks = Astro.slots.has("default");
 				<button
 					type="button"
 					data-am-preview-url={track.previewUrl}
-					aria-label={`${track.title}（${track.artist}）を30秒試聴`}
+					aria-label={text.preview(track.title, track.artist)}
 					aria-pressed="false"
 					class="am-preview absolute inset-0 flex items-center justify-center rounded-md text-white"
 				>

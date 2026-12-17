@@ -1,15 +1,16 @@
 ---
-import { type CollectionEntry, render } from "astro:content";
+import { render } from "astro:content";
 import path from "node:path";
+import type { LocalizedPost } from "@utils/localized-posts";
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { getLocale, i18n } from "../i18n/translation";
 import ImageWrapper from "./misc/ImageWrapper.astro";
 import PostMetadata from "./PostMeta.astro";
 
 interface Props {
 	class?: string;
-	entry: CollectionEntry<"posts">;
+	entry: LocalizedPost;
 	title: string;
 	url: string;
 	published: Date;
@@ -21,6 +22,7 @@ interface Props {
 	draft: boolean;
 	style: string;
 }
+const locale = getLocale(Astro.url);
 const {
 	entry,
 	title,
@@ -35,6 +37,7 @@ const {
 } = Astro.props;
 const className = Astro.props.class;
 
+const language = entry.data.lang.replace("_", "-");
 const hasCover = image !== undefined && image !== null && image !== "";
 
 const coverWidth = "28%";
@@ -50,7 +53,8 @@ const { remarkPluginFrontmatter } = await render(entry);
         before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
         before:absolute before:top-[35px] before:left-[18px] before:hidden md:before:block
         ">
-            {title}
+            <span lang={language}>{title}</span>
+            {locale === "en" && !entry.hasEnglish && <span class="text-sm font-normal text-75"> (Japanese only)</span>}
             <Icon class="inline text-[2rem] text-[var(--primary-text)] md:hidden translate-y-0.5 absolute" name="material-symbols:chevron-right-rounded" ></Icon>
             <Icon class="text-[var(--primary-text)] text-[2rem] transition hidden md:inline absolute translate-y-0.5 opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0" name="material-symbols:chevron-right-rounded"></Icon>
         </a>
@@ -59,18 +63,18 @@ const { remarkPluginFrontmatter } = await render(entry);
         <PostMetadata published={published} updated={updated} tags={tags} category={category} hideTagsForMobile={true} hideUpdateDate={true} class="mb-4"></PostMetadata>
 
         <!-- description -->
-        <div class:list={["transition text-75 mb-3.5 pr-4", {"line-clamp-2 md:line-clamp-1": !description}]}>
+        <div lang={language} class:list={["transition text-75 mb-3.5 pr-4", {"line-clamp-2 md:line-clamp-1": !description}]}>
             { description || remarkPluginFrontmatter.excerpt }
         </div>
 
         <!-- word count and read time  -->
         <div class="text-sm text-black/30 dark:text-white/30 flex gap-4 transition">
             <div>
-                {remarkPluginFrontmatter.words} {` ${i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}`}
+                {remarkPluginFrontmatter.words} {` ${i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount, locale)}`}
             </div>
             <div>|</div>
             <div>
-                {remarkPluginFrontmatter.minutes} {` ${i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}`}
+                {remarkPluginFrontmatter.minutes} {` ${i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount, locale)}`}
             </div>
         </div>
 
@@ -87,7 +91,7 @@ const { remarkPluginFrontmatter } = await render(entry);
                   class="transition opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 text-white text-5xl">
             </Icon>
         </div>
-        <ImageWrapper src={image} basePath={path.join("content/posts/", entry.id)} alt="Cover Image of the Post"
+        <ImageWrapper src={image} basePath={path.join("content/posts/", entry.id)} alt={locale === "ja" ? "記事のカバー画像" : "Post cover"}
                   class="w-full h-full">
         </ImageWrapper>
     </a>}
