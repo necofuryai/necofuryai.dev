@@ -50,12 +50,15 @@ export enum LinkPreset {
 	Archive = 1,
 	About = 2,
 	Playlists = 3,
+	Rss = 4,
 }
 
 export type NavBarLink = {
 	name: string;
 	url: string;
 	external?: boolean;
+	newTab?: boolean;
+	icon?: string;
 };
 
 export type NavBarConfig = {

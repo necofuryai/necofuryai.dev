@@ -1,32 +1,24 @@
 ---
+import type { HTMLAttributes } from "astro/types";
 import { Icon } from "astro-icon/components";
-import type { NavBarLink } from "../../types/config";
-import { url } from "../../utils/url-utils";
 
 interface Props {
-	links: NavBarLink[];
+	links: ({ name: string; icon?: string } & HTMLAttributes<"a">)[];
 }
 
 const links = Astro.props.links;
 ---
-<div id="nav-menu-panel" class:list={["float-panel float-panel-closed absolute transition-all fixed right-4 px-2 py-2"]}>
-    {links.map((link) => (
-        <a href={link.external ? link.url : url(link.url)} class="group flex justify-between items-center py-2 pl-3 pr-1 rounded-lg gap-8
+<div id="nav-menu-panel" class="float-panel float-panel-closed transition-all fixed right-4 p-2 lg:hidden
+    max-h-[calc(100dvh-6.25rem)] overflow-y-auto overscroll-contain">
+    {links.map(({ name, icon, ...attrs }) => (
+        <a {...attrs} class="group flex justify-between items-center py-2 pl-3 pr-1 rounded-lg gap-8
             hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)] transition
-        "
-           target={link.external ? "_blank" : null}
-        >
+        ">
             <div class="transition text-black/75 dark:text-white/75 font-bold group-hover:text-[var(--primary-text)] group-active:text-[var(--primary-text)]">
-                {link.name}
+                {name}
             </div>
-            {!link.external && <Icon name="material-symbols:chevron-right-rounded"
-                  class="transition text-[1.25rem] text-[var(--primary-text)]"
-            >
-            </Icon>}
-            {link.external && <Icon name="fa6-solid:arrow-up-right-from-square"
-                  class="transition text-[0.75rem] text-black/25 dark:text-white/25 -translate-x-1"
-            >
-            </Icon>}
+            <Icon name={icon ?? (attrs.target ? "fa6-solid:arrow-up-right-from-square" : "material-symbols:chevron-right-rounded")}
+                  aria-hidden="true" class="transition text-[1.25rem] text-[var(--primary-text)]" />
         </a>
     ))}
 </div>

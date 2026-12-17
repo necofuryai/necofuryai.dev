@@ -4,7 +4,9 @@ This is the detailed reference for the navbar (`src/components/Navbar.astro`), i
 
 ## Layout
 
-The nav links and the desktop search field both switch at `lg`; below it, the menu button and the search toggle replace them. At 1024px the row has about 20px to spare while the search field is focused (`focus:w-48`, `xl:focus:w-60`), so make room before adding a link or lengthening the site title. Below 360px the site title drops its home icon, so the row fits at 320px, the width WCAG 1.4.10 asks content to reflow at.
+At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The other links sit between the site title and search. At 1024px the row has about 40px to spare with the search field focused (`focus:w-48`, `xl:focus:w-60`), less than one 44px button. Make room before adding a link or lengthening the site title.
+
+Below `lg`, the menu shows all links with their labels in configuration order, and a toggle replaces the search field. The menu scrolls on short screens, leaving room for its 5.25rem top offset and 1rem below. Below 360px the site title drops its home icon so the row fits at 320px, the width WCAG 1.4.10 asks content to reflow at.
 
 The navbar's height (`h-[4.5rem]`) also sets where `#banner-credit` is hidden at `md` and wider. Before changing it, read "Banner credit placement" in `docs/site-assets.md` and recompute the thresholds there.
 

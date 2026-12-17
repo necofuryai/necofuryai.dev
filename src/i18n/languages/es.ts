@@ -6,6 +6,7 @@ export const es: Translation = {
 	[Key.about]: "Sobre mí",
 	[Key.archive]: "Archivo",
 	[Key.search]: "Buscar",
+	[Key.subscribeViaRss]: "Suscribirse por RSS",
 
 	[Key.tags]: "Etiquetas",
 	[Key.categories]: "Categorías",

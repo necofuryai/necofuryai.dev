@@ -19,4 +19,10 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		name: i18n(I18nKey.playlists),
 		url: "/playlists/",
 	},
+	[LinkPreset.Rss]: {
+		name: i18n(I18nKey.subscribeViaRss),
+		url: "/rss.xml",
+		newTab: true,
+		icon: "fa6-solid:rss",
+	},
 };
