@@ -2,7 +2,7 @@
 import { onMount } from "svelte";
 
 import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { i18n, type Locale } from "../i18n/translation";
 import {
 	type ArchiveFilter,
 	filterArchivePosts,
@@ -14,6 +14,7 @@ import { getPostUrlBySlug } from "../utils/url-utils";
 
 interface Post {
 	slug: string;
+	hasEnglish: boolean;
 	data: {
 		title: string;
 		tags: string[];
@@ -23,10 +24,11 @@ interface Post {
 }
 
 interface Props {
+	locale: Locale;
 	sortedPosts?: Post[];
 }
 
-const { sortedPosts = [] }: Props = $props();
+const { sortedPosts = [], locale }: Props = $props();
 
 // 初期描画 (SSR とハイドレーション初回) は全記事を UTC 基準で表示し、クエリ文字列の
 // 絞り込みはハイドレーション後の onMount で反映する。トップレベルで window を参照せず、
@@ -71,14 +73,15 @@ onMount(() => {
                     ></div>
                 </div>
                 <div class="w-[70%] md:w-[80%] transition text-left text-50">
-                    {group.posts.length} {i18n(group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount)}
+                    {group.posts.length} {i18n(group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount, locale)}
                 </div>
             </div>
 
             {#each group.posts as post (post.slug)}
+                {@const fallback = locale === "en" && !post.hasEnglish}
                 <a
-                        href={getPostUrlBySlug(post.slug)}
-                        aria-label={post.data.title}
+                        href={getPostUrlBySlug(post.slug, locale)}
+                        aria-label={fallback ? `${post.data.title} (Japanese only)` : post.data.title}
                         class="group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
                 >
                     <div class="flex flex-row justify-start items-center h-full">
@@ -105,7 +108,8 @@ onMount(() => {
                      group-hover:translate-x-1 transition-all group-hover:text-[var(--primary-text)]
                      text-75 pr-8 whitespace-nowrap text-ellipsis overflow-hidden"
                         >
-                            {post.data.title}
+                            <span lang={fallback ? "ja" : locale}>{post.data.title}</span>
+                            {#if fallback}<span class="text-sm font-normal"> (Japanese only)</span>{/if}
                         </div>
 
                         <!-- tag list -->

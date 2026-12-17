@@ -1,7 +1,8 @@
 ---
+import { getLocale } from "@i18n/translation";
 import type { Page } from "astro";
 import { Icon } from "astro-icon/components";
-import { url } from "../../utils/url-utils";
+import { localizedPath } from "../../utils/url-utils";
 
 interface Props {
 	page: Page;
@@ -9,6 +10,7 @@ interface Props {
 	style?: string;
 }
 
+const locale = getLocale(Astro.url);
 const { page, style } = Astro.props;
 
 const HIDDEN = -1;
@@ -57,7 +59,7 @@ const getPageUrl = (p: number) => {
          Lighthouse の link-name に落ちる (.disabled の pointer-events: none は
          マウス操作しか止められない)。href の無い <a> はリンクとして公開されない。 -->
     {/* biome-ignore lint/a11y/useAnchorContent: Biome は PascalCase 許容を自己終了要素の分岐にしか持たず、対タグの <Icon></Icon> を内容なしと判定する。2.5.14 で aria-label による救済が外れて露出した (報告済み: biomejs/biome#11872、メンテナ確認済み)。実際のアクセシブルな名前は aria-label が与える */}
-    <a href={page.url.prev} aria-label={page.url.prev ? "Previous Page" : null}
+    <a href={page.url.prev} aria-label={page.url.prev ? (locale === "ja" ? "前のページ" : "Previous Page") : null}
        class:list={["btn-card overflow-hidden rounded-lg text-[var(--primary-text)] w-11 h-11",
            {"disabled": page.url.prev === undefined}
        ]}
@@ -74,13 +76,13 @@ const getPageUrl = (p: number) => {
                 >
                     {p}
                 </div>
-            return <a href={url(getPageUrl(p))} aria-label={`Page ${p}`}
+            return <a href={localizedPath(getPageUrl(p), locale)} aria-label={locale === "ja" ? `${p} ページ目` : `Page ${p}`}
                 class="btn-card w-11 h-11 rounded-lg overflow-hidden active:scale-[0.85]"
             >{p}</a>
         })}
     </div>
     {/* biome-ignore lint/a11y/useAnchorContent: Biome は PascalCase 許容を自己終了要素の分岐にしか持たず、対タグの <Icon></Icon> を内容なしと判定する。2.5.14 で aria-label による救済が外れて露出した (報告済み: biomejs/biome#11872、メンテナ確認済み)。実際のアクセシブルな名前は aria-label が与える */}
-    <a href={page.url.next} aria-label={page.url.next ? "Next Page" : null}
+    <a href={page.url.next} aria-label={page.url.next ? (locale === "ja" ? "次のページ" : "Next Page") : null}
        class:list={["btn-card overflow-hidden rounded-lg text-[var(--primary-text)] w-11 h-11",
            {"disabled": page.url.next === undefined}
        ]}

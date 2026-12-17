@@ -1,7 +1,7 @@
 <script lang="ts">
 import { AUTO_MODE, DARK_MODE, LIGHT_MODE } from "@constants/constants.ts";
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18n, type Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import {
 	applyThemeToDocument,
@@ -15,7 +15,8 @@ import type { LIGHT_DARK_MODE } from "@/types/config.ts";
 // renders it without fetching from the Iconify API
 let {
 	icons,
-}: { icons: { light: IconifyIcon; dark: IconifyIcon; auto: IconifyIcon } } =
+	locale,
+}: { locale: Locale; icons: { light: IconifyIcon; dark: IconifyIcon; auto: IconifyIcon } } =
 	$props();
 
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
@@ -113,7 +114,7 @@ function handleKeyDown(event: KeyboardEvent) {
     onfocusout={handleFocusOut}
     onkeydown={handleKeyDown}
 >
-    <button type="button" aria-label="Light/Dark Mode" class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch" bind:this={schemeSwitchButton} onclick={toggleScheme} onmouseenter={() => { panelOpen = true; }}>
+    <button type="button" aria-label={locale === "ja" ? "表示テーマ" : "Light/Dark Mode"} class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch" bind:this={schemeSwitchButton} onclick={toggleScheme} onmouseenter={() => { panelOpen = true; }}>
         <div class="absolute" class:opacity-0={mode !== LIGHT_MODE}>
             <Icon icon={icons.light} class="text-[1.25rem]"></Icon>
         </div>
@@ -142,7 +143,7 @@ function handleKeyDown(event: KeyboardEvent) {
                     onclick={() => switchScheme(LIGHT_MODE)}
             >
                 <Icon icon={icons.light} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.lightMode)}
+                {i18n(I18nKey.lightMode, locale)}
             </button>
             <button type="button" class="flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5"
                     class:current-theme-btn={mode === DARK_MODE}
@@ -150,7 +151,7 @@ function handleKeyDown(event: KeyboardEvent) {
                     onclick={() => switchScheme(DARK_MODE)}
             >
                 <Icon icon={icons.dark} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.darkMode)}
+                {i18n(I18nKey.darkMode, locale)}
             </button>
             <button type="button" class="flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95"
                     class:current-theme-btn={mode === AUTO_MODE}
@@ -158,7 +159,7 @@ function handleKeyDown(event: KeyboardEvent) {
                     onclick={() => switchScheme(AUTO_MODE)}
             >
                 <Icon icon={icons.auto} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.systemMode)}
+                {i18n(I18nKey.systemMode, locale)}
             </button>
         </div>
     </div>

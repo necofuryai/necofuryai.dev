@@ -1,19 +1,21 @@
 ---
+import type { Locale } from "@i18n/translation";
 import type { ContributionStatus } from "../../data/open-source";
 
 interface Props {
 	state: ContributionStatus["state"];
+	locale: Locale;
 }
 
 const LABELS = {
-	released: "Released",
-	merged: "Merged",
-	submitted: "Submitted",
-} satisfies Record<Props["state"], string>;
+	released: { ja: "リリース済み", en: "Released" },
+	merged: { ja: "マージ済み", en: "Merged" },
+	submitted: { ja: "提出済み", en: "Submitted" },
+} satisfies Record<Props["state"], Record<Locale, string>>;
 
-const { state } = Astro.props;
+const { state, locale } = Astro.props;
 ---
 
 <span class="static-label shrink-0 font-bold" data-status={state}>
-	{LABELS[state]}
+	{LABELS[state][locale]}
 </span>

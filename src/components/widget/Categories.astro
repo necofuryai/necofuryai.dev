@@ -1,11 +1,12 @@
 ---
 import I18nKey from "../../i18n/i18nKey";
-import { i18n } from "../../i18n/translation";
+import { getLocale, i18n } from "../../i18n/translation";
 import { getCategoryList } from "../../utils/content-utils";
 import ButtonLink from "../control/ButtonLink.astro";
 import WidgetLayout from "./WidgetLayout.astro";
 
-const categories = await getCategoryList();
+const locale = getLocale(Astro.url);
+const categories = await getCategoryList(locale);
 
 const COLLAPSED_HEIGHT = "7.5rem";
 const COLLAPSE_THRESHOLD = 5;
@@ -24,10 +25,10 @@ const style = Astro.props.style;
 // 画面に見えている文字列どおりに音声入力しても操作できることを求めるため、
 // 件数を落とした「View all posts in the General category」だと不一致になる。
 const getCategoryLabel = (name: string, count: number) =>
-	`${name} ${count} ${i18n(count === 1 ? I18nKey.postCount : I18nKey.postsCount)}`;
+	`${name} ${count} ${i18n(count === 1 ? I18nKey.postCount : I18nKey.postsCount, locale)}`;
 ---
 
-<WidgetLayout name={i18n(I18nKey.categories)} id="categories" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT}
+<WidgetLayout name={i18n(I18nKey.categories, locale)} id="categories" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT}
                 class={className} style={style}
 >
     {categories.map((c) =>

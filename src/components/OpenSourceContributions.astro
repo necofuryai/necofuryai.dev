@@ -1,16 +1,24 @@
 ---
 import StatusBadge from "@components/control/StatusBadge.astro";
+import type { Locale } from "@i18n/translation";
 import { openSourceContributions } from "../data/open-source";
 
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
 const LINK = "link-underline text-[var(--primary-text)]";
 ---
 
 <section class="mt-10" aria-labelledby="open-source-heading">
 	<h2 id="open-source-heading" class="text-2xl font-bold text-90">
-		Open Source
+		{locale === "ja" ? "オープンソースへの貢献" : "Open Source"}
 	</h2>
 	<p class="mt-2 text-sm leading-6 text-75">
-		Selected contributions to open source projects maintained by others.
+		{locale === "ja"
+			? "ほかの方が管理するオープンソースプロジェクトに貢献した例を紹介します。"
+			: "Selected contributions to open source projects maintained by others."}
 	</p>
 
 	<ol class="mt-6 list-none divide-y divide-dashed divide-[var(--line-divider)] p-0">
@@ -20,19 +28,19 @@ const LINK = "link-underline text-[var(--primary-text)]";
 				return (
 					<li class="flex flex-col py-5 first:pt-0 last:pb-0">
 						<h3 class="m-0 wrap-break-word text-base font-bold leading-6 text-balance">
-							<a class={LINK} href={item.url}>{item.title}</a>
+							<a class={LINK} href={item.url}>{item.title[locale]}</a>
 						</h3>
 						{/* After the heading in the DOM, so heading navigation reaches the project and status, but shown above it */}
 						<div class="order-first mb-2 flex items-center justify-between gap-3">
 							<p class="m-0 min-w-0 wrap-anywhere text-sm font-bold leading-6 text-75">
 								{item.project}
 							</p>
-							<StatusBadge state={status.state} />
+							<StatusBadge state={status.state} locale={locale} />
 						</div>
-						<p class="mt-2 mb-0 text-sm leading-6 text-75">{item.summary}</p>
+						<p class="mt-2 mb-0 text-sm leading-6 text-75">{item.summary[locale]}</p>
 						{status.state === "released" && (
 							<p class="mt-2 mb-0 text-sm leading-6 text-75">
-								{status.prefix} <a class={LINK} href={status.url}>{status.version}</a>.
+								{status.message[locale].before}<a class={LINK} href={status.url}>{status.version}</a>{status.message[locale].after}
 							</p>
 						)}
 
@@ -40,7 +48,7 @@ const LINK = "link-underline text-[var(--primary-text)]";
 							<ul class="mt-2 mb-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
 								{item.related.map((link) => (
 									<li>
-										<a class={LINK} href={link.url}>{link.label}</a>
+										<a class={LINK} href={link.url}>{link.label[locale]}</a>
 									</li>
 								))}
 							</ul>

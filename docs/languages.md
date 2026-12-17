@@ -1,0 +1,23 @@
+# Japanese and English pages
+
+The default language is Japanese. English pages use the same paths prefixed with `/en/`. For example, `/about/` and `/en/about/` share the template in `src/pages/about.astro`. The English wrapper in `src/pages/en/` renders it at the second URL. Keep both paths in `tests/ui/pages.spec.ts`.
+
+## Translating a post
+
+1. Keep the Japanese post in `src/content/posts/<slug>.md`. Put its English translation in `src/content/posts/en/<slug>.md` with the same filename and subdirectories. See the two versions of `hello-world.md`.
+2. Translate the title, description and body. Set `lang: en` and keep `published` equal to the original date. Set `draft: true` while the translation is in progress.
+3. Link to the English versions of other pages where available. Check relative links to images from the translated file’s directory. Keep code identifiers and URLs intact.
+4. Review both versions together when correcting technical content. The build does not translate text or update translations automatically.
+
+The original controls the publication date, tags and category. These shared values keep archive filters and pagination aligned. The promotion disclosure applies to the translation if either file sets `promotion: true`.
+
+A missing or draft original hides both versions in production. Until an English translation is published, the English route labels the article as Japanese only, displays the original, and points its canonical URL to the Japanese page. Only translated pairs have alternate language links in the page head. English search excludes fallback pages.
+
+The feeds at `/rss.xml` and `/en/rss.xml` each contain the complete set of published posts in their own language. The sitemap uses the English feed’s permalinks to exclude untranslated articles. If you limit feed length, change the sitemap filter at the same time.
+
+## Other pages
+
+- About and Privacy use `src/content/spec/` and `src/content/spec/en/`. About also uses the localized descriptions in `src/data/`. Keep the author’s identity and links consistent.
+- Playlists uses `src/i18n/playlists.ts` for labels and instructions. Preserve Apple Music’s original song and artist names.
+- Keep locale-specific error pages out of the sitemap. The build copies the English 404 to `dist/en/404.html` for Workers Static Assets.
+- See [the navbar notes](navbar.md) for language switching, Swup and search.

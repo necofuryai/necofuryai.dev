@@ -32,3 +32,18 @@ test("prepends promotion notice only when promotion is true", () => {
 	assert.ok(promoted.startsWith(`<p>${notice}</p>`));
 	assert.ok(!plain.includes(notice));
 });
+
+test("English feeds preserve the Japanese promotion disclosure and explain it in English", () => {
+	const promoted = renderFeedContent("Text", { locale: "en", promotion: true });
+	assert.match(
+		promoted,
+		/^<p>This post contains promotional referral links\.<\/p>/,
+	);
+	assert.ok(
+		promoted.includes("本記事はプロモーション (紹介リンク) を含みます"),
+	);
+	assert.doesNotMatch(
+		renderFeedContent("Text", { locale: "en" }),
+		/promotion|プロモーション/,
+	);
+});

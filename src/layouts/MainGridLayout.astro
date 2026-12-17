@@ -14,14 +14,14 @@ import {
 	BANNER_HEIGHT_HOME,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 } from "../constants/constants";
-import { uiLang } from "../i18n/translation";
+import { getLocale } from "../i18n/translation";
 import Layout from "./Layout.astro";
 
 interface Props {
 	title?: string;
 	banner?: string;
 	description?: string;
-	lang?: string;
+	hasEnglish?: boolean;
 	setOGTypeArticle?: boolean;
 	headings?: MarkdownHeading[];
 	image?: string;
@@ -32,12 +32,13 @@ const {
 	title,
 	banner,
 	description,
-	lang,
+	hasEnglish,
 	setOGTypeArticle,
 	headings = [],
 	image,
 	canonical,
 } = Astro.props;
+const locale = getLocale(Astro.url);
 const hasBannerCredit =
 	siteConfig.banner.enable && siteConfig.banner.credit.enable;
 const hasBannerLink = !!siteConfig.banner.credit.url;
@@ -51,19 +52,20 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
+<Layout title={title} banner={banner} description={description} hasEnglish={hasEnglish} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
-<div id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
-    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
+<!-- Apply breakpoint padding and font size immediately, even during a banner transition. -->
+<div id="top-row" class="z-50 pointer-events-none relative transition-[height] duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
+    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition">
         <Navbar></Navbar>
     </div>
 </div>
 
 <!-- Banner -->
 {siteConfig.banner.enable && <div id="banner-wrapper" class="absolute z-10 w-full transition duration-700 overflow-hidden" style={`top: -${BANNER_HEIGHT_EXTEND}vh`}>
-    <ImageWrapper id="banner" alt="Banner image of the blog" class:list={["object-cover h-full transition duration-700 opacity-0 scale-105"]}
+    <ImageWrapper id="banner" alt={locale === "en" ? "Blog banner" : "ブログのバナー"} class:list={["object-cover h-full transition duration-700 opacity-0 scale-105"]}
                   src={siteConfig.banner.src} position={siteConfig.banner.position}
                   coverHeightVh={BANNER_HEIGHT_HOME} priority
     >
@@ -78,7 +80,7 @@ const mainPanelTop = siteConfig.banner.enable
     mx-auto gap-4 px-0 md:px-4"
         >
             <!-- Banner image credit -->
-            {hasBannerCredit && <a href={siteConfig.banner.credit.url} id="banner-credit" lang={uiLang} target="_blank" rel="noopener"
+            {hasBannerCredit && <a href={siteConfig.banner.credit.url} id="banner-credit" lang={locale} target="_blank" rel="noopener"
                                    class:list={["group onload-animation transition-all absolute flex justify-center items-center rounded-full " +
                                    "px-2 md:px-3 right-4 -top-6 md:-top-[3.25rem] bg-black/60 hover:bg-black/70 h-5 md:h-9", {"hover:pr-9 active:bg-black/80": hasBannerLink}]}
             >
@@ -93,7 +95,7 @@ const mainPanelTop = siteConfig.banner.enable
 
             <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
 
-            <main id="swup-container" class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
+            <main id="swup-container" data-pagefind-filter={`language:${locale}`} class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->

@@ -1,21 +1,43 @@
 ---
-import { experienceItems } from "../data/experience";
+import type { Locale } from "@i18n/translation";
+import { type ExperienceItem, experienceItems } from "../data/experience";
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+function formatPeriod({ startYear, endYear }: ExperienceItem) {
+	return locale === "ja"
+		? `${startYear}年〜${endYear ? `${endYear}年` : "現在"}`
+		: `${startYear}–${endYear ?? "Now"}`;
+}
 ---
 
 <section class="mt-10" aria-labelledby="experience-heading">
 	<h2 id="experience-heading" class="text-2xl font-bold text-90">
-		Experience
+		{locale === "ja" ? "職歴" : "Experience"}
 	</h2>
 	<p class="mt-2 text-sm leading-6 text-75">
-		I’ve omitted employer names and described the projects in general terms.
+		{locale === "ja"
+			? "勤務先の名称は伏せ、担当した仕事の概要を載せています。"
+			: "I’ve omitted employer names and described the projects in general terms."}
 	</p>
 
 	<ol class="mt-7 list-none p-0">
 		{
 			experienceItems.map((item, index) => (
-				<li class="grid grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[5rem_1.5rem_minmax(0,1fr)] md:grid-cols-[7rem_2.5rem_minmax(0,1fr)]">
+				<li
+					class:list={[
+						"grid grid-cols-[1.5rem_minmax(0,1fr)]",
+						locale === "ja"
+							? "sm:grid-cols-[7.5rem_1.5rem_minmax(0,1fr)] md:grid-cols-[8.5rem_2.5rem_minmax(0,1fr)]"
+							: "sm:grid-cols-[5rem_1.5rem_minmax(0,1fr)] md:grid-cols-[7rem_2.5rem_minmax(0,1fr)]",
+					]}
+				>
 					<div class="text-sm font-bold leading-5 text-75 sm:pt-0.5 sm:text-right md:text-base">
-						{item.period}
+						{formatPeriod(item)}
 					</div>
 
 					<div class="relative flex justify-center max-sm:col-start-1 max-sm:row-span-2 max-sm:row-start-1" aria-hidden="true">
@@ -32,10 +54,10 @@ import { experienceItems } from "../data/experience";
 						]}
 					>
 						<h3 class="m-0 text-base font-bold leading-6 text-balance text-75">
-							{item.title}
+							{item.title[locale]}
 						</h3>
 						<p class="mt-1 mb-0 text-sm leading-6 text-75">
-							{item.description}
+							{item.description[locale]}
 						</p>
 					</div>
 				</li>

@@ -1,4 +1,4 @@
 export function renderFeedContent(
 	markdown: string,
-	options?: { promotion?: boolean },
+	options?: { promotion?: boolean; locale?: "ja" | "en" },
 ): string;

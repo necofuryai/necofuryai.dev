@@ -3,10 +3,11 @@ import { icons as fa6Solid } from "@iconify-json/fa6-solid";
 import { icons as materialSymbols } from "@iconify-json/material-symbols";
 import { Icon } from "astro-icon/components";
 import { navBarConfig, siteConfig } from "../config";
-import { LinkPresets } from "../constants/link-presets";
-import { uiLang } from "../i18n/translation";
+import { getLinkPresets } from "../constants/link-presets";
+import { getLocale } from "../i18n/translation";
 import { resolveIconData } from "../utils/icon-data.mjs";
-import { url } from "../utils/url-utils";
+import { localizedPath } from "../utils/url-utils";
+import LanguageSwitch from "./LanguageSwitch.astro";
 import LightDarkSwitch from "./LightDarkSwitch.svelte";
 import PagefindLoader from "./misc/PagefindLoader.astro";
 import Search from "./Search.svelte";
@@ -15,13 +16,15 @@ import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
 
+const locale = getLocale(Astro.url);
+const presets = getLinkPresets(locale);
 const links = navBarConfig.links.map((item) => {
-	const link = typeof item === "number" ? LinkPresets[item] : item;
+	const link = typeof item === "number" ? presets[item] : item;
 	const newTab = link.newTab ?? link.external;
 	return {
 		name: link.name,
 		icon: link.icon,
-		href: link.external ? link.url : url(link.url),
+		href: link.external ? link.url : localizedPath(link.url, locale),
 		target: newTab ? "_blank" : undefined,
 		rel: newTab ? "noopener" : undefined,
 	};
@@ -43,35 +46,35 @@ const displaySettingsIcons = {
 	reset: resolveIconData(fa6Solid, "arrow-rotate-left"),
 };
 ---
-<div id="navbar" class="z-50 onload-animation" lang={uiLang}>
+<div id="navbar" class="z-50 onload-animation" lang={locale}>
     <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div> <!-- used for onload animation -->
     <div class:list={[
         className,
-        "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4"]}>
-        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95">
+        "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4 max-[360px]:px-2"]}>
+        <a href={localizedPath("/", locale)} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-0 min-[440px]:px-5 lg:px-3 xl:px-5 font-bold active:scale-95">
             <div class="flex flex-row text-[var(--primary-text)] items-center text-md">
-                {/* 360px 未満では家のアイコンを隠して 1 行に収める (WCAG 1.4.10 は幅 320px での表示を求める) */}
-                <Icon name="material-symbols:home-outline-rounded" class="text-[1.75rem] mb-1 mr-2 max-[360px]:hidden" />
+                {/* 400px 未満では家のアイコンを隠して 1 行に収める (WCAG 1.4.10 は幅 320px での表示を求める) */}
+                <Icon name="material-symbols:home-outline-rounded" class="text-[1.75rem] mb-1 mr-2 max-[400px]:hidden" />
                 {siteConfig.title}
             </div>
         </a>
         <div class="hidden lg:flex">
             {links.map(({ name, icon, href, ...attrs }) => !icon && (
-                <a href={href} {...attrs} aria-label={name} class="btn-plain scale-animation rounded-lg h-11 font-bold px-5 active:scale-95">
+                <a href={href} {...attrs} aria-label={name} class="btn-plain scale-animation rounded-lg h-11 font-bold px-3 xl:px-5 active:scale-95">
                     {name}
                     {attrs.target && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]" />}
                 </a>
             ))}
         </div>
         <div class="flex">
-            <!--<SearchPanel client:load>-->
-            <Search client:only="svelte" icons={searchIcons}></Search>
+            <LanguageSwitch />
+            <Search client:only="svelte" locale={locale} icons={searchIcons}></Search>
             {!siteConfig.themeColor.fixed && (
-                    <button type="button" aria-label="Display Settings" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
+                    <button type="button" aria-label={locale === "ja" ? "表示設定" : "Display Settings"} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]" />
                     </button>
             )}
-            <LightDarkSwitch client:only="svelte" icons={themeIcons}></LightDarkSwitch>
+            <LightDarkSwitch client:only="svelte" locale={locale} icons={themeIcons}></LightDarkSwitch>
             <div class="hidden lg:flex">
                 {links.map(({ name, icon, href, ...attrs }) => icon && (
                     <a href={href} {...attrs} aria-label={name} title={name} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90">
@@ -79,14 +82,23 @@ const displaySettingsIcons = {
                     </a>
                 ))}
             </div>
-            <button type="button" aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch">
+            <button type="button" aria-label={locale === "ja" ? "メニュー" : "Menu"} name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch">
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
         </div>
-        <NavMenuPanel links={links}></NavMenuPanel>
-        <DisplaySettings client:only="svelte" icons={displaySettingsIcons}></DisplaySettings>
+        <NavMenuPanel links={links} />
+        <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons}></DisplaySettings>
     </div>
 </div>
+
+<style>
+    @media (width < 360px) {
+        #navbar :global(:is(#search-switch, #display-settings-switch, #scheme-switch, #nav-menu-switch)) {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+</style>
 
 <script>
 function switchTheme() {

@@ -1,53 +1,54 @@
 ---
-
 import { getEntry, render } from "astro:content";
 import ExperienceTimeline from "@components/ExperienceTimeline.astro";
 import JsonLd from "@components/misc/JsonLd.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import OpenSourceContributions from "@components/OpenSourceContributions.astro";
 import PersonalProjects from "@components/PersonalProjects.astro";
+import I18nKey from "@i18n/i18nKey";
+import { getLocale, i18n } from "@i18n/translation";
 import { profileConfig } from "../config";
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import { author } from "../utils/structured-data";
 
-const aboutPost = await getEntry("spec", "about");
+const locale = getLocale(Astro.url);
+const aboutPost = await getEntry("spec", locale === "ja" ? "about" : "en/about");
 
 if (!aboutPost) {
-	throw new Error("About page content not found");
+	throw new Error(`About page content not found for ${locale}`);
 }
 
 const { Content } = await render(aboutPost);
 const authorName = `${author.name} (${author.alternateName})`;
+const description =
+	locale === "ja"
+		? `ソフトウェアエンジニア ${author.name}（${author.alternateName}）のプロフィールです。Web アプリケーションの開発やクラウドインフラの構築・運用、個人で開発したモバイルアプリや開発者向けツール、オープンソースへの貢献を紹介します。`
+		: `About ${authorName}, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools.`;
 const profilePage = {
 	"@type": "ProfilePage",
-	url: author.url,
+	url: new URL(Astro.url.pathname, import.meta.env.SITE).href,
 	mainEntity: {
 		...author,
 		sameAs: profileConfig.links.map((link) => link.url),
 	},
 };
-// The page is in English, so <html lang> is "en" here; the navbar, sidebar,
-// banner credit, and footer keep their Japanese UI marked with lang={uiLang}
 ---
 
 <MainGridLayout
-	title={`${i18n(I18nKey.about)} ${authorName}`}
-	description={`About ${authorName}, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools.`}
-	lang="en"
+	title={`${i18n(I18nKey.about, locale)} ${authorName}`}
+	description={description}
 >
 	<JsonLd slot="head" data={profilePage} />
 	<div
 		class="relative flex min-h-32 w-full overflow-hidden rounded-[var(--radius-large)]"
 	>
-		<div class="card-base relative z-10 w-full px-5 py-6 sm:px-9">
+		<div data-pagefind-body class="card-base relative z-10 w-full px-5 py-6 sm:px-9">
 			<Markdown class="mt-2">
 				<Content />
 			</Markdown>
-			<ExperienceTimeline />
-			<PersonalProjects />
-			<OpenSourceContributions />
+			<ExperienceTimeline locale={locale} />
+			<PersonalProjects locale={locale} />
+			<OpenSourceContributions locale={locale} />
 		</div>
 	</div>
 </MainGridLayout>

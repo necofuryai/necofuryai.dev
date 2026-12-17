@@ -1,7 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { getLocale, i18n } from "../i18n/translation";
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import { getCategoryUrl, getTagUrl } from "../utils/url-utils";
 
@@ -14,6 +14,7 @@ interface Props {
 	hideTagsForMobile?: boolean;
 	hideUpdateDate?: boolean;
 }
+const locale = getLocale(Astro.url);
 const {
 	published,
 	updated,
@@ -23,6 +24,7 @@ const {
 	hideUpdateDate = false,
 } = Astro.props;
 const className = Astro.props.class;
+const categoryName = category || i18n(I18nKey.uncategorized, locale);
 ---
 
 <div class:list={["flex flex-wrap text-neutral-500 dark:text-neutral-400 items-center gap-4 gap-x-4 gap-y-2", className]}>
@@ -53,10 +55,10 @@ const className = Astro.props.class;
             <Icon name="material-symbols:book-2-outline-rounded" class="text-xl"></Icon>
         </div>
         <div class="flex flex-row flex-nowrap items-center">
-            <a href={getCategoryUrl(category)} aria-label={`View all posts in the ${category} category`}
+            <a href={getCategoryUrl(category, locale)} aria-label={locale === "ja" ? `カテゴリ「${categoryName}」の記事一覧` : `View all posts in the ${categoryName} category`}
                class="link-lg transition text-50 text-sm font-medium
                             hover:text-[var(--primary-text)] dark:hover:text-[var(--primary-text)] whitespace-nowrap">
-                {category || i18n(I18nKey.uncategorized)}
+                {categoryName}
             </a>
         </div>
     </div>
@@ -71,14 +73,14 @@ const className = Astro.props.class;
             {(tags && tags.length > 0) && tags.map((tag, i) => (
                 <>
                     <div class:list={[{"hidden": i === 0}, "mx-1.5 text-[var(--meta-divider)] text-sm"]}>/</div>
-                    <a href={getTagUrl(tag)} aria-label={`View all posts with the ${tag.trim()} tag`}
+                    <a href={getTagUrl(tag, locale)} aria-label={locale === "ja" ? `タグ「${tag.trim()}」の記事一覧` : `View all posts with the ${tag.trim()} tag`}
                        class="link-lg transition text-50 text-sm font-medium
                                     hover:text-[var(--primary-text)] dark:hover:text-[var(--primary-text)] whitespace-nowrap">
                         {tag.trim()}
                     </a>
                 </>
             ))}
-            {!(tags && tags.length > 0) && <div class="transition text-50 text-sm font-medium">{i18n(I18nKey.noTags)}</div>}
+            {!(tags && tags.length > 0) && <div class="transition text-50 text-sm font-medium">{i18n(I18nKey.noTags, locale)}</div>}
         </div>
     </div>
 </div>

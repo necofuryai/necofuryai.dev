@@ -1,3 +1,4 @@
+import { copyFile, readFile } from "node:fs/promises";
 import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
@@ -18,7 +19,7 @@ import remarkGithubAdmonitionsToDirectives, {
 } from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig } from "./src/config.ts";
+import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { SPONSORED_LINK_DOMAINS } from "./src/constants/sponsored-domains.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
@@ -29,10 +30,19 @@ import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 
+// The English feed lists every published translation, excluding Japanese
+// fallbacks. Reuse its permalinks when filtering the static sitemap.
+const englishPosts = new Set();
+
 // https://astro.build/config
 export default defineConfig({
 	site: "https://necofuryai.dev/",
 	base: "/",
+	i18n: {
+		defaultLocale: siteConfig.lang,
+		locales: ["ja", "en"],
+		routing: { prefixDefaultLocale: false },
+	},
 	trailingSlash: "always",
 	compressHTML: true,
 	integrations: [
@@ -42,6 +52,13 @@ export default defineConfig({
 			// the default value `transition-` cause transition delay
 			// when the Tailwind class `transition-all` is used
 			containers: ["main", "#toc"],
+			// Links in Markdown may cross languages too. Swup leaves the
+			// navbar, search and sidebar in place, so allow a full navigation.
+			ignore: (url) => {
+				const { pathname } = new URL(url, location.href);
+				const english = pathname === "/en" || pathname.startsWith("/en/");
+				return english !== (document.documentElement.lang === "en");
+			},
 			smoothScrolling: true,
 			cache: true,
 			preload: true,
@@ -132,7 +149,31 @@ export default defineConfig({
 				return { runes: true };
 			},
 		}),
-		sitemap(),
+		{
+			name: "localized-pages",
+			hooks: {
+				// Astro special-cases only the root 404. Workers Static Assets
+				// looks for the nearest 404.html when a URL is missing.
+				"astro:build:done": async ({ dir }) => {
+					await copyFile(
+						new URL("en/404/index.html", dir),
+						new URL("en/404.html", dir),
+					);
+					const feed = await readFile(new URL("en/rss.xml", dir), "utf8");
+					englishPosts.clear();
+					for (const [, href] of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
+						englishPosts.add(new URL(href).pathname);
+					}
+				},
+			},
+		},
+		sitemap({
+			i18n: { defaultLocale: siteConfig.lang, locales: { ja: "ja", en: "en" } },
+			filter: (page) => {
+				const { pathname } = new URL(page);
+				return !pathname.startsWith("/en/posts/") || englishPosts.has(pathname);
+			},
+		}),
 	],
 	markdown: {
 		// Keep the unified-based pipeline: the remark/rehype plugins below are

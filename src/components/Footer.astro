@@ -2,20 +2,21 @@
 
 import { profileConfig, siteConfig } from "../config";
 import I18nKey from "../i18n/i18nKey";
-import { i18n, uiLang } from "../i18n/translation";
-import { url } from "../utils/url-utils";
+import { getLocale, i18n } from "../i18n/translation";
+import { localizedPath, url } from "../utils/url-utils";
 
+const locale = getLocale(Astro.url);
 const currentYear = new Date().getFullYear();
 const credit = siteConfig.banner.credit;
 ---
 
 <div class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-32"></div>
-<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6" lang={uiLang}>
+<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6" lang={locale}>
     <div class="transition text-50 text-sm text-center">
         &copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name}. All Rights Reserved. /
-        <a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" href={url('rss.xml')}>RSS</a> /
+        <a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" href={localizedPath("/rss.xml", locale)}>RSS</a> /
         <a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" href={url('sitemap-index.xml')}>Sitemap</a> /
-        <a class="transition link link-underline text-[var(--primary-text)] font-medium" href={url('/privacy/')}>{i18n(I18nKey.privacyPolicy)}</a><br>
+        <a class="transition link link-underline text-[var(--primary-text)] font-medium" href={localizedPath("/privacy/", locale)}>{i18n(I18nKey.privacyPolicy, locale)}</a><br>
         Powered by
         <a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" href="https://astro.build">Astro</a> &
         <a class="transition link link-underline text-[var(--primary-text)] font-medium" target="_blank" href="https://github.com/saicaca/fuwari">Fuwari</a>

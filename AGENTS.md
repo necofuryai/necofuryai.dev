@@ -58,7 +58,7 @@ Before declaring work complete or opening a PR, verify and report command output
 
 1. Pass `pnpm check`, `pnpm type-check`, `pnpm test:unit`, `node --test scripts/ci/*.test.mjs`, `pnpm build`, `pnpm test:ui`, and `pnpm exec biome ci .` — backing `main`'s local-command required checks (`CI OK`, `quality`; `main` also requires PR-level `Dependency Review` and `Dependabot Auto-merge Policy`). `pnpm lint` rewrites files and is not the CI command. CI also runs `pnpm peers check --lockfile-only` on `package.json`, `pnpm-lock.yaml`, and `pnpm-workspace.yaml`.
 2. For layout changes, inspect desktop, mobile, and dark modes and add semantic assertions to `tests/ui/` for functionally important behavior.
-3. For feed changes, verify `dist/rss.xml` is valid XML and verify monetized-link disclosure via `tests/unit/rss-content.test.mjs` (and in `dist/rss.xml` whenever a non-draft `promotion: true` post is published; currently the only one is `draft: true`).
+3. For feed changes, verify `dist/rss.xml` and `dist/en/rss.xml` are valid XML and verify monetized-link disclosure via `tests/unit/rss-content.test.mjs` (and in `dist/rss.xml` whenever a non-draft `promotion: true` post is published; currently the only one is `draft: true`).
 4. For layout/script changes, preserve GA4's `data-swup-ignore-script` guard and manual `page_view`, and ensure new inline scripts tolerate Swup re-execution.
 5. Keep trailing slashes on internal links (`trailingSlash: "always"`) and exclude `draft: true` posts from production builds.
 
@@ -86,10 +86,10 @@ Stack: Astro 7, Svelte 5 (interactive islands only), Tailwind CSS 4 (`@tailwindc
 
 ### Page language
 
-- Default `<html lang>` is `siteConfig.lang` (`ja`); `/about/` sets `lang="en"` and posts use frontmatter `lang`. Keep `/about/` on Swup rather than full loads: the owner prefers Swup transitions despite Chrome only re-evaluating translation offers on full loads.
-- Shared UI (navbar, sidebar, banner credit, footer) uses `i18n()` (`lang={uiLang}`). `MainGridLayout.astro` renders `<Footer>` twice: desktop (inside `<main>`) is replaced by Swup; mobile (outside `<main>`) persists across visits.
-- Keep `force_language: "ja"` in `pagefind.yml` so `/about/` stays searchable from Japanese pages.
-- Add a site-wide language toggle only alongside translated pages under `/en/`.
+- Japanese pages keep their original URLs. English routes under `src/pages/en/` reuse the same templates. Use `getLocale(Astro.url)` for the UI, pass the locale to Svelte islands and `i18n()`, and use `localizedPath()` for internal page links. Leave asset paths alone.
+- Keep Swup for same-language navigation, including About. A language switch loads a new document because the navbar, sidebar and mobile footer persist across Swup visits. See [docs/navbar.md](docs/navbar.md) for the switch and search.
+- Keep `force_language: "ja"` in `pagefind.yml`. Search uses the `language` filter on `main` to select results for the current UI.
+- Pair `src/content/posts/<slug>.md` with `src/content/posts/en/<slug>.md`. The Japanese original determines publication order, tags and category. Only published translations belong in the English RSS feed and sitemap. See [docs/languages.md](docs/languages.md) when adding translations or changing these rules.
 
 ### Banner and avatar
 

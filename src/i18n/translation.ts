@@ -1,4 +1,3 @@
-import { siteConfig } from "../config";
 import type I18nKey from "./i18nKey";
 import { en } from "./languages/en";
 import { es } from "./languages/es";
@@ -42,12 +41,12 @@ export function getTranslation(lang: string): Translation {
 	return map[lang.toLowerCase()] || defaultTranslation;
 }
 
-export function i18n(key: I18nKey): string {
-	const lang = siteConfig.lang || "en";
-	return getTranslation(lang)[key];
+export type Locale = "ja" | "en";
+
+export function getLocale({ pathname }: URL): Locale {
+	return pathname === "/en" || pathname.startsWith("/en/") ? "en" : "ja";
 }
 
-// The language of the strings i18n() returns, as an HTML lang value. The navbar,
-// sidebar, banner credit, and footer carry it on every page, because a page in
-// another language (the English About page) still shows them in this one
-export const uiLang = (siteConfig.lang || "en").replace("_", "-");
+export function i18n(key: I18nKey, locale: Locale): string {
+	return getTranslation(locale)[key];
+}
