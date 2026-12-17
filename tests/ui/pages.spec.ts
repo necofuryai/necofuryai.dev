@@ -199,7 +199,9 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 	await page.locator("#nav-menu-switch").click();
 	await page.locator('#nav-menu-panel a[href="/en/playlists/"]').click();
 	await expect(
-		page.getByRole("heading", { name: "Three years on repeat" }),
+		page.getByRole("heading", {
+			name: "Tracks that made my Replay three years in a row",
+		}),
 	).toBeVisible();
 	await expect(
 		page.getByRole("button", { name: /^Play a 30-second preview/ }).first(),
@@ -211,7 +213,7 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 	await japanese.click();
 	await expect(page).toHaveURL(/\/playlists\/#replay-all-time$/);
 	await expect(
-		page.getByRole("heading", { name: "3年連続で聴いた曲" }),
+		page.getByRole("heading", { name: "3年連続でランクインした曲" }),
 	).toBeVisible();
 });
 
@@ -1801,7 +1803,9 @@ test("playlist shortcuts follow the current Replay files and keep the top five v
 		expect(height).toBeGreaterThanOrEqual(40);
 	}
 	const replay = getThreeYearReplay(lists);
-	const favorites = page.getByRole("region", { name: "3年連続で聴いた曲" });
+	const favorites = page.getByRole("region", {
+		name: "3年連続でランクインした曲",
+	});
 	await expect(favorites).toHaveCount(replay ? 1 : 0);
 	if (replay) {
 		const tracks = favorites.getByRole("listitem");
