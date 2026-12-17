@@ -8,7 +8,7 @@ export const playlistText = {
 		choosePlaylist: "プレイリストを選ぶ",
 		intro:
 			"私がよく聴いた曲を年ごとにまとめました。ジャケットを押すと30秒間試聴でき、曲名を押すと Apple Music が開きます。",
-		favorites: "3年連続で聴いた曲",
+		favorites: "3年連続でランクインした曲",
 		year: (year: number) => `${year}年`,
 		rank: (rank: number) => `${rank}位`,
 		credit:
@@ -33,7 +33,7 @@ export const playlistText = {
 		choosePlaylist: "Choose a playlist",
 		intro:
 			"Here are the tracks I played most each year. Select the cover art for a 30-second preview or the track title to open it in Apple Music.",
-		favorites: "Three years on repeat",
+		favorites: "Tracks that made my Replay three years in a row",
 		year: (year: number) => String(year),
 		rank: (rank: number) => `#${rank}`,
 		credit:
