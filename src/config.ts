@@ -41,18 +41,19 @@ export const siteConfig: SiteConfig = {
 };
 
 export const navBarConfig: NavBarConfig = {
-	// From lg (1024px) the links share the navbar row with the search field.
-	// At 1024px only about 20px is left while the field is focused, so make
-	// room before adding a link; tests/ui/pages.spec.ts checks that the row fits
+	// At lg the icon links move to the right of the theme switch. Check the
+	// row with search focused at 1024px before adding links (docs/navbar.md).
 	links: [
 		LinkPreset.Home,
 		LinkPreset.Archive,
 		LinkPreset.Playlists,
 		LinkPreset.About,
+		LinkPreset.Rss,
 		{
 			name: "GitHub",
-			url: "https://github.com/necofuryai/necofuryai.dev", // Internal links should not include the base path, as it is automatically added
-			external: true, // Show an external link icon and will open in a new tab
+			icon: "fa6-brands:github",
+			url: "https://github.com/necofuryai/necofuryai.dev",
+			external: true,
 		},
 	],
 };

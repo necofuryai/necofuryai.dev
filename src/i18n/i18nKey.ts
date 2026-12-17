@@ -3,6 +3,7 @@ enum I18nKey {
 	about = "about",
 	archive = "archive",
 	playlists = "playlists",
+	subscribeViaRss = "subscribeViaRss",
 	search = "search",
 
 	tags = "tags",

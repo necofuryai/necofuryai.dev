@@ -6,6 +6,7 @@ export const id: Translation = {
 	[Key.about]: "Tentang",
 	[Key.archive]: "Arsip",
 	[Key.search]: "Cari",
+	[Key.subscribeViaRss]: "Berlangganan via RSS",
 
 	[Key.tags]: "Tag",
 	[Key.categories]: "Kategori",

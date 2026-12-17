@@ -6,6 +6,7 @@ export const zh_CN: Translation = {
 	[Key.about]: "关于",
 	[Key.archive]: "归档",
 	[Key.search]: "搜索",
+	[Key.subscribeViaRss]: "通过 RSS 订阅",
 
 	[Key.tags]: "标签",
 	[Key.categories]: "分类",

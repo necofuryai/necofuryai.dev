@@ -246,6 +246,11 @@ test("desktop search ignores a stale result after its query is cleared", async (
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 });
 
+const navbarShortcuts = [
+	{ name: "RSS で購読", href: "/rss.xml" },
+	{ name: "GitHub", href: "https://github.com/necofuryai/necofuryai.dev" },
+];
+
 // The navbar is a single flex row. When it runs out of room its controls either
 // overflow the card or get squeezed, so check both: every visible control stays
 // inside the card's content box, and the square buttons stay square. A page
@@ -257,6 +262,7 @@ async function expectNavbarRowInsideCard(page: Page, label: string) {
 		const box = card.getBoundingClientRect();
 		const style = getComputedStyle(card);
 		return {
+			desktop: window.innerWidth >= 1024,
 			left: box.left + Number.parseFloat(style.paddingLeft),
 			right: box.right - Number.parseFloat(style.paddingRight),
 			controls: [...card.querySelectorAll("a, button, input")]
@@ -288,6 +294,20 @@ async function expectNavbarRowInsideCard(page: Page, label: string) {
 		expect(control.right, where).toBeLessThanOrEqual(row.right + 0.5);
 		if (control.button) {
 			expect(control.width, where).toBeCloseTo(control.height, 0);
+		}
+	}
+	// The two icon links must keep their hit areas even when search expands.
+	if (row.desktop) {
+		const [theme, rss, github] = row.controls.slice(-3);
+		expect([theme.name, rss.name, github.name], label).toEqual([
+			"Light/Dark Mode",
+			...navbarShortcuts.map((link) => link.name),
+		]);
+		expect(rss.left, label).toBeGreaterThanOrEqual(theme.right - 0.5);
+		expect(github.left, label).toBeGreaterThanOrEqual(rss.right - 0.5);
+		for (const link of [rss, github]) {
+			expect(link.width, label).toBeCloseTo(44, 0);
+			expect(link.height, label).toBeCloseTo(44, 0);
 		}
 	}
 }
@@ -327,16 +347,50 @@ test("the navbar row fits its card and moves the links into the menu below lg", 
 		}
 		await expectNavbarRowInsideCard(page, `${width}x${height}`);
 
+		const navbar = page.locator("#navbar");
+		const menu = page.locator("#nav-menu-panel");
 		if (!inlineLinks) {
+			for (const { name } of navbarShortcuts) {
+				const link = navbar.getByRole("link", { name, exact: true });
+				await expect(link).toHaveCount(0);
+			}
 			await menuSwitch.click();
-			const menuAbout = page.locator('#nav-menu-panel a[href="/about/"]');
+			const menuAbout = menu.locator('a[href="/about/"]');
 			await expect(menuAbout).toBeVisible();
-			const menuRight = await page
-				.locator("#nav-menu-panel")
-				.evaluate((panel) => panel.getBoundingClientRect().right);
+			const menuRight = await menu.evaluate(
+				(panel) => panel.getBoundingClientRect().right,
+			);
 			expect(menuRight).toBeLessThanOrEqual(width);
 		}
+		const container = inlineLinks ? navbar : menu;
+		for (const { name, href } of navbarShortcuts) {
+			const link = container.getByRole("link", { name, exact: true });
+			await expect(link).toBeVisible();
+			await expect(link).toHaveAttribute("href", href);
+			await expect(link).toHaveAttribute("target", "_blank");
+			await expect(link).toHaveAttribute("rel", /(?:^|\s)noopener(?:\s|$)/);
+			await expect(link).toHaveText(inlineLinks ? "" : name, {
+				useInnerText: true,
+			});
+			if (inlineLinks) await expect(link.locator("svg")).toBeVisible();
+		}
 	}
+});
+
+test("the open menu fits a short landscape viewport and hides at lg", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 844, height: 320 });
+	await page.goto("/");
+	await page.locator("#nav-menu-switch").click();
+	const menu = page.locator("#nav-menu-panel");
+	const github = menu.getByRole("link", { name: "GitHub" });
+	await expect(menu).toBeInViewport({ ratio: 1 });
+	await github.scrollIntoViewIfNeeded();
+	await expect(github).toBeInViewport({ ratio: 1 });
+
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await expect(menu).toBeHidden();
 });
 
 test("a focused desktop search field keeps the navbar row inside its card", async ({
@@ -445,6 +499,17 @@ test("float panels close when a link inside them is followed", async ({
 	await expect(menuHome).toBeHidden();
 	await expect(menuSwitch).toBeFocused();
 	expect(new URL(page.url()).pathname).toBe("/");
+
+	// Opening the feed in a new tab doesn't trigger a Swup visit either.
+	await menuSwitch.click();
+	const [feed] = await Promise.all([
+		page.waitForEvent("popup"),
+		menuPanel.getByRole("link", { name: "RSS で購読" }).click(),
+	]);
+	await expect(feed).toHaveURL(new URL("/rss.xml", page.url()).href);
+	await feed.close();
+	await expect(menuPanel).toBeHidden();
+	await expect(menuSwitch).toBeFocused();
 
 	const menuArchive = menuPanel.locator('a[href="/archive/"]');
 	await page.locator("#nav-menu-switch").click();
