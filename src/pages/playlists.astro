@@ -9,7 +9,7 @@ import { Icon } from "astro-icon/components";
 import { profileConfig } from "../config";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import type { PlaylistData } from "../types/playlist";
-import { getThreeYearReplay } from "../utils/playlist-utils";
+import { englishPlaylist, getThreeYearReplay } from "../utils/playlist-utils";
 
 const locale = getLocale(Astro.url);
 const title = i18n(I18nKey.playlists, locale);
@@ -21,7 +21,8 @@ const modules = import.meta.glob<{ default: PlaylistData }>(
 	{ eager: true },
 );
 const playlists = Object.entries(modules)
-	.map(([path, { default: playlist }]) => {
+	.map(([path, { default: source }]) => {
+		const playlist = locale === "en" ? englishPlaylist(source) : source;
 		const slug = path.slice(path.lastIndexOf("/") + 1, -".json".length);
 		const year = /^replay-(\d{4})$/.exec(slug)?.[1];
 		const allTime = slug === "replay-all-time";

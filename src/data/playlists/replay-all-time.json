@@ -21,6 +21,10 @@
 			"title": "One Last Kiss",
 			"artist": "宇多田ヒカル",
 			"album": "BADモード",
+			"en": {
+				"artist": "Hikaru Utada",
+				"album": "BAD MODE"
+			},
 			"durationMs": 249904,
 			"url": "https://music.apple.com/jp/album/one-last-kiss/1604335159?i=1604335165",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/7d/d3/6b7dd3c1-bac5-7351-1b19-a6014dd2a6bf/mzaf_13386092860396289554.plus.aac.p.m4a",
@@ -31,6 +35,11 @@
 			"title": "マハラジャンボリー",
 			"artist": "みらくらぱーく!",
 			"album": "以心☆電信 - EP",
+			"en": {
+				"title": "Mahara Jamboree",
+				"artist": "Mira-Cra Park!",
+				"album": "Ishin Denshin - EP"
+			},
 			"durationMs": 211573,
 			"url": "https://music.apple.com/jp/album/%E3%83%9E%E3%83%8F%E3%83%A9%E3%82%B8%E3%83%A3%E3%83%B3%E3%83%9C%E3%83%AA%E3%83%BC/1734578456?i=1734578459",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/8e/57/7b8e57be-489f-ade5-1e56-ead7d760cb40/mzaf_9722324186123803030.plus.aac.p.m4a",
@@ -41,6 +50,9 @@
 			"title": "Fly and Fly",
 			"artist": "シーズ",
 			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 08 - EP",
+			"en": {
+				"artist": "SHHis"
+			},
 			"durationMs": 245133,
 			"url": "https://music.apple.com/jp/album/fly-and-fly/1734552685?i=1734552687",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e4/7c/2e/e47c2e2d-d872-1d93-bfe3-ddf20194ab31/mzaf_4912271659180542644.plus.aac.p.m4a",
@@ -51,6 +63,9 @@
 			"title": "Poison Berry Daughters",
 			"artist": "シャイニーカラーズ",
 			"album": "Happy Surprise Trick!",
+			"en": {
+				"artist": "SHINY COLORS"
+			},
 			"durationMs": 230651,
 			"url": "https://music.apple.com/jp/album/poison-berry-daughters/1770958209?i=1770958215",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c5/fb/7c/c5fb7cd1-1a67-232d-6aed-b939aef6591a/mzaf_14202854054834671613.plus.aac.p.m4a",
@@ -61,6 +76,10 @@
 			"title": "カウントダウンラブ",
 			"artist": "I'm a Cutie Finder",
 			"album": "THE IDOLM@STER SHINY COLORS Song for Prism カウントダウンラブ / KAWAII♡めたもる交響曲 - EP",
+			"en": {
+				"title": "COUNTDOWN LOVE",
+				"album": "THE IDOLM@STER SHINY COLORS Song for Prism COUNTDOWN LOVE / KAWAII METAMOR SYMPHONY - EP"
+			},
 			"durationMs": 274700,
 			"url": "https://music.apple.com/jp/album/%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E3%83%80%E3%82%A6%E3%83%B3%E3%83%A9%E3%83%96/1856531493?i=1856531494",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/73/f3/65/73f36559-c0a8-8d1e-32d2-d303e7741b29/mzaf_14029808611971812791.plus.aac.p.m4a",
@@ -71,6 +90,10 @@
 			"title": "イケナイ太陽",
 			"artist": "ORANGE RANGE",
 			"album": "ALL the SINGLES",
+			"en": {
+				"title": "Ikenai Taiyou",
+				"artist": "Orange Range"
+			},
 			"durationMs": 241653,
 			"url": "https://music.apple.com/jp/album/%E3%82%A4%E3%82%B1%E3%83%8A%E3%82%A4%E5%A4%AA%E9%99%BD/1537418560?i=1537418577",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/44/ac/a744ac6b-f81c-b061-1dc6-dfd67ccbb2e4/mzaf_13704085025977389199.plus.aac.p.m4a",
@@ -81,6 +104,11 @@
 			"title": "飛ぶ時",
 			"artist": "Vaundy",
 			"album": "飛ぶ時 / 飛ぼうよ - Single",
+			"en": {
+				"title": "fly away",
+				"artist": "VAUNDY",
+				"album": "fly away / way out - Single"
+			},
 			"durationMs": 252811,
 			"url": "https://music.apple.com/jp/album/%E9%A3%9B%E3%81%B6%E6%99%82/1890060754?i=1890060756",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/e0/1d/94e01dcb-c00e-8f28-cc00-ce2b7aa7b56d/mzaf_9748317802096708441.plus.aac.p.m4a",
@@ -91,6 +119,10 @@
 			"title": "KAWAII♡めたもる交響曲",
 			"artist": "I'm a Cutie Finder",
 			"album": "THE IDOLM@STER SHINY COLORS Song for Prism カウントダウンラブ / KAWAII♡めたもる交響曲 - EP",
+			"en": {
+				"title": "KAWAII METAMOR SYMPHONY",
+				"album": "THE IDOLM@STER SHINY COLORS Song for Prism COUNTDOWN LOVE / KAWAII METAMOR SYMPHONY - EP"
+			},
 			"durationMs": 193033,
 			"url": "https://music.apple.com/jp/album/kawaii-%E3%82%81%E3%81%9F%E3%82%82%E3%82%8B%E4%BA%A4%E9%9F%BF%E6%9B%B2/1856531493?i=1856531495",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/30/f6/07/30f6072b-e69d-1686-c7c4-0489fff5f0a4/mzaf_878300900720401168.plus.aac.p.m4a",
@@ -101,6 +133,11 @@
 			"title": "ガラクタロード",
 			"artist": "初星学園",
 			"album": "ガラクタロード - Single",
+			"en": {
+				"title": "Garakuta Road",
+				"artist": "Hatsuboshi Gakuen",
+				"album": "Garakuta Road - Single"
+			},
 			"durationMs": 223071,
 			"url": "https://music.apple.com/jp/album/%E3%82%AC%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%AD%E3%83%BC%E3%83%89/6767490578?i=6767490584",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/b2/13/e8b21355-3fef-7000-9287-a44fc1d0f50f/mzaf_12544593076355312026.plus.aac.p.m4a",
@@ -121,6 +158,11 @@
 			"title": "パッパパラダイス",
 			"artist": "宇多田ヒカル",
 			"album": "パッパパラダイス - Single",
+			"en": {
+				"title": "PAPPAPARADISE",
+				"artist": "Hikaru Utada",
+				"album": "PAPPAPARADISE - Single"
+			},
 			"durationMs": 230901,
 			"url": "https://music.apple.com/jp/album/%E3%83%91%E3%83%83%E3%83%91%E3%83%91%E3%83%A9%E3%83%80%E3%82%A4%E3%82%B9/1886240070?i=1886240225",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/1f/68/851f6898-acff-5f6a-3f87-ebc6caa6ea5d/mzaf_9008750661241306504.plus.aac.p.m4a",
@@ -131,6 +173,11 @@
 			"title": "わちゅごなどぅー",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "わちゅごなどぅー - EP",
+			"en": {
+				"title": "What You Gonna Do?",
+				"artist": "Nijigasaki High School Idol Club",
+				"album": "What You Gonna Do? - EP"
+			},
 			"durationMs": 210467,
 			"url": "https://music.apple.com/jp/album/%E3%82%8F%E3%81%A1%E3%82%85%E3%81%94%E3%81%AA%E3%81%A9%E3%81%85%E3%83%BC/1765319342?i=1765319343",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/cb/2e/afcb2ec0-bca6-aa72-7413-46538ae95d82/mzaf_11508594608030935202.plus.aac.p.m4a",
@@ -141,6 +188,11 @@
 			"title": "ココン東西",
 			"artist": "みらくらぱーく!",
 			"album": "夏めきペイン",
+			"en": {
+				"title": "Kokon Tozai",
+				"artist": "Mira-Cra Park!",
+				"album": "Natsumeki Pain"
+			},
 			"durationMs": 190745,
 			"url": "https://music.apple.com/jp/album/%E3%82%B3%E3%82%B3%E3%83%B3%E6%9D%B1%E8%A5%BF/1765300786?i=1765301212",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/93/77/a59377b2-f340-5efb-2b33-70c9e9660b63/mzaf_12334290296508421302.plus.aac.p.m4a",
@@ -151,6 +203,10 @@
 			"title": "スカーレット警察のゲットーパトロール24時",
 			"artist": "IOSYS",
 			"album": "GENSOKYO DEMPA EXPO ─イオシス東方コンピレーション vol.23─ (イオシス東方コンピレーション vol.23)",
+			"en": {
+				"title": "Scarlet Police Getto Patrol 24 hour",
+				"album": "Gensokyo Dempa Expo (IOSYS Toho Compilation vol.22)"
+			},
 			"durationMs": 289000,
 			"url": "https://music.apple.com/jp/album/%E3%82%B9%E3%82%AB%E3%83%BC%E3%83%AC%E3%83%83%E3%83%88%E8%AD%A6%E5%AF%9F%E3%81%AE%E3%82%B2%E3%83%83%E3%83%88%E3%83%BC%E3%83%91%E3%83%88%E3%83%AD%E3%83%BC%E3%83%AB24%E6%99%82/1437881652?i=1437881659",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6c/ab/5b/6cab5b7e-f3c5-0492-878e-d766df426916/mzaf_10964889205646180714.plus.aac.p.m4a",
@@ -161,6 +217,11 @@
 			"title": "虹色Passions!",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "虹色Passions! - EP",
+			"en": {
+				"title": "Nijiiro Passions!",
+				"artist": "Nijigasaki High School Idol Club",
+				"album": "Nijiiro Passions! - EP"
+			},
 			"durationMs": 255053,
 			"url": "https://music.apple.com/jp/album/%E8%99%B9%E8%89%B2passions/1891023877?i=1891023878",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4f/4c/56/4f4c565b-5472-3779-2357-b3715f5f73f2/mzaf_9894354947341101938.plus.aac.p.m4a",
@@ -171,6 +232,9 @@
 			"title": "OH MY GOD",
 			"artist": "シーズ",
 			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 08 - EP",
+			"en": {
+				"artist": "SHHis"
+			},
 			"durationMs": 224473,
 			"url": "https://music.apple.com/jp/album/oh-my-god/1734552685?i=1734552686",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2e/2c/e6/2e2ce683-ccef-f684-863a-2c8ae7f6e2c5/mzaf_6746704345981850540.plus.aac.p.m4a",
@@ -191,6 +255,10 @@
 			"title": "影響力∞アイドル (feat. ハコニワリリィ)",
 			"artist": "MARUMOCHI from HoneyWorks",
 			"album": "影響力∞アイドル (feat. ハコニワリリィ) - EP",
+			"en": {
+				"title": "Idol with Limitless Influence (feat. HaKoniwalily)",
+				"album": "Idol with Limitless Influence (feat. HaKoniwalily) - EP"
+			},
 			"durationMs": 206827,
 			"url": "https://music.apple.com/jp/album/%E5%BD%B1%E9%9F%BF%E5%8A%9B-%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/6815915313?i=6815915315",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/0d/1b/e00d1bfb-aa03-7e71-2023-89be93e5156e/mzaf_15675078748539821715.plus.aac.p.m4a",
@@ -201,6 +269,11 @@
 			"title": "快盗Vを見逃すな",
 			"artist": "放課後クライマックスガールズ",
 			"album": "THE IDOLM@STER SHINY COLORS Song for Prism Shower of light / 快盗Vを見逃すな【放課後クライマックスガールズ盤】 - EP",
+			"en": {
+				"title": "Kaito V o Minogasu na",
+				"artist": "HO-KA-GO CLIMAX GIRLS",
+				"album": "THE IDOLM@STER SHINY COLORS Song for Prism Shower of light / Kaito V o Minogasu na [HO-KA-GO CLIMAX GIRLS Version] - EP"
+			},
 			"durationMs": 186507,
 			"url": "https://music.apple.com/jp/album/%E5%BF%AB%E7%9B%97v%E3%82%92%E8%A6%8B%E9%80%83%E3%81%99%E3%81%AA/1787242364?i=1787242365",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ec/2c/93/ec2c9381-8bf9-d07f-ee7c-ced2bbd86b1d/mzaf_5547347055003966463.plus.aac.p.m4a",
@@ -211,6 +284,11 @@
 			"title": "Gold  ～また逢う日まで～",
 			"artist": "宇多田ヒカル",
 			"album": "Gold  ～また逢う日まで～ - Single",
+			"en": {
+				"title": "Gold - Mata Au Hi Made",
+				"artist": "Hikaru Utada",
+				"album": "Gold - Mata Au Hi Made - Single"
+			},
 			"durationMs": 254291,
 			"url": "https://music.apple.com/jp/album/gold-%E3%81%BE%E3%81%9F%E9%80%A2%E3%81%86%E6%97%A5%E3%81%BE%E3%81%A7/1695839072?i=1695839266",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9e/da/40/9eda40b1-ddb2-7606-62b1-5216a1e02e43/mzaf_3787308049804022522.plus.aac.p.m4a",
@@ -221,6 +299,10 @@
 			"title": "五等分のカタチ",
 			"artist": "中野家の五つ子(花澤香菜・竹達彩奈・伊藤美来・佐倉綾音・水瀬いのり)",
 			"album": "五等分のカタチ/はつこい - EP",
+			"en": {
+				"title": "Gotoubun no Katachi",
+				"album": "Gotoubun no Katachi / Hatsukoi - EP"
+			},
 			"durationMs": 243733,
 			"url": "https://music.apple.com/jp/album/%E4%BA%94%E7%AD%89%E5%88%86%E3%81%AE%E3%82%AB%E3%82%BF%E3%83%81/1548438181?i=1548438183",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a2/39/b9/a239b97d-5378-f2a1-c0fb-ddf6422af175/mzaf_4673451019878437318.plus.aac.p.m4a",
@@ -241,6 +323,10 @@
 			"title": "Awakening Promise",
 			"artist": "上原歩夢 (CV.大西亜玖璃)",
 			"album": "Awakening Promise / 夢がここからはじまるよ - EP",
+			"en": {
+				"artist": "Ayumu Uehara (CV: Aguri Onishi)",
+				"album": "Awakening Promise / Yume ga Koko kara Hajimaru yo - EP"
+			},
 			"durationMs": 253747,
 			"url": "https://music.apple.com/jp/album/awakening-promise/1891028577?i=1891028578",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a7/94/e8/a794e843-67f5-0f44-7fb3-86ac93bcd1fa/mzaf_4806056312373890669.plus.aac.p.m4a",
@@ -251,6 +337,10 @@
 			"title": "どON",
 			"artist": "RIP SLYME",
 			"album": "どON - Single",
+			"en": {
+				"title": "DO ON",
+				"album": "DO ON - Single"
+			},
 			"durationMs": 218219,
 			"url": "https://music.apple.com/jp/album/%E3%81%A9on/1807063532?i=1807063533",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/bf/99/d0bf99d4-a798-9660-001c-9cfbd9d0a62c/mzaf_8069898859015394016.plus.aac.p.m4a",
@@ -261,6 +351,9 @@
 			"title": "Bass Persuades",
 			"artist": "マイリー・サイラス",
 			"album": "Bass Persuades",
+			"en": {
+				"artist": "Miley Cyrus"
+			},
 			"durationMs": 202461,
 			"url": "https://music.apple.com/jp/album/bass-persuades/6807197456?i=6807197459",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/a5/9f/68a59fc5-beab-4298-acd0-ebbe587f9cfb/mzaf_16357440697032856219.plus.aac.p.m4a",
@@ -271,6 +364,11 @@
 			"title": "雑踏、僕らの街",
 			"artist": "トゲナシトゲアリ",
 			"album": "雑踏、僕らの街 - Single",
+			"en": {
+				"title": "Wrong World",
+				"artist": "TOGENASHI TOGEARI",
+				"album": "Wrong World - Single"
+			},
 			"durationMs": 184244,
 			"url": "https://music.apple.com/jp/album/%E9%9B%91%E8%B8%8F-%E5%83%95%E3%82%89%E3%81%AE%E8%A1%97/1737841888?i=1737842246",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9b/b3/2b/9bb32b0f-1020-dd15-4ae8-4ec94a81bb7f/mzaf_2326679366905143442.plus.aac.p.m4a",
@@ -281,6 +379,11 @@
 			"title": "君に夢中",
 			"artist": "宇多田ヒカル",
 			"album": "BADモード",
+			"en": {
+				"title": "Kimini Muchuu",
+				"artist": "Hikaru Utada",
+				"album": "BAD MODE"
+			},
 			"durationMs": 257953,
 			"url": "https://music.apple.com/jp/album/%E5%90%9B%E3%81%AB%E5%A4%A2%E4%B8%AD/1604335159?i=1604335164",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b2/66/c0/b266c06f-6e6e-e9da-8192-dc2de6987dbc/mzaf_5790252966406968150.plus.aac.p.m4a",
@@ -291,6 +394,11 @@
 			"title": "夢がここからはじまるよ",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "Awakening Promise / 夢がここからはじまるよ - EP",
+			"en": {
+				"title": "Yume ga Koko kara Hajimaru yo",
+				"artist": "Nijigasaki High School Idol Club",
+				"album": "Awakening Promise / Yume ga Koko kara Hajimaru yo - EP"
+			},
 			"durationMs": 283680,
 			"url": "https://music.apple.com/jp/album/%E5%A4%A2%E3%81%8C%E3%81%93%E3%81%93%E3%81%8B%E3%82%89%E3%81%AF%E3%81%98%E3%81%BE%E3%82%8B%E3%82%88/1891028577?i=1891028579",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d6/e4/26/d6e426d5-7517-6522-e757-51b3831c4f0d/mzaf_9193900167763153411.plus.aac.p.m4a",
@@ -301,6 +409,10 @@
 			"title": "ド!ド!ド!",
 			"artist": "みらくらぱーく!",
 			"album": "Dream Believers - EP",
+			"en": {
+				"title": "Do! Do! Do!",
+				"artist": "Mira-Cra Park!"
+			},
 			"durationMs": 267337,
 			"url": "https://music.apple.com/jp/album/%E3%83%89-%E3%83%89-%E3%83%89/1765319251?i=1765319256",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/7b/1c/c77b1c0c-e999-15cd-0976-a1b41abcb3f3/mzaf_14848885713061632916.plus.aac.p.m4a",
@@ -311,6 +423,10 @@
 			"title": "小悪魔LOVE",
 			"artist": "桜坂しずく (CV.前田佳織里)",
 			"album": "Fly with You!!",
+			"en": {
+				"title": "Koakuma LOVE",
+				"artist": "Shizuku Osaka (CV: Kaori Maeda)"
+			},
 			"durationMs": 242933,
 			"url": "https://music.apple.com/jp/album/%E5%B0%8F%E6%82%AA%E9%AD%94love/1708356488?i=1708356492",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/a6/02/d2a602ad-bfd5-f326-c7e9-eeaced084223/mzaf_348600792536256993.plus.aac.p.m4a",
@@ -321,6 +437,10 @@
 			"title": "花束を君に",
 			"artist": "宇多田ヒカル",
 			"album": "Fantôme",
+			"en": {
+				"title": "Hanataba Wo Kimini",
+				"artist": "Hikaru Utada"
+			},
 			"durationMs": 278243,
 			"url": "https://music.apple.com/jp/album/%E8%8A%B1%E6%9D%9F%E3%82%92%E5%90%9B%E3%81%AB/1428766398?i=1428767877",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/01/79/cc/0179cc51-2e05-2a98-9e60-81c3ae1f612e/mzaf_9475772250931226846.plus.aac.p.m4a",
@@ -331,6 +451,9 @@
 			"title": "JANE DOE",
 			"artist": "米津玄師 & 宇多田ヒカル",
 			"album": "JANE DOE - Single",
+			"en": {
+				"artist": "Kenshi Yonezu & Hikaru Utada"
+			},
 			"durationMs": 235947,
 			"url": "https://music.apple.com/jp/album/jane-doe/1840081735?i=1840081736",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/62/c4/e562c413-da81-e035-012b-4b66a15905f3/mzaf_11070624371709155420.plus.aac.p.m4a",
@@ -341,6 +464,10 @@
 			"title": "Poppin' Up!",
 			"artist": "中須かすみ (CV.相良茉優)",
 			"album": "Dream with You / Poppin' Up! / DIVE!【中須かすみ盤】 - EP",
+			"en": {
+				"artist": "Kasumi Nakasu (CV: Mayu Sagara)",
+				"album": "Dream with You / Poppin' Up! / DIVE! (Kasumi Nakasu Version) - EP"
+			},
 			"durationMs": 258147,
 			"url": "https://music.apple.com/jp/album/poppin-up/1891025951?i=1891025953",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/36/9b/5f/369b5f0f-fe03-fed3-53ca-7be241ac8aee/mzaf_3849306047353233606.plus.aac.p.m4a",
@@ -351,6 +478,10 @@
 			"title": "Fight The Blues (Remastered 2018)",
 			"artist": "宇多田ヒカル",
 			"album": "HEART STATION (2018 Remastered Album)",
+			"en": {
+				"artist": "Hikaru Utada",
+				"album": "Heart Station (Remastered 2018)"
+			},
 			"durationMs": 250503,
 			"url": "https://music.apple.com/jp/album/fight-the-blues-remastered-2018/1444575348?i=1444575349",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/01/18/1801187b-5f1e-b5d3-a358-3b4ffeb12b8b/mzaf_3094754378278140696.plus.aac.p.m4a",
@@ -361,6 +492,11 @@
 			"title": "W●RK",
 			"artist": "ꉈꀧ꒒꒒ꁄꍈꍈꀧ꒦ꉈ ꉣꅔꎡꅔꁕꁄ, 椎名林檎 & 常田大希",
 			"album": "W●RK - Single",
+			"en": {
+				"title": "WORK",
+				"artist": "ꉈꀧ꒒꒒ꁄꍈꍈꀧ꒦ꉈ ꉣꅔꎡꅔꁕꁄ, Sheena Ringo & Daiki Tsuneta",
+				"album": "WORK - Single"
+			},
 			"durationMs": 201074,
 			"url": "https://music.apple.com/jp/album/w-rk/1742554338?i=1742554343",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/63/cc/cb/63cccb43-283a-3ec1-46cc-23943f70b4bf/mzaf_10447331168631135086.plus.aac.p.m4a",
@@ -371,6 +507,9 @@
 			"title": "Future Parade",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "Future Parade - EP",
+			"en": {
+				"artist": "Nijigasaki High School Idol Club"
+			},
 			"durationMs": 276320,
 			"url": "https://music.apple.com/jp/album/future-parade/1822723485?i=1822723486",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/af/31/f4/af31f496-fa36-bd50-2602-58f10552caaa/mzaf_6295971177374515488.plus.aac.p.m4a",
@@ -381,6 +520,11 @@
 			"title": "凸凹",
 			"artist": "吉岡 聖恵",
 			"album": "凸凹 - Single",
+			"en": {
+				"title": "Dekoboko",
+				"artist": "Kiyoe Yoshioka",
+				"album": "Dekoboko - Single"
+			},
 			"durationMs": 229640,
 			"url": "https://music.apple.com/jp/album/%E5%87%B8%E5%87%B9/1603372203?i=1603372204",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/87/ec/84/87ec84e3-893f-3380-9f17-143fa01ad564/mzaf_13928801954312581158.plus.aac.p.m4a",
@@ -391,6 +535,11 @@
 			"title": "視界の隅 朽ちる音 (新川崎(仮))",
 			"artist": "トゲナシトゲアリ",
 			"album": "視界の隅 朽ちる音 (新川崎(仮)) - Single",
+			"en": {
+				"title": "What to raise (Shin Kawasaki (Temporary))",
+				"artist": "TOGENASHI TOGEARI",
+				"album": "What to raise (Shin Kawasaki (Temporary)) - Single"
+			},
 			"durationMs": 188507,
 			"url": "https://music.apple.com/jp/album/%E8%A6%96%E7%95%8C%E3%81%AE%E9%9A%85-%E6%9C%BD%E3%81%A1%E3%82%8B%E9%9F%B3-%E6%96%B0%E5%B7%9D%E5%B4%8E-%E4%BB%AE/1742492070?i=1742492071",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/f2/43/b3f2437d-954d-eae4-ceb6-30a32754236e/mzaf_5543871754770818741.plus.aac.p.m4a",
@@ -401,6 +550,10 @@
 			"title": "世界は恋に落ちている",
 			"artist": "CHiCO with HoneyWorks",
 			"album": "世界は恋に落ちている - EP",
+			"en": {
+				"title": "Sekaiwa Koi Ni Ochiteiru",
+				"album": "Sekai Wa Koi Ni Ochiteiru - EP"
+			},
 			"durationMs": 311293,
 			"url": "https://music.apple.com/jp/album/%E4%B8%96%E7%95%8C%E3%81%AF%E6%81%8B%E3%81%AB%E8%90%BD%E3%81%A1%E3%81%A6%E3%81%84%E3%82%8B/1537331528?i=1537331532",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/93/d5/4f93d51e-2409-e59b-134d-bce07bd892a2/mzaf_8415565118845692518.plus.aac.p.m4a",
@@ -411,6 +564,9 @@
 			"title": "Colorful Dreams! Colorful Smiles!",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "Colorful Dreams! Colorful Smiles! - EP",
+			"en": {
+				"artist": "Nijigasaki High School Idol Club"
+			},
 			"durationMs": 264733,
 			"url": "https://music.apple.com/jp/album/colorful-dreams-colorful-smiles/1822732320?i=1822732531",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3c/28/fb/3c28fbaf-b5aa-16c5-ca72-0e8674f1389d/mzaf_2080766581519386999.plus.aac.p.m4a",
@@ -431,6 +587,9 @@
 			"title": "Flower In A Hurricane [From GTAVI: Original Score]",
 			"artist": "ジャスティス, Tame Impala, SZA & King Gizzard & The Lizard Wizard",
 			"album": "Flower In A Hurricane [From GTAVI: Original Score] - Single",
+			"en": {
+				"artist": "Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard"
+			},
 			"durationMs": 224877,
 			"url": "https://music.apple.com/jp/album/flower-in-a-hurricane-from-gtavi-original-score/6819802963?i=6819802968",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/33/f5/0433f5b3-d831-1935-08e2-86e233973e02/mzaf_16615932387163717675.plus.aac.p.m4a",
@@ -441,6 +600,11 @@
 			"title": "運命共同体!",
 			"artist": "音莉飴",
 			"album": "運命共同体! - Single",
+			"en": {
+				"title": "Unmei Kyoudoutai!",
+				"artist": "Neriame",
+				"album": "Unmei Kyoudoutai! - Single"
+			},
 			"durationMs": 231231,
 			"url": "https://music.apple.com/jp/album/%E9%81%8B%E5%91%BD%E5%85%B1%E5%90%8C%E4%BD%93/1678696355?i=1678696357",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/96/96/c3/9696c357-b7fe-ac96-005f-abc8c2cdd6fa/mzaf_10579358511435542911.plus.aac.p.m4a",
@@ -451,6 +615,11 @@
 			"title": "五等分の気持ち",
 			"artist": "中野家の五つ子",
 			"album": "五等分の気持ち - EP",
+			"en": {
+				"title": "Gotoubun no Kimochi",
+				"artist": "Nakanoke no Itsutsugo",
+				"album": "Gotoubun no Kimochi - EP"
+			},
 			"durationMs": 222227,
 			"url": "https://music.apple.com/jp/album/%E4%BA%94%E7%AD%89%E5%88%86%E3%81%AE%E6%B0%97%E6%8C%81%E3%81%A1/1447573386?i=1447573390",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f4/1a/97/f41a9737-ef69-2c2d-04da-163f9170bd67/mzaf_17673527503072701754.plus.aac.p.m4a",
@@ -461,6 +630,9 @@
 			"title": "CHAINSAW BLOOD",
 			"artist": "Vaundy",
 			"album": "CHAINSAW BLOOD - Single",
+			"en": {
+				"artist": "VAUNDY"
+			},
 			"durationMs": 200997,
 			"url": "https://music.apple.com/jp/album/chainsaw-blood/1647132937?i=1647132944",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/13/8b/e1138b12-ad1b-45e6-3545-8c4f8765ce8b/mzaf_16193442776413626505.plus.aac.p.m4a",
@@ -471,6 +643,10 @@
 			"title": "質問、恋って何でしょうか? (feat. ハコニワリリィ)",
 			"artist": "MARUMOCHI from HoneyWorks",
 			"album": "質問、恋って何でしょうか? (feat. ハコニワリリィ) - EP",
+			"en": {
+				"title": "Shitsumon Koitte nandeshoka? (feat. HaKoniwalily)",
+				"album": "Shitsumon Koitte nandeshoka? (feat. HaKoniwalily) - EP"
+			},
 			"durationMs": 183720,
 			"url": "https://music.apple.com/jp/album/%E8%B3%AA%E5%95%8F-%E6%81%8B%E3%81%A3%E3%81%A6%E4%BD%95%E3%81%A7%E3%81%97%E3%82%87%E3%81%86%E3%81%8B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1802099492?i=1802099493",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/85/c9/0f85c911-2932-31e0-893b-13cb49b77067/mzaf_6950154421065402166.plus.aac.p.m4a",
@@ -491,6 +667,11 @@
 			"title": "BADモード",
 			"artist": "宇多田ヒカル",
 			"album": "BADモード",
+			"en": {
+				"title": "BAD MODE",
+				"artist": "Hikaru Utada",
+				"album": "BAD MODE"
+			},
 			"durationMs": 303219,
 			"url": "https://music.apple.com/jp/album/bad%E3%83%A2%E3%83%BC%E3%83%89/1604335159?i=1604335160",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4a/61/37/4a613706-b713-0b24-e6fd-8116cc0c57e2/mzaf_11270400932485276832.plus.aac.p.m4a",
@@ -501,6 +682,9 @@
 			"title": "Electricity",
 			"artist": "宇多田ヒカル",
 			"album": "SCIENCE FICTION",
+			"en": {
+				"artist": "Hikaru Utada"
+			},
 			"durationMs": 261544,
 			"url": "https://music.apple.com/jp/album/electricity/1736076981?i=1736079433",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/11/ea/be/11eabecf-7787-d1cf-f81a-86c4f5d7e364/mzaf_15013704860989946982.plus.aac.p.m4a",
@@ -511,6 +695,9 @@
 			"title": "Party!!",
 			"artist": "緑黄色社会",
 			"album": "Party!! - EP",
+			"en": {
+				"artist": "Ryokuoushoku Shakai"
+			},
 			"durationMs": 258413,
 			"url": "https://music.apple.com/jp/album/party/1725467568?i=1725467591",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/ec/12/49ec12a5-365c-ee02-6421-3d721bc82dfe/mzaf_17411248773148499342.plus.aac.p.m4a",
@@ -521,6 +708,9 @@
 			"title": "スマイルスキル=スキスキル!",
 			"artist": "赤き誓い",
 			"album": "私、能力は平均値でって言ったよね!オープニングテーマ「スマイルスキル=スキスキル」 - EP",
+			"en": {
+				"artist": "Akaki Chikai"
+			},
 			"durationMs": 245933,
 			"url": "https://music.apple.com/jp/album/%E3%82%B9%E3%83%9E%E3%82%A4%E3%83%AB%E3%82%B9%E3%82%AD%E3%83%AB-%E3%82%B9%E3%82%AD%E3%82%B9%E3%82%AD%E3%83%AB/1483937613?i=1483937614",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/68/b6/52/68b65215-32bb-e3bd-daed-9eb27865b5bc/mzaf_6465009012162022776.plus.aac.p.m4a",
@@ -531,6 +721,10 @@
 			"title": "Dream with You",
 			"artist": "上原歩夢 (CV.大西亜玖璃)",
 			"album": "Dream with You / Poppin' Up! / DIVE!【中須かすみ盤】 - EP",
+			"en": {
+				"artist": "Ayumu Uehara (CV: Aguri Onishi)",
+				"album": "Dream with You / Poppin' Up! / DIVE! (Kasumi Nakasu Version) - EP"
+			},
 			"durationMs": 258107,
 			"url": "https://music.apple.com/jp/album/dream-with-you/1891025951?i=1891025952",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6c/89/38/6c89387e-0f61-4965-e924-b2d5baac9556/mzaf_2608639664110639419.plus.aac.p.m4a",
@@ -551,6 +745,9 @@
 			"title": "Intentions",
 			"artist": "宇多田ヒカル",
 			"album": "Intentions - Single",
+			"en": {
+				"artist": "Hikaru Utada"
+			},
 			"durationMs": 216923,
 			"url": "https://music.apple.com/jp/album/intentions/6823148837?i=6823148846",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/1f/cf/561fcf71-40b3-f4a0-dff2-49b63e16e889/mzaf_1134905262901480751.plus.aac.p.m4a",
@@ -561,6 +758,9 @@
 			"title": "Follow your arrows",
 			"artist": "SSGIRLS(歌:笹倉かな)",
 			"album": "Sing a SonG",
+			"en": {
+				"artist": "SSGIRLS(Sasakura Kana)"
+			},
 			"durationMs": 220840,
 			"url": "https://music.apple.com/jp/album/follow-your-arrows/1814850191?i=1814850193",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/88/dd/eb88ddf6-0ba2-ccb5-2075-7fd99390660a/mzaf_17185401937336684366.plus.aac.p.m4a",
@@ -571,6 +771,9 @@
 			"title": "NEO SKY, NEO MAP!",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "NEO SKY, NEO MAP! - EP",
+			"en": {
+				"artist": "Nijigasaki High School Idol Club"
+			},
 			"durationMs": 277773,
 			"url": "https://music.apple.com/jp/album/neo-sky-neo-map/1891023908?i=1891023909",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/33/af/92/33af9254-0fcd-35f0-288d-b37ec252e414/mzaf_5353072362121633438.plus.aac.p.m4a",
@@ -581,6 +784,9 @@
 			"title": "Shine Days",
 			"artist": "LiSA & VISUAL ARTS / Key",
 			"album": "TVアニメーション『Angel Beats!』劇中歌 Girls Dead Monster「Little Braver」 - Single",
+			"en": {
+				"album": "Angel Beats! Girls Dead Monster 'Little Braver' - Single"
+			},
 			"durationMs": 296640,
 			"url": "https://music.apple.com/jp/album/shine-days/838212719?i=838212736",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/eb/99/4beb9903-9281-27ff-fc61-68a4d6543d73/mzaf_1683718355955963082.plus.aac.p.m4a",
@@ -591,6 +797,10 @@
 			"title": "Infinity!Our wings!!",
 			"artist": "A・ZU・NA",
 			"album": "Infinity!Our wings!! - EP",
+			"en": {
+				"title": "Infinity! Our wings!!",
+				"album": "Infinity! Our wings!! - EP"
+			},
 			"durationMs": 271107,
 			"url": "https://music.apple.com/jp/album/infinity-our-wings/1822715459?i=1822715460",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/35/11/f3/3511f382-544c-e8e3-88fa-7d4a9d48ca2d/mzaf_13460519989127658200.plus.aac.p.m4a",
@@ -601,6 +811,10 @@
 			"title": "がらくた - JUNK",
 			"artist": "米津玄師",
 			"album": "LOST CORNER",
+			"en": {
+				"title": "Garakuta - JUNK",
+				"artist": "Kenshi Yonezu"
+			},
 			"durationMs": 237600,
 			"url": "https://music.apple.com/jp/album/%E3%81%8C%E3%82%89%E3%81%8F%E3%81%9F-junk/1759899363?i=1759899378",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/86/ff/9786ffe0-4d41-6b75-9cae-740d309821b9/mzaf_12691685362962680957.plus.aac.p.m4a",
@@ -621,6 +835,10 @@
 			"title": "紅蓮華",
 			"artist": "LiSA",
 			"album": "紅蓮華 - EP",
+			"en": {
+				"title": "Gurenge",
+				"album": "Gurenge - EP"
+			},
 			"durationMs": 238587,
 			"url": "https://music.apple.com/jp/album/%E7%B4%85%E8%93%AE%E8%8F%AF/1538286722?i=1538286723",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/45/22/d7452274-6107-7ace-420b-1b509d55d067/mzaf_15546458713313472040.plus.aac.p.m4a",
@@ -641,6 +859,9 @@
 			"title": "IRIS OUT",
 			"artist": "米津玄師",
 			"album": "IRIS OUT - Single",
+			"en": {
+				"artist": "Kenshi Yonezu"
+			},
 			"durationMs": 151573,
 			"url": "https://music.apple.com/jp/album/iris-out/1837658528?i=1837658529",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/90/85/cb/9085cb94-33c8-78bc-b8a6-4750232a210d/mzaf_5526054165895597852.plus.aac.p.m4a",
@@ -651,6 +872,9 @@
 			"title": "Shape of You",
 			"artist": "エド・シーラン",
 			"album": "÷ (Deluxe)",
+			"en": {
+				"artist": "Ed Sheeran"
+			},
 			"durationMs": 233713,
 			"url": "https://music.apple.com/jp/album/shape-of-you/1193701079?i=1193701392",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a",
@@ -661,6 +885,11 @@
 			"title": "さよーならまたいつか!- Sayonara",
 			"artist": "米津玄師",
 			"album": "さよーならまたいつか!- Sayonara - Single",
+			"en": {
+				"title": "Sayonara, Mata Itsuka! - Sayonara",
+				"artist": "Kenshi Yonezu",
+				"album": "Sayonara, Mata Itsuka! - Sayonara - Single"
+			},
 			"durationMs": 201252,
 			"url": "https://music.apple.com/jp/album/%E3%81%95%E3%82%88%E3%83%BC%E3%81%AA%E3%82%89%E3%81%BE%E3%81%9F%E3%81%84%E3%81%A4%E3%81%8B-sayonara/1737134871?i=1737134872",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/25/42/c6/2542c67e-a056-c0d3-2b66-ba0ca7fd14d8/mzaf_7061566651028477765.plus.aac.p.m4a",
@@ -671,6 +900,11 @@
 			"title": "なんもねえ",
 			"artist": "忘れらんねえよ",
 			"album": "なんもねえ - Single",
+			"en": {
+				"title": "Nannmonee",
+				"artist": "Wasureranneyo",
+				"album": "Nannmonee - Single"
+			},
 			"durationMs": 171000,
 			"url": "https://music.apple.com/jp/album/%E3%81%AA%E3%82%93%E3%82%82%E3%81%AD%E3%81%88/6781198667?i=6781198668",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/28/83/c9288393-3515-ef7b-6d51-1186cf21bedc/mzaf_14081471784850322326.plus.aac.p.m4a",
@@ -681,6 +915,9 @@
 			"title": "TKO",
 			"artist": "ジャスティン・ティンバーレイク",
 			"album": "The 20/20 Experience - 2 of 2 (Deluxe)",
+			"en": {
+				"artist": "Justin Timberlake"
+			},
 			"durationMs": 424156,
 			"url": "https://music.apple.com/jp/album/tko/1441493266?i=1441493343",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/44/b1/9744b18e-3a54-77a0-55d3-8e4fc19eea1f/mzaf_11231044880689889580.plus.aac.p.m4a",
@@ -691,6 +928,11 @@
 			"title": "Dream Believers (B. G. P. Ver.)",
 			"artist": "蓮ノ空女学院スクールアイドルクラブ",
 			"album": "ハナ咲けばユメ駆ける / 光の中で花咲いて - EP",
+			"en": {
+				"title": "Dream Believers (B. G. P. Version)",
+				"artist": "Hasu no Sora Jogakuin School Idol Club",
+				"album": "Hana Sakeba Yume Kakeru / Hikari no Naka de Hana Saite - EP"
+			},
 			"durationMs": 318440,
 			"url": "https://music.apple.com/jp/album/dream-believers-b-g-p-ver/1895905444?i=6764757943",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4b/6b/21/4b6b2194-18f9-a814-6895-9b8b5e569bc5/mzaf_154229169692245851.plus.aac.p.m4a",
@@ -711,6 +953,10 @@
 			"title": "君のせいで愛してる",
 			"artist": "CHiCO with HoneyWorks",
 			"album": "君のせいで愛してる - Single",
+			"en": {
+				"title": "Kimino Seide Aishiteru",
+				"album": "Kimino Seide Aishiteru - Single"
+			},
 			"durationMs": 225080,
 			"url": "https://music.apple.com/jp/album/%E5%90%9B%E3%81%AE%E3%81%9B%E3%81%84%E3%81%A7%E6%84%9B%E3%81%97%E3%81%A6%E3%82%8B/1889076497?i=1889076498",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/ea/4c/56ea4c60-cbf7-e487-b865-73f65990a650/mzaf_16075714678059906773.plus.aac.p.m4a",
@@ -721,6 +967,10 @@
 			"title": "未来予報ハレルヤ!",
 			"artist": "Liella!",
 			"album": "未来予報ハレルヤ! / Tiny Stars【第1話盤】 - Single",
+			"en": {
+				"title": "Mirai Yoho Hallelujah!",
+				"album": "Mirai Yoho Hallelujah! / Tiny Stars (Episode 1 Version) - Single"
+			},
 			"durationMs": 231686,
 			"url": "https://music.apple.com/jp/album/%E6%9C%AA%E6%9D%A5%E4%BA%88%E5%A0%B1%E3%83%8F%E3%83%AC%E3%83%AB%E3%83%A4/1891006058?i=1891006060",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0e/65/b7/0e65b793-b074-7ff3-577f-40bd62dc00b4/mzaf_1367858717881915136.plus.aac.p.m4a",
@@ -731,6 +981,11 @@
 			"title": "仮装狂騒曲",
 			"artist": "初星学園, 倉本千奈, 篠澤 広 & 月村手毬",
 			"album": "仮装狂騒曲 - Single",
+			"en": {
+				"title": "Fancy Dress Party",
+				"artist": "Hatsuboshi Gakuen, China Kuramoto, Hiro Shinosawa & Temari Tsukimura",
+				"album": "Fancy Dress Party - Single"
+			},
 			"durationMs": 193667,
 			"url": "https://music.apple.com/jp/album/%E4%BB%AE%E8%A3%85%E7%8B%82%E9%A8%92%E6%9B%B2/1769305460?i=1769305461",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/99/ff/80/99ff80b7-20e0-53f5-cb35-75c92c8ef943/mzaf_8151848394726934198.plus.aac.p.m4a",
@@ -741,6 +996,9 @@
 			"title": "Plazma",
 			"artist": "米津玄師",
 			"album": "Plazma - Single",
+			"en": {
+				"artist": "Kenshi Yonezu"
+			},
 			"durationMs": 180833,
 			"url": "https://music.apple.com/jp/album/plazma/1789465886?i=1789465887",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/af/15/e5af153c-f2c4-6d71-5f00-8b3859fa9f5b/mzaf_5366638015237275202.plus.aac.p.m4a",
@@ -751,6 +1009,11 @@
 			"title": "17才",
 			"artist": "ハルカトミユキ",
 			"album": "17才 - Single",
+			"en": {
+				"title": "Seventeen",
+				"artist": "Harukatomiyuki",
+				"album": "Seventeen - Single"
+			},
 			"durationMs": 271633,
 			"url": "https://music.apple.com/jp/album/17%E6%89%8D/1535627509?i=1535627511",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ab/33/91/ab33915c-e129-c759-2de8-2eaf6b79f2ae/mzaf_4179240164870103765.plus.aac.p.m4a",
@@ -761,6 +1024,9 @@
 			"title": "Little Braver",
 			"artist": "LiSA & VISUAL ARTS / Key",
 			"album": "TVアニメーション『Angel Beats!』劇中歌 Girls Dead Monster「Little Braver」 - Single",
+			"en": {
+				"album": "Angel Beats! Girls Dead Monster 'Little Braver' - Single"
+			},
 			"durationMs": 273040,
 			"url": "https://music.apple.com/jp/album/little-braver/838212719?i=838212735",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3c/92/93/3c929337-1ea2-cad3-1774-18448d457037/mzaf_10299616625326353345.plus.aac.p.m4a",
@@ -771,6 +1037,10 @@
 			"title": "光るなら",
 			"artist": "Goose house",
 			"album": "光るなら - EP",
+			"en": {
+				"title": "Hikarunara",
+				"album": "Hikarunara - EP"
+			},
 			"durationMs": 254133,
 			"url": "https://music.apple.com/jp/album/%E5%85%89%E3%82%8B%E3%81%AA%E3%82%89/1537451762?i=1537451763",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/9e/16/fd9e169b-7019-a4fc-d95d-a56ec3363a50/mzaf_6574835773024971167.plus.aac.p.m4a",
@@ -781,6 +1051,9 @@
 			"title": "Happy Funny Lucky",
 			"artist": "イルミネーションスターズ",
 			"album": "THE IDOLM@STER SHINY COLORS GR@DATE WING 02 - Single",
+			"en": {
+				"artist": "illumination STARS"
+			},
 			"durationMs": 254133,
 			"url": "https://music.apple.com/jp/album/happy-funny-lucky/1734550603?i=1734550605",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/96/0b/1d960b18-d087-d2d1-052d-8fbe6a7f3711/mzaf_3313197004761298130.plus.aac.p.m4a",
@@ -791,6 +1064,11 @@
 			"title": "すーぱーびっぐらぶ!",
 			"artist": "天狼群",
 			"album": "すーぱーびっぐらぶ! - Single",
+			"en": {
+				"title": "SUPER BIG LOVE!",
+				"artist": "TENROGUN",
+				"album": "SUPER BIG LOVE! - Single"
+			},
 			"durationMs": 249711,
 			"url": "https://music.apple.com/jp/album/%E3%81%99%E3%83%BC%E3%81%B1%E3%83%BC%E3%81%B3%E3%81%A3%E3%81%90%E3%82%89%E3%81%B6/1821382351?i=1821382352",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/01/f3/ed01f3a4-5579-cc21-0cd0-69d20f8a59e1/mzaf_17292202630048303930.plus.aac.p.m4a",
@@ -841,6 +1119,11 @@
 			"title": "マジで世界変えちゃう5秒前",
 			"artist": "ORANGE RANGE",
 			"album": "マジで世界変えちゃう5秒前 - Single",
+			"en": {
+				"title": "Majide sekai kaecyau5 byoumae",
+				"artist": "Orange Range",
+				"album": "Majide sekai kaecyau5 byoumae - Single"
+			},
 			"durationMs": 156133,
 			"url": "https://music.apple.com/jp/album/%E3%83%9E%E3%82%B8%E3%81%A7%E4%B8%96%E7%95%8C%E5%A4%89%E3%81%88%E3%81%A1%E3%82%83%E3%81%865%E7%A7%92%E5%89%8D/1809290595?i=1809290598",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d3/d8/f3/d3d8f3cd-4f44-33c4-0467-e7970615078e/mzaf_14226327752662978664.plus.aac.p.m4a",
@@ -851,6 +1134,11 @@
 			"title": "ニャオシグニャル",
 			"artist": "みらくらぱーく!",
 			"album": "ニャオシグニャル - EP",
+			"en": {
+				"title": "Nyao Signyal",
+				"artist": "Mira-Cra Park!",
+				"album": "Nyao Signyal - EP"
+			},
 			"durationMs": 179988,
 			"url": "https://music.apple.com/jp/album/%E3%83%8B%E3%83%A3%E3%82%AA%E3%82%B7%E3%82%B0%E3%83%8B%E3%83%A3%E3%83%AB/1836352946?i=1836352947",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/3f/df/853fdfd3-e9fd-3d80-5291-e04e5d4830b3/mzaf_7278493055519088016.plus.aac.p.m4a",
@@ -861,6 +1149,10 @@
 			"title": "Find Love",
 			"artist": "宇多田ヒカル",
 			"album": "BADモード",
+			"en": {
+				"artist": "Hikaru Utada",
+				"album": "BAD MODE"
+			},
 			"durationMs": 277855,
 			"url": "https://music.apple.com/jp/album/find-love/1604335159?i=1604335301",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/c3/48/1ac348b7-b935-2510-55bd-07d945e48101/mzaf_2973663274814040396.plus.aac.p.m4a",
@@ -871,6 +1163,10 @@
 			"title": "クライマックスアイランド",
 			"artist": "放課後クライマックスガールズ",
 			"album": "THE IDOLM@STER SHINY COLORS L@YERED WING 04 - EP",
+			"en": {
+				"title": "Climax Island",
+				"artist": "HO-KA-GO CLIMAX GIRLS"
+			},
 			"durationMs": 267200,
 			"url": "https://music.apple.com/jp/album/%E3%82%AF%E3%83%A9%E3%82%A4%E3%83%9E%E3%83%83%E3%82%AF%E3%82%B9%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%B3%E3%83%89/1734551569?i=1734551570",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/06/07/bd/0607bd18-4e71-747c-e502-6d37c4311cef/mzaf_7008186945061459282.plus.aac.p.m4a",
@@ -881,6 +1177,9 @@
 			"title": "New Year's March!",
 			"artist": "虹ヶ咲学園スクールアイドル同好会",
 			"album": "New Year's March! - Single",
+			"en": {
+				"artist": "Nijigasaki High School Idol Club"
+			},
 			"durationMs": 244613,
 			"url": "https://music.apple.com/jp/album/new-years-march/1723169957?i=1723169959",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/d5/f1/2f/d5f12f67-8dae-ad52-4006-20b88d193379/mzaf_68808298114808186.plus.aac.p.m4a",
@@ -891,6 +1190,10 @@
 			"title": "チョコデート・サンデー",
 			"artist": "園田智代子 (CV.白石晴香)",
 			"album": "THE IDOLM@STER SHINY COLORS COLORFUL FE@THERS -Stella-",
+			"en": {
+				"title": "Chokodeto Sundae",
+				"artist": "CHIYOKO SONODA (CV: Haruka Shiraishi)"
+			},
 			"durationMs": 273693,
 			"url": "https://music.apple.com/jp/album/%E3%83%81%E3%83%A7%E3%82%B3%E3%83%87%E3%83%BC%E3%83%88-%E3%82%B5%E3%83%B3%E3%83%87%E3%83%BC/1734555460?i=1734555466",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/ef/ef/d1efeffe-d81f-a21f-4857-d08ff0537de4/mzaf_14214740428857449990.plus.aac.p.m4a",
@@ -901,6 +1204,10 @@
 			"title": "ビーチブレイバー",
 			"artist": "放課後クライマックスガールズ",
 			"album": "THE IDOLM@STER SHINY COLORS FR@GMENT WING 04 - Single",
+			"en": {
+				"title": "BEACH BRAVER",
+				"artist": "HO-KA-GO CLIMAX GIRLS"
+			},
 			"durationMs": 235040,
 			"url": "https://music.apple.com/jp/album/%E3%83%93%E3%83%BC%E3%83%81%E3%83%96%E3%83%AC%E3%82%A4%E3%83%90%E3%83%BC/1734552664?i=1734552665",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/87/44/40874425-270d-96ba-806b-c9b88d5fa6db/mzaf_539817507511022271.plus.aac.p.m4a",
@@ -911,6 +1218,9 @@
 			"title": "Bitch Better Have My Money",
 			"artist": "リアーナ",
 			"album": "Bitch Better Have My Money - Single",
+			"en": {
+				"artist": "Rihanna"
+			},
 			"durationMs": 219306,
 			"url": "https://music.apple.com/jp/album/bitch-better-have-my-money/1445136072?i=1445136075",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/45/1a/95/451a95ee-919b-0bb4-360d-ad734970a542/mzaf_7852793035303682943.plus.aac.p.m4a",
@@ -921,6 +1231,10 @@
 			"title": "絶対称賛! (feat. ハコニワリリィ)",
 			"artist": "MARUMOCHI from HoneyWorks",
 			"album": "絶対称賛! (feat. ハコニワリリィ) - EP",
+			"en": {
+				"title": "Zettai Shousan! (feat. HaKoniwalily)",
+				"album": "Zettai Shousan! (feat. HaKoniwalily) - EP"
+			},
 			"durationMs": 224667,
 			"url": "https://music.apple.com/jp/album/%E7%B5%B6%E5%AF%BE%E7%A7%B0%E8%B3%9B-feat-%E3%83%8F%E3%82%B3%E3%83%8B%E3%83%AF%E3%83%AA%E3%83%AA%E3%82%A3/1839384369?i=1839384370",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a0/b3/f8/a0b3f827-6c94-123b-0d2b-558bcd76998b/mzaf_17018562014311083639.plus.aac.p.m4a",
@@ -941,6 +1255,11 @@
 			"title": "リスポーン!!",
 			"artist": "角巻わため",
 			"album": "リスポーン!! - Single",
+			"en": {
+				"title": "RESPAWN!!",
+				"artist": "Tsunomaki Watame",
+				"album": "RESPAWN!! - Single"
+			},
 			"durationMs": 207000,
 			"url": "https://music.apple.com/jp/album/%E3%83%AA%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%B3/6813373403?i=6813373404",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a0/44/6f/a0446f3a-71a7-dcf6-193d-4a4140fbfb13/mzaf_6245230585543069103.plus.aac.p.m4a",
@@ -951,6 +1270,9 @@
 			"title": "Bye Bye Bye",
 			"artist": "イン・シンク",
 			"album": "No Strings Attached",
+			"en": {
+				"artist": "*NSYNC"
+			},
 			"durationMs": 200400,
 			"url": "https://music.apple.com/jp/album/bye-bye-bye/303171298?i=303171368",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6a/a8/c2/6aa8c264-c7f8-5db7-4b52-808abf96156d/mzaf_15046152716316545247.plus.aac.p.m4a",
@@ -961,6 +1283,9 @@
 			"title": "Midnight parade!",
 			"artist": "田中摩美々 (CV.菅沼千紗), 白瀬咲耶 (CV.八巻アンナ), 杜野凛世 (CV.丸岡和佳奈), 大崎甜花 (CV.前川涼子) & 和泉愛依 (CV.北原沙弥香)",
 			"album": "Happy Surprise Trick!",
+			"en": {
+				"artist": "MAMIMI TANAKA (CV: Chisa Suganuma), SAKUYA SHIRASE (CV: Anna Yamaki), RINZE MORINO (CV: Wakana Maruoka), TENKA OSAKI (CV: Ryoko Maekawa) & MEI IZUMI (CV: Sayaka Kitahara)"
+			},
 			"durationMs": 177847,
 			"url": "https://music.apple.com/jp/album/midnight-parade/1770958209?i=1770958213",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/91/ff/a5/91ffa546-652e-e508-25d0-d38a218862bb/mzaf_13198143086450132276.plus.aac.p.m4a",
@@ -971,6 +1296,10 @@
 			"title": "相合学舎",
 			"artist": "放課後クライマックスガールズ & ノクチル",
 			"album": "THE IDOLM@STER SHINY COLORS Synthe-Side 02",
+			"en": {
+				"title": "Aiai Gakusha",
+				"artist": "HO-KA-GO CLIMAX GIRLS & noctchill"
+			},
 			"durationMs": 265173,
 			"url": "https://music.apple.com/jp/album/%E7%9B%B8%E5%90%88%E5%AD%A6%E8%88%8E/1734556468?i=1734556469",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a9/7b/a4/a97ba48f-cd8c-1084-614c-ba33f049d7f2/mzaf_9370759305919103346.plus.aac.p.m4a",
@@ -981,6 +1310,10 @@
 			"title": "コイセカイ",
 			"artist": "ClariS",
 			"album": "コイセカイ - Single",
+			"en": {
+				"title": "Koisekai",
+				"album": "Koisekai - Single"
+			},
 			"durationMs": 285458,
 			"url": "https://music.apple.com/jp/album/%E3%82%B3%E3%82%A4%E3%82%BB%E3%82%AB%E3%82%A4/1694667793?i=1694667921",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2c/fd/d7/2cfdd746-b0c9-7f33-5100-d322ecc27c62/mzaf_1322493537633412962.plus.aac.p.m4a",
@@ -991,6 +1324,11 @@
 			"title": "私は、わたしの事が好き。",
 			"artist": "HoneyWorks, 超かぐや姫! & かぐや(cv.夏吉ゆうこ)",
 			"album": "超かぐや姫!",
+			"en": {
+				"title": "Watashiwa Watashino Kotoga Suki",
+				"artist": "HoneyWorks, Cosmic Princess Kaguya! & Kaguya(cv.Yuko Natsuyoshi)",
+				"album": "Cosmic Princess Kaguya!"
+			},
 			"durationMs": 251423,
 			"url": "https://music.apple.com/jp/album/%E7%A7%81%E3%81%AF-%E3%82%8F%E3%81%9F%E3%81%97%E3%81%AE%E4%BA%8B%E3%81%8C%E5%A5%BD%E3%81%8D/1869843536?i=1869843669",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/23/a7/05/23a70572-879e-a356-ba26-3faaf9715952/mzaf_14772113849473714523.plus.aac.p.m4a",
@@ -1001,6 +1339,10 @@
 			"title": "芽吹くとき",
 			"artist": "yonige",
 			"album": "芽吹くとき - Single",
+			"en": {
+				"title": "Blooming With you",
+				"album": "Blooming With you - Single"
+			},
 			"durationMs": 219200,
 			"url": "https://music.apple.com/jp/album/%E8%8A%BD%E5%90%B9%E3%81%8F%E3%81%A8%E3%81%8D/1888137026?i=1888137027",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c0/8f/9a/c08f9af6-eeb4-3249-aca6-d02b1c6d7b27/mzaf_7141227988188348859.plus.aac.p.m4a",
@@ -1011,6 +1353,11 @@
 			"title": "なまらめんこいギャル",
 			"artist": "オーイシマサヨシ",
 			"album": "なまらめんこいギャル - Single",
+			"en": {
+				"title": "Super Adorable Gal",
+				"artist": "Oishi Masayoshi",
+				"album": "Super Adorable Gal - Single"
+			},
 			"durationMs": 208765,
 			"url": "https://music.apple.com/jp/album/%E3%81%AA%E3%81%BE%E3%82%89%E3%82%81%E3%82%93%E3%81%93%E3%81%84%E3%82%AE%E3%83%A3%E3%83%AB/1721297716?i=1721298017",
 			"previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/6f/9d/0f6f9dad-5b70-d184-4d78-00eca7efa5be/mzaf_7763103424051800178.plus.aac.p.m4a",

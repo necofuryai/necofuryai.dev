@@ -21,7 +21,12 @@ import { createPrivateKey, sign } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "astro/zod";
-import { isSamePlaylistContent, selectPlaylists } from "./playlist-utils.mjs";
+import {
+	englishTrackRequests,
+	isSamePlaylistContent,
+	selectPlaylists,
+	toTracks,
+} from "./playlist-utils.mjs";
 
 // weekly: Apple が毎週日曜に更新するのは Replay All Time と現行年のみで、
 // 過去年は凍結されるため週次 CI (--weekly) では取得しない。
@@ -86,13 +91,19 @@ const artworkSchema = z.object({
 	textColor4: hexColor.optional(),
 });
 
-// 曲 (songs) と music-videos で属性名は共通なので type では絞らない
-const trackItemSchema = z.object({
+const trackNamesSchema = z.object({
 	id: z.string(),
 	attributes: z.object({
 		name: z.string(),
 		artistName: z.string(),
 		albumName: z.string().optional(),
+	}),
+});
+const englishTracksSchema = z.object({ data: z.array(trackNamesSchema) });
+
+const trackItemSchema = trackNamesSchema.extend({
+	type: z.string(),
+	attributes: trackNamesSchema.shape.attributes.extend({
 		durationInMillis: z.number().optional(),
 		url: appleUrl.optional(),
 		previews: z.array(z.object({ url: appleUrl.optional() })).optional(),
@@ -201,18 +212,13 @@ function toArtwork(artwork) {
 	};
 }
 
-function toTrack(item) {
-	const { attributes } = item;
-	return {
-		id: item.id,
-		title: attributes.name,
-		artist: attributes.artistName,
-		album: attributes.albumName ?? null,
-		durationMs: attributes.durationInMillis ?? null,
-		url: attributes.url ?? null,
-		previewUrl: attributes.previews?.[0]?.url ?? null,
-		artworkUrlTemplate: attributes.artwork?.url ?? null,
-	};
+async function fetchEnglishTracks(storefront, items, token) {
+	const tracks = [];
+	for (const path of englishTrackRequests(storefront, items)) {
+		const response = await fetchJson(new URL(path, API_ORIGIN), token);
+		tracks.push(...englishTracksSchema.parse(response).data);
+	}
+	return tracks;
 }
 
 async function fetchPlaylist({ id, storefront }, order, token) {
@@ -238,6 +244,7 @@ async function fetchPlaylist({ id, storefront }, order, token) {
 		items.push(...page.data);
 		next = page.next;
 	}
+	const englishTracks = await fetchEnglishTracks(storefront, items, token);
 	const { attributes } = playlist;
 	return {
 		placeholder: false,
@@ -251,7 +258,7 @@ async function fetchPlaylist({ id, storefront }, order, token) {
 		url:
 			attributes.url ?? `https://music.apple.com/${storefront}/playlist/${id}`,
 		artwork: toArtwork(attributes.artwork),
-		tracks: items.map(toTrack),
+		tracks: toTracks(items, englishTracks),
 	};
 }
 
