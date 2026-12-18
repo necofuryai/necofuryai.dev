@@ -6,6 +6,8 @@ This is the detailed reference for the Apple Music playlist page, its data refre
 
 The playlist page renders Apple Music playlists statically from build-time data. `src/pages/playlists.astro` uses the JSON filenames for the section anchors and shortcut labels. `AppleMusicPlaylist.astro` shows five tracks initially and groups the rest in a collapsible list.
 
+Both languages use the Japanese storefront’s track IDs, order, artwork and audio previews. On `/en/playlists/`, `englishPlaylist()` applies Apple Music’s English track, artist and album names wherever available. It converts playlist and track destinations to [Apple Music Global Links](https://performance-partners.apple.com/linking) by changing the host to `geo.music.apple.com`. Keep the path and query intact, including the `i` parameter that selects a track on an album. Availability depends on the listener’s region.
+
 `getThreeYearReplay()` in `src/utils/playlist-utils.ts` matches Apple Music track IDs across the three latest `replay-YYYY` files, excluding All Time. It preserves the latest year's order and displays each track's position in all three years, oldest first. The page omits this section if a year is missing, the data includes a placeholder, or no tracks match.
 
 `AppleMusicTrackRow.astro` provides a 30-second preview button through `data-am-preview-url` in both lists. `AppleMusicPreview.astro` delegates clicks once per document (`data-am-preview-ready`) and shares one `<audio>` element. On first use it moves the floating player under `body` so the page transition's transform does not anchor it to the scrolling content. Collapsing a list keeps the preview playing. The player shows the actual media time and provides a stop button. Escape also stops playback from the playlist or player. The glow uses the row's artwork with a theme-color fallback, and stays still with reduced motion.
@@ -15,6 +17,8 @@ Swup replaces `main` while the body-level elements survive. On `swup:content:rep
 ## Data and `pnpm fetch-playlists`
 
 Playlist data is committed under `src/data/playlists/*.json`. The `pnpm fetch-playlists` command runs `scripts/fetch-playlists.mjs` to refresh it through the official Apple Music API endpoint `GET /v1/catalog/{storefront}/playlists/{id}`. The request uses a developer token and does not require user sign-in.
+
+For each playlist, the script looks up the same [songs](https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-songs-by-id) and [music videos](https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-music-videos-by-id) by ID in batches of up to 100 with `l=en-US`. It stores only fields that differ in `track.en`. Missing matches keep their original names. If a request fails, the script keeps the previous JSON for that playlist.
 
 The command requires Apple Developer Program credentials through the `APPLE_MUSIC_TEAM_ID`, `APPLE_MUSIC_KEY_ID`, and `APPLE_MUSIC_PRIVATE_KEY` environment variables; it may load them from `.env`. It creates a new ES256-signed developer token with a one-hour lifetime for each run and does not store or rotate a long-lived token.
 

@@ -1,6 +1,44 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getThreeYearReplay } from "../../src/utils/playlist-utils.ts";
+import {
+	englishPlaylist,
+	getThreeYearReplay,
+} from "../../src/utils/playlist-utils.ts";
+
+test("English playlists localize only names and Apple Music destinations", () => {
+	const playlist = {
+		url: "https://music.apple.com/jp/playlist/replay/pl.rp-123",
+		tracks: [
+			{
+				id: "123",
+				title: "曲",
+				artist: "Artist",
+				album: "アルバム",
+				en: { title: "Song", album: "Album" },
+				url: "https://music.apple.com/jp/album/%E6%9B%B2/12?i=123&x=2",
+				previewUrl: "https://audio-ssl.itunes.apple.com/clip.m4a",
+				artworkUrlTemplate: "https://is1-ssl.mzstatic.com/cover.jpg",
+			},
+			{ id: "456", title: "原題", artist: "B", album: null, url: null },
+		],
+	};
+	const original = structuredClone(playlist);
+	const english = englishPlaylist(playlist);
+	assert.deepEqual(playlist, original);
+	assert.equal(
+		english.url,
+		"https://geo.music.apple.com/jp/playlist/replay/pl.rp-123",
+	);
+	assert.deepEqual(english.tracks, [
+		{
+			...original.tracks[0],
+			title: "Song",
+			album: "Album",
+			url: "https://geo.music.apple.com/jp/album/%E6%9B%B2/12?i=123&x=2",
+		},
+		original.tracks[1],
+	]);
+});
 
 function replay(year, ids, placeholder = false) {
 	return {

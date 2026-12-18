@@ -18,6 +18,6 @@ The feeds at `/rss.xml` and `/en/rss.xml` each contain the complete set of publi
 ## Other pages
 
 - About and Privacy use `src/content/spec/` and `src/content/spec/en/`. About also uses the localized descriptions in `src/data/`. Keep the author’s identity and links consistent.
-- Playlists uses `src/i18n/playlists.ts` for labels and instructions. Preserve Apple Music’s original song and artist names.
+- Playlists uses `src/i18n/playlists.ts` for labels and instructions. The English page uses Apple Music’s English names from the Japanese storefront and Global Links. See [the playlist notes](playlists.md) for ranking and fallback behavior.
 - Keep locale-specific error pages out of the sitemap. The build copies the English 404 to `dist/en/404.html` for Workers Static Assets.
 - See [the navbar notes](navbar.md) for language switching, Swup and search.

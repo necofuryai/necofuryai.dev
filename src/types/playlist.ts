@@ -11,6 +11,11 @@ export type PlaylistTrack = {
 	title: string;
 	artist: string;
 	album: string | null;
+	en?: {
+		title?: string;
+		artist?: string;
+		album?: string;
+	};
 	durationMs: number | null;
 	url: string | null;
 	previewUrl: string | null;

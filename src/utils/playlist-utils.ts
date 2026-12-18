@@ -1,5 +1,27 @@
 import type { PlaylistData, PlaylistTrack } from "../types/playlist";
 
+// Global Links はホストだけを変える。特にアルバム内の曲を指す ?i= を残す。
+function globalAppleMusicLink(url: string): string {
+	return url.replace(
+		/^https:\/\/music\.apple\.com\//,
+		"https://geo.music.apple.com/",
+	);
+}
+
+export function englishPlaylist(playlist: PlaylistData): PlaylistData {
+	return {
+		...playlist,
+		url: globalAppleMusicLink(playlist.url),
+		tracks: playlist.tracks.map((track) => ({
+			...track,
+			title: track.en?.title ?? track.title,
+			artist: track.en?.artist ?? track.artist,
+			album: track.en?.album ?? track.album,
+			url: track.url && globalAppleMusicLink(track.url),
+		})),
+	};
+}
+
 // Apple Music API の Artwork.url は "https://.../{w}x{h}bb.jpg" 形式のテンプレート。
 // {f} プレースホルダーを含む形式 (serialized-server-data 由来) にも備えて両方を置換する。
 export function artworkUrl(template: string, size: number): string {

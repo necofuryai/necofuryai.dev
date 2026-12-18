@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { openSourceContributions } from "../../src/data/open-source";
+import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
@@ -1768,17 +1769,23 @@ test("playlist track titles highlight on link hover and keyboard focus in both t
 	await checkHighlight();
 });
 
-test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile", async ({
-	page,
-}) => {
+function readPlaylists() {
 	const directory = new URL("../../src/data/playlists/", import.meta.url);
-	const lists = readdirSync(directory)
+	return readdirSync(directory)
 		.filter((file) => file.endsWith(".json"))
 		.map((file) => ({
 			slug: file.slice(0, -5),
-			playlist: JSON.parse(readFileSync(new URL(file, directory), "utf8")),
+			playlist: JSON.parse(
+				readFileSync(new URL(file, directory), "utf8"),
+			) as PlaylistData,
 		}))
 		.sort((a, b) => a.playlist.order - b.playlist.order);
+}
+
+test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile", async ({
+	page,
+}) => {
+	const lists = readPlaylists();
 	await page.setViewportSize({ width: 320, height: 667 });
 	await page.goto("/playlists/", { waitUntil: "load" });
 	const shortcuts = page.getByRole("navigation", {
@@ -1856,6 +1863,82 @@ async function serveSilentPreview(page: Page, seconds = 30) {
 			: route.fallback(),
 	);
 }
+
+test("switching playlists to English updates track labels and links but keeps the preview", async ({
+	page,
+}) => {
+	const lists = readPlaylists();
+	const playable = lists
+		.flatMap(({ slug, playlist }) =>
+			playlist.tracks.map((track, index) => ({ slug, playlist, track, index })),
+		)
+		.filter(
+			({ track }) =>
+				track.url && track.previewUrl && (track.en?.title || track.en?.artist),
+		);
+	const sample =
+		playable.find(({ track }) => track.en?.title && track.en.artist) ??
+		playable[0];
+	if (!sample?.track.url || !sample.track.previewUrl) {
+		throw new Error("Expected a playable track with a translated label");
+	}
+	const { slug, playlist, track, index } = sample;
+	const en = { ...track, ...track.en };
+	const fields = "[data-am-title], [data-am-artist]";
+	const english = [en.title, en.artist];
+	expect(english).not.toEqual([track.title, track.artist]);
+	const globalUrl = (original: string) => {
+		const url = new URL(original);
+		url.hostname = "geo.music.apple.com";
+		return url.href;
+	};
+
+	await serveSilentPreview(page);
+	await page.goto("/playlists/");
+	const section = page.locator(`#${slug}`);
+	const row = section.locator("li").nth(index);
+	const link = row.locator("a");
+	await expect(link).toHaveAttribute("href", sample.track.url);
+	await expect(link.locator(fields)).toHaveText([track.title, track.artist]);
+	await expect(
+		section.getByRole("link", { name: "Apple Music で聴く" }),
+	).toHaveAttribute("href", playlist.url);
+
+	await page.locator('.language-switch a[hreflang="en"]').click();
+	await expect(page).toHaveURL(/\/en\/playlists\/$/);
+	await expect(
+		section.getByRole("link", { name: "Listen on Apple Music" }),
+	).toHaveAttribute("href", globalUrl(playlist.url));
+	if (await row.isHidden()) await section.locator("summary").click();
+	await expect(link).toHaveAttribute("href", globalUrl(sample.track.url));
+	await expect(link.locator(fields)).toHaveText(english);
+	if (en.album) await expect(link).toContainText(en.album);
+	const preview = row.getByRole("button", {
+		name: `Play a 30-second preview of ${en.title} by ${en.artist}`,
+	});
+	await expect(preview).toHaveAttribute(
+		"data-am-preview-url",
+		sample.track.previewUrl,
+	);
+	await preview.click();
+	const player = page.getByRole("region", { name: "Preview player" });
+	await expect(player.locator(fields)).toHaveText(english);
+
+	const favorite = getThreeYearReplay(lists)?.tracks[0].track;
+	if (favorite?.url) {
+		const first = page
+			.getByRole("region", {
+				name: "Tracks that made my Replay three years in a row",
+			})
+			.getByRole("link")
+			.first();
+		await expect(first).toHaveAttribute("href", globalUrl(favorite.url));
+		await expect(first.locator(fields)).toHaveText([
+			favorite.en?.title ?? favorite.title,
+			favorite.en?.artist ?? favorite.artist,
+		]);
+	}
+});
 
 test("playlist preview stays controllable after collapse and follows the active track", async ({
 	page,
