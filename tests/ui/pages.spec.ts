@@ -66,6 +66,14 @@ for (const item of cases) {
 		await expect(page.locator("html")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#navbar")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
+		const feed = page.locator(
+			'head link[rel~="alternate"][type="application/rss+xml"]',
+		);
+		await expect(feed).toHaveCount(1);
+		await expect(feed).toHaveAttribute(
+			"href",
+			english ? "/en/rss.xml" : "/rss.xml",
+		);
 		const toggle = page.locator(".language-switch:visible");
 		await expect(toggle.locator("[aria-current]")).toHaveText(
 			locale.toUpperCase(),
