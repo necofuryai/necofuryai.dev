@@ -15,90 +15,51 @@ let { title, locale, hint, status, caption, pristine, onreset, children }: {
 } = $props();
 </script>
 
-<figure class="not-prose" lang={locale} aria-label={title}>
-	<header>
-		<strong>{title}</strong>
-		<button type="button" aria-disabled={pristine} onclick={() => { if (!pristine) onreset(); }}>
+<figure
+	class="not-prose card-base text-90 m-0 border border-[var(--line-color)] text-base tracking-normal tabular-nums"
+	lang={locale}
+	aria-label={title}
+>
+	<header class="flex items-center justify-between gap-2">
+		<strong class="text-lg leading-snug text-balance">{title}</strong>
+		<button
+			type="button"
+			class="btn-regular min-h-10 shrink-0 rounded-lg border border-transparent px-3 py-1 text-sm font-semibold"
+			class:text-75={pristine}
+			aria-disabled={pristine}
+			onclick={() => { if (!pristine) onreset(); }}
+		>
 			{frameText[locale].reset}
 		</button>
 	</header>
-	<p>{hint}</p>
+	<p class="text-75 mt-1.5 mb-4 text-sm">{hint}</p>
 	{@render children()}
 	<span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{status}</span>
-	<figcaption>{caption}</figcaption>
+	<figcaption class="text-75 mt-3 text-[length:max(0.8rem,12px)]">{caption}</figcaption>
 </figure>
 
 <style>
 	figure {
 		container-type: inline-size;
-		--ink: light-dark(#192334, #eef3fc);
-		--muted: light-dark(#526075, #b4c1d1);
-		--panel: color-mix(in oklab, var(--page-bg) 63%, var(--card-bg));
-		--edge: color-mix(in oklab, var(--ink) 15%, transparent);
 		color-scheme: light;
-		background: var(--card-bg);
-		color: var(--ink);
-		margin: 0;
-		border: 1px solid var(--edge);
-		border-radius: 1.15rem;
 		padding: clamp(0.85rem, 3.5%, 1.5rem);
-		font-size: 1rem;
-		line-height: 1.5;
-		letter-spacing: normal;
-		font-variant-numeric: tabular-nums;
 	}
 
 	:global(.dark) figure {
 		color-scheme: dark;
 	}
 
-	header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-	p {
-		color: var(--muted);
-		font-size: 0.92rem;
-		margin: 0.35rem 0 1.1rem;
-	}
-
-	strong {
-		color: inherit;
-		font-size: 1.15rem;
-		line-height: 1.35;
-		text-wrap: balance;
-	}
-
-	button {
-		flex: none;
-		min-height: 2.3rem;
-		font-size: 0.86rem;
-		font-weight: 600;
-		padding: 0.3rem 0.8rem;
-		border: 1px solid var(--edge);
-		border-radius: 0.6rem;
-		color: var(--primary-text);
-	}
 	button[aria-disabled="true"] {
-		color: var(--muted);
+		background: transparent;
+		border: 1px dashed var(--meta-divider);
 		cursor: default;
 	}
 	button:focus-visible {
 		outline: 2px solid var(--primary-text);
 		outline-offset: 3px;
 	}
-	button:hover:not([aria-disabled="true"]) {
-		background: var(--btn-regular-bg);
-	}
-	figcaption {
-		margin: 0.85rem 0 0;
-		font-size: max(0.8rem, 12px);
-		color: var(--muted);
-	}
 	@container (max-width: 24rem) {
-		strong { font-size: 1.04rem; }
+		strong { font-size: 1rem; }
 		button { padding-inline: 0.5rem; }
 	}
 	@media (pointer: coarse) {

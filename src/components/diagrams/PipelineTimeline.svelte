@@ -56,37 +56,39 @@ function reset() {
 >
 	<div class="simulation">
 		<div class="toolbar">
-			<fieldset class="modes">
+			<fieldset class="modes gap-1 rounded-xl bg-[var(--btn-plain-bg-hover)] p-1">
 				<legend class="sr-only">{text.mode}</legend>
 				{#each ["serial", "parallel"] as option}
 					<label>
 						<input type="radio" name={group} value={option} bind:group={mode} />
-						<span>{option === "serial" ? text.serial : text.parallel}</span>
+						<span class="rounded-lg text-sm font-semibold text-[var(--primary-text)]">
+							{option === "serial" ? text.serial : text.parallel}
+						</span>
 					</label>
 				{/each}
 			</fieldset>
 			<div class="metrics">
 				<div class="result">
-					<span>{text.elapsed}</span>
+					<span class="text-75 mr-1 text-sm font-medium">{text.elapsed}</span>
 					<b>{result.total}</b>{text.unit}
 				</div>
-				{#if saving}<span class="saving">{saving}</span>{/if}
+				{#if saving}<span class="static-label font-semibold">{saving}</span>{/if}
 			</div>
 		</div>
 
-		<div class="timeline">
+		<div class="timeline rounded-xl bg-[var(--page-bg)]">
 			<div class="labels">
 				{#each result.rows as row (row.job)}
 					<div>
 						<b>{row.job}</b>
-						<span>{text.range(row.start, row.end)}</span>
+						<span class="text-75">{text.range(row.start, row.end)}</span>
 					</div>
 				{/each}
 			</div>
-			<svg aria-hidden="true" width="100%" height="164">
+			<svg class="text-75" aria-hidden="true" width="100%" height="164">
 				<defs>
 					<marker id={`${group}-arrow`} markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
-						<path d="M0,0 L5,3 L0,6" fill="none" stroke="var(--muted)" />
+						<path d="M0,0 L5,3 L0,6" fill="none" stroke="currentColor" />
 					</marker>
 				</defs>
 				{#each ticks as tick}
@@ -102,7 +104,7 @@ function reset() {
 						<line
 							x1={percent(row.start)} x2={percent(row.start)}
 							y1={index * 46 - 10} y2={index * 46 + 8}
-							stroke="var(--muted)" marker-end={`url(#${group}-arrow)`}
+							stroke="currentColor" marker-end={`url(#${group}-arrow)`}
 						/>
 					{/if}
 					<rect
@@ -163,12 +165,6 @@ function reset() {
 		gap: 0.75rem;
 		margin-bottom: 1rem;
 	}
-	.modes {
-		background: var(--panel);
-		padding: 0.25rem;
-		border-radius: 0.8rem;
-		gap: 0.2rem;
-	}
 	.modes label {
 		position: relative;
 		flex: 1 0 auto;
@@ -187,39 +183,19 @@ function reset() {
 		place-items: center;
 		min-height: 2.45rem;
 		padding-inline: 1.1rem;
-		border-radius: 0.6rem;
-		font-size: 0.93rem;
-		font-weight: 600;
-		color: var(--muted);
 	}
 	.metrics { gap: 0.8rem; flex-wrap: wrap; }
-	.saving {
-		font-weight: 600;
-		font-size: max(0.82rem, 12px);
-		color: var(--test);
-		background: color-mix(in oklab, var(--test) 9%, transparent);
-		padding: 0.25rem 0.6rem;
-		border-radius: 0.5rem;
-	}
 	.result {
 		align-items: baseline;
 		gap: 0.3rem;
 		color: var(--primary-text);
 		font-weight: 700;
 	}
-	.result span {
-		font-size: 0.88rem;
-		margin-right: 0.25rem;
-		color: var(--muted);
-		font-weight: 500;
-	}
 	.result b { font-size: 2.15rem; line-height: 1; }
 	.timeline {
 		display: grid;
 		grid-template-columns: 4.8rem minmax(0, 1fr);
 		padding: 1rem 1.25rem 0.6rem 1rem;
-		border-radius: 0.85rem;
-		background: var(--panel);
 	}
 	.labels div {
 		display: flex;
@@ -231,11 +207,10 @@ function reset() {
 	.labels b, .sliders span { font: 600 max(0.9rem, 13px) var(--mono); }
 	.labels span, text {
 		font-size: max(0.78rem, 12px);
-		color: var(--muted);
 		fill: currentColor;
 	}
 	svg { overflow: visible; }
-	.gridline { stroke: var(--edge); }
+	.gridline { stroke: var(--meta-divider); }
 	rect[data-job] { fill: var(--job); }
 	.saved { fill: color-mix(in oklab, var(--test) 9%, transparent); }
 	.finish { stroke: var(--test); stroke-dasharray: 4 3; }
@@ -246,7 +221,7 @@ function reset() {
 		font-size: 0.9rem;
 	}
 	.durations {
-		border-top: 1px solid var(--edge);
+		border-top: 1px solid var(--line-color);
 		padding-top: 0.9rem;
 	}
 	.durations legend {
@@ -276,7 +251,7 @@ function reset() {
 		height: 2.25rem;
 		appearance: none;
 		cursor: pointer;
-		background: linear-gradient(to right, var(--job) var(--fill), var(--edge) var(--fill)) center / 100% 5px no-repeat;
+		background: linear-gradient(to right, var(--job) var(--fill), var(--meta-divider) var(--fill)) center / 100% 5px no-repeat;
 	}
 	input::-webkit-slider-thumb {
 		appearance: none;
@@ -293,11 +268,12 @@ function reset() {
 		border: 3px solid var(--job);
 		border-radius: 50%;
 	}
-	.modes label:hover span { color: var(--primary-text); }
+	.modes label:hover span { background: var(--btn-plain-bg-active); }
 	.modes input:checked + span {
-		color: var(--btn-content);
-		background: var(--card-bg);
-		box-shadow: 0 1px 4px rgb(0 0 0 / 15%);
+		color: var(--card-bg);
+		background: var(--primary-text);
+		text-decoration: underline 2px;
+		text-underline-offset: 0.25em;
 	}
 	.modes input:focus-visible + span, input[type="range"]:focus-visible {
 		outline: 2px solid var(--primary-text);
