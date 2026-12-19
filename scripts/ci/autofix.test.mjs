@@ -50,7 +50,7 @@ test("autofix skips content, generated files, hidden paths and ambiguous names",
 
 test("only unstaged edits to selected files may reach the action", () => {
 	const file = "scripts/ci/autofix.mjs";
-	const allowed=new Set([file]);
+	const allowed = new Set([file]);
 	verifyChanges([], allowed);
 	verifyChanges([` M ${file}`], allowed);
 	assert.throws(() => verifyChanges([` M ${file}`], new Set()), /Unexpected/);
