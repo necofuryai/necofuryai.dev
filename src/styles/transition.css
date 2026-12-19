@@ -1,9 +1,35 @@
-/* Page transition animations with Swup */
-html.is-changing .transition-swup-fade {
-    @apply transition-all duration-200
+@media (prefers-reduced-motion: no-preference) {
+    /* Only hide content when the corresponding animation will run. */
+    html.is-changing .transition-swup-fade {
+        @apply transition-all duration-200
+    }
+    html.is-animating .transition-swup-fade {
+        @apply opacity-0 translate-y-4
+    }
+    .onload-animation {
+        opacity: 0;
+        animation: 300ms fade-in-up forwards;
+    }
+
+    #toc-inner-wrapper {
+        scroll-behavior: smooth;
+    }
 }
-html.is-animating .transition-swup-fade {
-    @apply opacity-0 translate-y-4
+
+@media (prefers-reduced-motion: reduce) {
+    /* Override Tailwind's important transitions too. Keep layout transforms
+       and the nonvisual animation used by OverlayScrollbars for sizing. */
+    @layer base {
+        *, *::before, *::after {
+            transition: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    .pswp__preloader .pswp__icn,
+    .card-github.fetch-waiting :is(.gc-description, .gc-infobar, .gc-avatar) {
+        animation: none !important;
+    }
 }
 
 /* Fade-in animations for components */
@@ -19,19 +45,11 @@ html.is-animating .transition-swup-fade {
 }
 
 /* Main components */
-.onload-animation {
-    opacity: 0;
-    animation: 300ms fade-in-up;
-    animation-fill-mode: forwards;
-}
 #navbar {
     animation-delay: 0ms
 }
 #sidebar {
     animation-delay: 100ms
-}
-#swup-container {
-    outline: none;
 }
 #content-wrapper {
     animation-delay: var(--content-delay);

@@ -86,6 +86,15 @@ for (const item of cases) {
 		await expect(page.locator("html")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#navbar")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
+		const skip = page.getByRole("link", {
+			name: english ? "Skip to main content" : "本文へスキップ",
+			exact: true,
+		});
+		await expect(skip).toHaveAttribute("href", "#swup-container");
+		await expect(page.locator("main#swup-container")).toHaveAttribute(
+			"tabindex",
+			"-1",
+		);
 		const feed = page.locator(
 			'head link[rel~="alternate"][type="application/rss+xml"]',
 		);
@@ -246,8 +255,107 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 	).toBeVisible();
 });
 
+async function skipToContent(page: Page) {
+	const link = page.locator("#skip-to-content");
+	await expect(link).not.toBeInViewport();
+	await page.keyboard.press("Tab");
+	await expect(link).toBeFocused();
+	await expect(link).toBeInViewport({ ratio: 1 });
+	expect(
+		await link.evaluate((el) => {
+			const { x, y, width, height } = el.getBoundingClientRect();
+			return el.contains(
+				document.elementFromPoint(x + width / 2, y + height / 2),
+			);
+		}),
+	).toBe(true);
+	await page.keyboard.press("Enter");
+	const main = page.getByRole("main");
+	await expect(main).toBeFocused();
+	await expect(main).toHaveCSS("outline-style", "solid");
+	await expect(link).not.toBeInViewport();
+	// A short page may run out of scroll room before it reaches scroll-margin-top.
+	expect(
+		await main.evaluate((el) => {
+			const { top, left, width } = el.getBoundingClientRect();
+			const margin = Number.parseFloat(getComputedStyle(el).scrollMarginTop);
+			const atEnd =
+				Math.ceil(scrollY + innerHeight) >=
+				document.documentElement.scrollHeight;
+			return (
+				(top <= margin + 1 || atEnd) &&
+				el.contains(document.elementFromPoint(left + width / 2, top + 8))
+			);
+		}),
+	).toBe(true);
+	await page.keyboard.press("Tab");
+	await expect(page.locator("main :focus")).toHaveCount(1);
+}
+
+test("the skip link targets the current Swup content and preserves history", async ({
+	page,
+}) => {
+	await page.goto("/archive/?tag=Blog");
+	await page.waitForFunction(() => "swup" in window);
+	await skipToContent(page);
+	await expect(page).toHaveURL("/archive/?tag=Blog");
+	// The previous animation spacer must not add three viewports of blank space.
+	const heights = await page.evaluateHandle(() => {
+		const values: number[] = [];
+		document.addEventListener(
+			"swup:visit:end",
+			() => {
+				values.push(
+					document.getElementById("page-height-extend")?.clientHeight ?? 0,
+				);
+			},
+			{ once: true },
+		);
+		return values;
+	});
+	await page.locator('main a[href="/posts/hello-world/"]').click();
+	await expect.poll(() => heights.jsonValue()).toEqual([0]);
+	await skipToContent(page);
+	await expect(page).toHaveURL("/posts/hello-world/");
+	await page.goBack();
+	await expect(page).toHaveURL("/archive/?tag=Blog");
+	await expect(
+		page.locator('main a[href="/posts/hello-world/"]'),
+	).toBeVisible();
+});
+
+test("the skip link preserves the selected playlist in dark mode", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/en/playlists/");
+	await page.locator('main a[href="#replay-all-time"]').click();
+	const link = page.locator("#skip-to-content");
+	await link.focus();
+	await expect(link).toBeInViewport({ ratio: 1 });
+	await page.keyboard.press("Enter");
+	await expect(page.locator("main")).toBeFocused();
+	await expect(page).toHaveURL("/en/playlists/#replay-all-time");
+	await expect(page.locator("main h1")).toBeInViewport();
+});
+
 test.describe("static navigation", () => {
 	test.use({ javaScriptEnabled: false });
+
+	test("the first Tab reaches the skip link without JavaScript", async ({
+		page,
+	}) => {
+		for (const [path, width] of [
+			["/", 1280],
+			["/en/", 320],
+		] as const) {
+			await page.setViewportSize({ width, height: 720 });
+			await page.goto(path);
+			await skipToContent(page);
+			await expect(page).toHaveURL(`${path}#swup-container`);
+		}
+	});
 
 	test("language links and privacy pages work without JavaScript", async ({
 		page,
@@ -947,6 +1055,167 @@ test("mobile language links have separate tap areas even while resizing", async 
 	await expect(page).toHaveURL("/");
 });
 
+test("reduced motion shows the article and initializes the table of contents without animation", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1600, height: 840 });
+	await page.goto("/posts/hello-world/");
+	for (const selector of [
+		"#navbar",
+		"#sidebar",
+		"#content-wrapper",
+		".prose",
+	]) {
+		const element = page.locator(selector);
+		await expect(element).toHaveCSS("animation-name", "none");
+		await expect(element).toHaveCSS("opacity", "1");
+	}
+	await expect(page.locator("#main-grid")).toHaveCSS(
+		"transition-duration",
+		"0s",
+	);
+	await expect(page.locator("#toc-inner-wrapper")).toHaveCSS(
+		"scroll-behavior",
+		"auto",
+	);
+	await expect(page.locator("#toc a").first()).toHaveClass(/\bvisible\b/);
+	await expect(page.locator("#active-indicator")).toHaveCSS("opacity", "1");
+
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await expect(page.locator(".prose")).toHaveCSS(
+		"animation-name",
+		"fade-in-up",
+	);
+	await expect(page.locator("#main-grid")).not.toHaveCSS(
+		"transition-duration",
+		"0s",
+	);
+	await expect(page.locator("#toc-inner-wrapper")).toHaveCSS(
+		"scroll-behavior",
+		"smooth",
+	);
+});
+
+test("the table of contents initializes if the entrance animation is cancelled", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1600, height: 840 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	// Hold the entrance animation until the preference changes, even on slow CI.
+	await page.addInitScript(() => {
+		document.addEventListener("DOMContentLoaded", () => {
+			const article = document.querySelector<HTMLElement>(
+				"#post-container .prose",
+			);
+			if (article) article.style.animationPlayState = "paused";
+		});
+	});
+	await page.goto("/posts/hello-world/");
+	await page.waitForFunction(() => !!customElements.get("table-of-contents"));
+	await expect(page.locator(".prose")).toHaveCSS(
+		"animation-play-state",
+		"paused",
+	);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(page.locator(".prose")).toHaveCSS("opacity", "1");
+	await expect(page.locator("#toc a").first()).toHaveClass(/\bvisible\b/);
+});
+
+test("the lightbox restores motion when the preference changes", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		document.addEventListener("DOMContentLoaded", () => {
+			const image = new Image(120, 80);
+			image.alt = "Lightbox sample";
+			image.src =
+				"data:image/svg+xml," +
+				encodeURIComponent(
+					'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="gray"/></svg>',
+				);
+			document.querySelector(".custom-md")?.append(image);
+		});
+	});
+	await page.goto("/posts/hello-world/");
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	const image = page.getByRole("img", { name: "Lightbox sample" });
+	const lightbox = page.locator(".pswp");
+	await image.click();
+	await expect(lightbox).toHaveCSS("--pswp-transition-duration", "0ms");
+	await expect(lightbox.locator(".pswp__preloader .pswp__icn")).toHaveCSS(
+		"animation-name",
+		"none",
+	);
+	await page.keyboard.press("Escape");
+	await expect(lightbox).toHaveCount(0);
+
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await image.click();
+	await expect(lightbox).toHaveClass(/pswp--ui-visible/);
+	await expect(lightbox).not.toHaveCSS("--pswp-transition-duration", "0ms");
+});
+
+test("a motion change during a Swup request cancels the pending smooth scroll", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/playlists/");
+	await page.waitForFunction(() => "swup" in window);
+	await page.route("**/about/", async (route) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await route.continue();
+	});
+	const positions = await page.evaluateHandle(() => {
+		const values: number[] = [];
+		document.addEventListener(
+			"swup:content:scroll",
+			() => {
+				requestAnimationFrame(() => values.push(scrollY));
+			},
+			{ once: true },
+		);
+		return values;
+	});
+	await page.evaluate(() =>
+		window.scrollTo({ top: 1200, behavior: "instant" }),
+	);
+	// Avoid hovering the link, which would preload About before the visit.
+	await page.locator('#navbar a[aria-label="About"]').dispatchEvent("click");
+	await expect.poll(() => positions.jsonValue()).toEqual([0]);
+	await expect(page.locator("#page-height-extend")).toBeHidden();
+});
+
+test("back to top follows motion preferences and restarts keyboard navigation", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1600, height: 840 });
+	await page.goto("/playlists/");
+	const button = page.locator("#back-to-top-btn button");
+	const positions = await page.evaluateHandle(() => {
+		const values: number[] = [];
+		// Observe the position immediately after the button's own click handler.
+		document
+			.getElementById("back-to-top-btn")
+			?.addEventListener("click", () => values.push(scrollY));
+		return values;
+	});
+	for (const preference of ["no-preference", "reduce"] as const) {
+		await page.emulateMedia({ reducedMotion: preference });
+		await page.evaluate(() =>
+			window.scrollTo({ top: 1200, behavior: "instant" }),
+		);
+		await expect(button).toBeVisible();
+		await button.press("Enter");
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+		await expect(button).toBeHidden();
+		await page.keyboard.press("Tab");
+		await expect(page.locator("#skip-to-content")).toBeFocused();
+	}
+	const [normal, reduced] = await positions.jsonValue();
+	expect(normal).toBeGreaterThan(0);
+	expect(reduced).toBe(0);
+});
+
 test("Tab skips the controls of closed float panels", async ({ page }) => {
 	// A closed panel only fades out, and neither opacity nor pointer-events
 	// takes its links and inputs out of the Tab order. Walk the Tab order from
@@ -961,6 +1230,8 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 		await expect(page.locator("#scheme-switch")).toBeVisible();
 		await expect(page.locator("#display-setting")).toHaveCount(1);
 		await expect(page.locator("#search-panel")).toHaveCount(1);
+		await page.keyboard.press("Tab");
+		await expect(page.locator("#skip-to-content")).toBeFocused();
 
 		const stops: {
 			name: string;
