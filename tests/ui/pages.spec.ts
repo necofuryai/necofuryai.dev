@@ -2661,6 +2661,13 @@ test("playlist preview recovers from media errors, quick switches and playback e
 
 	await serveSilentPreview(page, 2);
 	await page.emulateMedia({ reducedMotion: "no-preference" });
+	// Slow runners can outlast the two-second sample. Keep it playing
+	// until the checks below finish, then let the browser end it naturally.
+	const audio = page.locator("audio[data-am-preview-audio]");
+	await audio.evaluate((element: HTMLAudioElement) => {
+		element.loop = true;
+	});
+
 	// Both attempts on A use the same button. Rejection of the first play()
 	// must leave the second attempt alone.
 	await buttons.evaluateAll(([a, b]) => {
@@ -2680,16 +2687,16 @@ test("playlist preview recovers from media errors, quick switches and playback e
 		"none",
 	);
 	await expect(player).toContainText("/ 0:02");
+	await audio.evaluate((element: HTMLAudioElement) => {
+		element.loop = false;
+	});
 	await expect(player).toBeHidden();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
 
 	await buttons.first().click();
 	await player.getByRole("button", { name: "試聴を停止" }).click();
 	await expect(player).toBeHidden();
-	await expect(page.locator("audio[data-am-preview-audio]")).toHaveJSProperty(
-		"paused",
-		true,
-	);
+	await expect(audio).toHaveJSProperty("paused", true);
 });
 
 test("playlist controls survive a Swup revisit", async ({ page }) => {
