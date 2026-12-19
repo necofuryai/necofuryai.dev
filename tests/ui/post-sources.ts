@@ -1,9 +1,9 @@
 import { globSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFrontmatter } from "@astrojs/markdown-remark";
-import { slug } from "github-slugger";
 import MarkdownIt from "markdown-it";
+import { postId } from "../../scripts/markdown-source.ts";
 
 type Source = {
 	title: string;
@@ -26,16 +26,6 @@ function firstHeading(content: string) {
 	}
 }
 
-// Match the glob loader's default IDs, including nested index.md files.
-function fileId(file: string) {
-	return file
-		.replace(/\.mdx?$/, "")
-		.split(sep)
-		.map((part) => slug(part))
-		.join("/")
-		.replace(/\/index$/, "");
-}
-
 // The sitemap already depends on the English RSS feed. Derive expectations
 // for both from the manuscripts, independently of the site's publication code.
 export function readPostSources(
@@ -48,7 +38,7 @@ export function readPostSources(
 		const { frontmatter, content } = parseFrontmatter(
 			readFileSync(join(root, file), "utf8"),
 		);
-		const id = frontmatter.slug ? String(frontmatter.slug) : fileId(file);
+		const id = postId(file, frontmatter);
 		if (files.has(id)) {
 			throw new Error(
 				`Duplicate post ID "${id}": ${files.get(id)} and ${file}`,
