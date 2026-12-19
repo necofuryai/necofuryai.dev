@@ -440,6 +440,92 @@ test("mobile search clears results without closing its input panel", async ({
 	await expect(searchInput).toBeVisible();
 });
 
+// Count actual calls, including searches whose results would be discarded.
+async function recordSearchQueries(page: Page) {
+	await page.waitForFunction(() => "pagefind" in window);
+	return page.evaluateHandle(() => {
+		const calls: string[] = [];
+		(window as Window & { pagefind?: unknown }).pagefind = {
+			search: async (query: string) => {
+				calls.push(query);
+				return { results: [] };
+			},
+		};
+		return calls;
+	});
+}
+
+test("search coalesces rapid edits and drops a scheduled query on Swup navigation", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await page.goto("/");
+	const input = page.locator("#site-search-desktop");
+	await input.focus();
+	const queries = await recordSearchQueries(page);
+	await page.clock.pauseAt(Date.now() + 60_000);
+	await input.fill("Hel");
+	await page.clock.fastForward(200);
+	await input.fill(" Hello ");
+	await page.clock.fastForward(200);
+	expect(await queries.jsonValue()).toEqual([]);
+	await page.clock.fastForward(100);
+	expect(await queries.jsonValue()).toEqual(["Hello"]);
+
+	await input.fill("next");
+	await page.evaluate(() =>
+		document.dispatchEvent(new Event("swup:visit:start")),
+	);
+	await page.clock.fastForward(500);
+	expect(await queries.jsonValue()).toEqual(["Hello"]);
+});
+
+for (const device of ["desktop", "mobile"]) {
+	test(`${device} search waits for IME confirmation and searches the final value once`, async ({
+		page,
+	}) => {
+		const mobile = device === "mobile";
+		if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+		await page.clock.install();
+		await page.goto("/");
+		if (mobile) await page.locator("#search-switch").click();
+		const input = page.locator(`#site-search-${device}`);
+		await input.focus();
+		const queries = await recordSearchQueries(page);
+		await page.clock.pauseAt(Date.now() + 60_000);
+
+		// Starting a conversion must also cancel a scheduled plain-text search.
+		await input.fill("a");
+		await input.dispatchEvent("compositionstart");
+		await page.clock.fastForward(500);
+		await input.evaluate((field: HTMLInputElement) => {
+			field.value = "かいせつ";
+			field.dispatchEvent(
+				new InputEvent("input", { bubbles: true, isComposing: true }),
+			);
+		});
+		await page.clock.fastForward(500);
+		expect(await queries.jsonValue()).toEqual([]);
+		await expect(page.locator("#search-panel [role=status]")).toBeEmpty();
+
+		// Some IMEs send a final input after compositionend, others don't.
+		await input.evaluate((field: HTMLInputElement) => {
+			field.value = "開設";
+			field.dispatchEvent(
+				new CompositionEvent("compositionend", { bubbles: true }),
+			);
+		});
+		if (mobile) await input.dispatchEvent("input");
+		await page.clock.fastForward(299);
+		expect(await queries.jsonValue()).toEqual([]);
+		await page.clock.fastForward(1);
+		expect(await queries.jsonValue()).toEqual(["開設"]);
+		await expect(page.locator("#site-search-desktop")).toHaveValue("開設");
+		await expect(page.locator("#site-search-mobile")).toHaveValue("開設");
+		await expect(input).toBeFocused();
+	});
+}
+
 for (const [path, message] of [
 	["/", "日本語の検索結果は0件です。"],
 	["/en/", "No results in English."],
@@ -492,6 +578,7 @@ for (const [path, message] of [
 test("a slow Pagefind load resumes only the last query without flashing a no-results message", async ({
 	page,
 }) => {
+	await page.clock.install();
 	const { promise, resolve } = Promise.withResolvers<void>();
 	await page.route("**/pagefind/pagefind.js", async (route) => {
 		await promise;
@@ -502,7 +589,9 @@ test("a slow Pagefind load resumes only the last query without flashing a no-res
 	const panel = page.locator("#search-panel");
 	try {
 		await input.fill("zzxqvnomatchqq");
+		await page.clock.fastForward(300);
 		await input.fill("Hello");
+		await page.clock.fastForward(300);
 		await expect(panel.locator("[role=status]")).toBeEmpty();
 		await expect(panel).toBeHidden();
 	} finally {
@@ -613,6 +702,22 @@ test("desktop search ignores a stale result after its query is cleared", async (
 
 	await expect(helloWorldResult).toHaveCount(0);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
+});
+
+test("starting IME composition discards an in-flight search result", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await page.waitForFunction(() => "pagefind" in window);
+	await holdNextSearch(page);
+	const input = page.locator("#site-search-desktop");
+	await input.fill("Delayed");
+	await waitForHeldSearch(page);
+	await input.dispatchEvent("compositionstart");
+	await releaseHeldSearch(page);
+	const panel = page.locator("#search-panel");
+	await expect(panel.locator("a")).toHaveCount(0);
+	await expect(panel).toHaveClass(/float-panel-closed/);
 });
 
 const navbarShortcuts = [

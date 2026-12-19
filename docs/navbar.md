@@ -28,6 +28,8 @@ The navbar sits outside the Swup containers and persists across visits, and `set
 
 `Search.svelte` filters the shared Pagefind index by the language on `main`. Both inputs share a query. A successful search with no matches displays the current language in a status message. Clearing the field hides the message and closes the desktop panel. On mobile the panel stays open so the input remains available.
 
-`window.pagefind` is undefined while loading and null if loading failed. Only the latest pending query resumes when the loader finishes. Loading and query failures show an error with a reload suggestion.
+Both fields wait 300 ms after the last edit before searching. During IME composition, they ignore intermediate input and start the timer on `compositionend`. A final `input` event resets the same timer. Clearing the field or refocusing the desktop field takes effect immediately.
+
+`window.pagefind` is undefined while loading and null if loading failed. Only the latest pending query resumes when the loader finishes. Loading and query failures show an error with a reload suggestion. A new edit or the start of IME composition cancels the timer and any pending retry, and invalidates in-flight results.
 
 `PagefindLoader` (`src/components/misc/PagefindLoader.astro`) carries `data-swup-ignore-script`: when `reloadScripts` re-ran it on each visit, `pagefindready` fired again, and `Search.svelte` searched for the keyword left in the field and reopened the closed panel. As a result, a failed Pagefind load now lasts until a full reload. For the same reason, `Search.svelte` drops a search still pending when a visit starts.
