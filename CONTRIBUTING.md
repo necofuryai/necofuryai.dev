@@ -26,6 +26,18 @@ pnpm build
 コードを変更した場合は、`pnpm exec biome ci .` も実行してください。
 手元で表示を確認するには、`pnpm dev` で開発サーバーを起動します。
 
+### Chromium と WebKit で動作を確認する
+
+初回と Playwright の更新後は、`pnpm exec playwright install chromium webkit` でテスト用のブラウザを用意します。
+UI テストではプレースホルダー画像を使ってサイトをビルドしてください。Playwright がプレビューサーバーを起動し、両方のブラウザで同じテストを実行します。
+
+```sh
+pnpm build
+pnpm test:ui
+```
+
+失敗したテストを再現するときは、`pnpm test:ui --project=desktop` で Chromium、`pnpm test:ui --project=webkit` で WebKit に絞れます。CI ではブラウザ別に並列実行し、両方の成功を `CI OK` の条件にしています。
+
 ### Markdown の構文を確認する
 
 `pnpm check:markdown` で公開対象の記事と About・Privacy の原稿を検査できます。執筆中の下書きも確認する場合は `pnpm check:markdown --include-drafts` を実行してください。どちらも原稿を書き換えません。

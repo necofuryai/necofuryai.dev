@@ -108,9 +108,17 @@ jobs:
           test -f dist/pagefind/pagefind.js
 
   ui-smoke:
-    name: UI smoke test
+    name: UI smoke test (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: desktop
+            browser: Chromium
+          - project: webkit
+            browser: WebKit
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host
@@ -138,13 +146,13 @@ jobs:
 
       - name: Run semantic UI checks
         id: ui
-        run: pnpm test:ui
+        run: pnpm test:ui --project=${{ matrix.project }}
 
       - name: Upload UI failure evidence
         if: failure() && steps.ui.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-smoke-failure-${{ github.run_id }}
+          name: ui-smoke-failure-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/
