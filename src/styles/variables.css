@@ -1,5 +1,7 @@
 /* ライトモードの値は :root に置き、ダークモードで変える値だけを :root.dark で上書きする */
 :root {
+    /* Use the configured hue until the saved theme loads, including without JavaScript. */
+    --hue: var(--configHue);
     --radius-large: 1rem;
     --content-delay: 150ms;
 }

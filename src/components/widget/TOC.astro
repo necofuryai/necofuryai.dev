@@ -147,19 +147,15 @@ class TableOfContents extends HTMLElement {
         else
             top = bottommost.offsetTop - tocHeight * 0.8;
 
-        this.tocEl.scrollTo({
-            top,
-            left: 0,
-            behavior: "smooth",
-        });
+        // The wrapper's scroll-behavior follows the current motion preference.
+        this.tocEl.scrollTo({ top, left: 0 });
     };
 
     update = () => {
         requestAnimationFrame(() => {
+            if (!this.isConnected) return;
             this.toggleActiveHeading();
-            // requestAnimationFrame(() => {
             this.scrollToActiveHeading();
-            // });
         });
     };
 
@@ -205,16 +201,12 @@ class TableOfContents extends HTMLElement {
         return min < value && value < max;
     };
 
-    connectedCallback() {
-        // wait for the onload animation to finish, which makes the `getBoundingClientRect` return correct values
-        const element = document.querySelector('.prose');
-        if (element) {
-            element.addEventListener('animationend', () => {
-                this.init();
-            }, { once: true });
-        } else {
-            console.debug('Animation element not found');
-        }
+    async connectedCallback() {
+        // Measure after the entrance animation, including when it has already
+        // finished, never ran, or was cancelled by a motion preference change.
+        const animations = document.querySelector("#post-container .prose")?.getAnimations() ?? [];
+        await Promise.allSettled(animations.map(animation => animation.finished));
+        if (this.isConnected) this.init();
     };
 
     init() {
@@ -263,7 +255,7 @@ class TableOfContents extends HTMLElement {
             if (section) this.observer.unobserve(section);
         });
         this.observer.disconnect();
-        this.tocEl?.removeEventListener("click", this.handleAnchorClick);
+        this.tocEl?.removeEventListener("click", this.handleAnchorClick, true);
     };
 }
 

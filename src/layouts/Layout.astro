@@ -227,7 +227,9 @@ const gaInlineScript = gaMeasurementId
 
 		<slot name="head"></slot>
 	</head>
-	<body class=" min-h-screen transition " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
+	<!-- OverlayScrollbars probes focus on a temporary element at the end of
+	     body. Let it restore focus here so the first Tab reaches the skip link. -->
+	<body tabindex="-1" class=" min-h-screen transition " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
 		  data-overlayscrollbars-initialize
 	>
 		<ConfigCarrier></ConfigCarrier>
@@ -564,8 +566,17 @@ const setup = () => {
 			navbar.classList.add('navbar-hidden')
 		}
 	})
+	// Swup's accessibility plugin checks reduced motion before each visit.
+	// Reserve extra height and hide the TOC only during an animated visit.
+	let transitionTimer: number | undefined
+	const setTransitionLayout = (active: boolean) => {
+		document.getElementById('page-height-extend')?.classList.toggle('hidden', !active)
+		document.getElementById('toc-wrapper')?.classList.toggle('toc-not-ready', active)
+	}
+	type PageVisit = { to: { url: string }; animation: { animate: boolean } }
+
 	window.swup.hooks.on('content:replace', initCustomScrollbar)
-	window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
+	window.swup.hooks.on('visit:start', (visit: PageVisit) => {
 		// ブラウザの戻る・進むでも、開いていたパネルを閉じる
 		closeFloatPanels()
 
@@ -577,38 +588,20 @@ const setup = () => {
 			bodyElement?.classList.remove('lg:is-home');
 		}
 
-		// increase the page height during page transition to prevent the scrolling animation from jumping
-		const heightExtend = document.getElementById('page-height-extend')
-		if (heightExtend) {
-			heightExtend.classList.remove('hidden')
-		}
-
-		// Hide the TOC while scrolling back to top
-		const toc = document.getElementById('toc-wrapper');
-		if (toc) {
-			toc.classList.add('toc-not-ready')
+		window.clearTimeout(transitionTimer)
+		setTransitionLayout(visit.animation.animate)
+	});
+	window.swup.hooks.before('content:scroll', (visit: { scroll: { animate: boolean } }) => {
+		// The preference may have changed while the next document was loading.
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			visit.scroll.animate = false
+			setTransitionLayout(false)
 		}
 	});
-	window.swup.hooks.on('page:view', () => {
-		// hide the temp high element when the transition is done
-		const heightExtend = document.getElementById('page-height-extend')
-		if (heightExtend) {
-			heightExtend.classList.remove('hidden')
+	window.swup.hooks.on('visit:end', (visit: PageVisit) => {
+		if (visit.animation.animate) {
+			transitionTimer = window.setTimeout(() => setTransitionLayout(false), 200)
 		}
-	});
-	window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
-		setTimeout(() => {
-			const heightExtend = document.getElementById('page-height-extend')
-			if (heightExtend) {
-				heightExtend.classList.add('hidden')
-			}
-
-            // Just make the transition looks better
-            const toc = document.getElementById('toc-wrapper');
-            if (toc) {
-                toc.classList.remove('toc-not-ready')
-            }
-        }, 200)
 	});
 }
 // swup:enable は swup コアが全フックを `swup:${フック名}` 形式の DOM CustomEvent として
@@ -675,6 +668,19 @@ import PhotoSwipeLightbox from "photoswipe/lightbox"
 import "photoswipe/style.css"
 
 let lightbox: PhotoSwipeLightbox
+
+// PhotoSwipe writes reduced-motion overrides into the reusable lightbox
+// options on open. Clear them when motion is allowed again.
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ({ matches }) => {
+	if (!lightbox) return
+	if (!matches) {
+		delete lightbox.options.showHideAnimationType
+		delete lightbox.options.zoomAnimationDuration
+	} else if (lightbox.pswp) {
+		lightbox.pswp.options.showHideAnimationType = 'none'
+		lightbox.pswp.options.zoomAnimationDuration = 0
+	}
+})
 
 function createPhotoSwipe() {
 	lightbox = new PhotoSwipeLightbox({

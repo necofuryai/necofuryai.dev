@@ -2,6 +2,16 @@
 
 This is the detailed reference for the navbar (`src/components/Navbar.astro`), its float panels, and the search islands, moved out of `AGENTS.md`.
 
+## Keyboard navigation
+
+The first Tab reveals the localized skip link below the navbar. Enter moves focus to `main#swup-container`, bypassing the navbar and sidebar. The link stays outside Swup's containers, so it looks up the current `main` on each activation. With JavaScript enabled, skipping preserves the URL and history, including playlist anchors. Without JavaScript, the native fragment link and `tabindex="-1"` on `main` provide the same focus target.
+
+Keep `tabindex="-1"` on `body` too. OverlayScrollbars tests focus on a temporary element at the end of the document. It needs to restore focus to the body so the first Tab starts at the top of the page.
+
+## Reduced motion
+
+Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. `Layout.astro` uses the same animation flag to decide whether to extend the page and hide the table of contents during navigation. `src/styles/transition.css` limits entrance effects and smooth table-of-contents scrolling to `no-preference`. Keep content visible and the table of contents usable even when an animation never starts or is cancelled.
+
 ## Layout
 
 At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The page links sit between the site title and the language switch. The search field stays at `w-48` from `lg` and `w-60` from `xl`, so focusing it does not move the language switch or page links. Check the row at 1024px before adding a link or lengthening the site title.

@@ -54,8 +54,17 @@ const mainPanelTop = siteConfig.banner.enable
 
 <Layout title={title} banner={banner} description={description} hasEnglish={hasEnglish} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
 
-<!-- Navbar -->
 <slot slot="head" name="head"></slot>
+
+<a id="skip-to-content" href="#swup-container" data-no-swup
+   class="fixed top-0 z-[60] -translate-y-[200%] focus:translate-y-[5.25rem] transition-none
+          flex min-h-11 items-center gap-2 rounded-lg bg-[var(--card-bg)] px-4 py-2 font-bold
+          text-[var(--primary-text)] shadow-lg outline-2 outline-offset-2 outline-[var(--primary-text)]">
+    <Icon name="material-symbols:subdirectory-arrow-right-rounded" class="text-xl" aria-hidden="true" />
+    {locale === "ja" ? "本文へスキップ" : "Skip to main content"}
+</a>
+
+<!-- Navbar -->
 <!-- Apply breakpoint padding and font size immediately, even during a banner transition. -->
 <div id="top-row" class="z-50 pointer-events-none relative transition-[height] duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
     <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition">
@@ -95,7 +104,7 @@ const mainPanelTop = siteConfig.banner.enable
 
             <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
 
-            <main id="swup-container" data-pagefind-filter={`language:${locale}`} class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
+            <main id="swup-container" tabindex="-1" data-pagefind-filter={`language:${locale}`} class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->
@@ -136,3 +145,39 @@ const mainPanelTop = siteConfig.banner.enable
     </div>
 </div>
 </Layout>
+
+<style>
+    #skip-to-content {
+        left: max(0.75rem, calc((100% - var(--page-width)) / 2 + 1rem));
+    }
+    main {
+        /* Leave room for the sticky navbar even without JavaScript. */
+        scroll-margin-top: 5.5rem;
+    }
+    main:focus-visible {
+        isolation: isolate;
+        border-radius: var(--radius-large);
+        outline: 3px solid var(--primary-text);
+        outline-offset: -3px;
+    }
+    /* Paint the inset outline above the cards, including at the viewport edges. */
+    main:focus-visible #content-wrapper {
+        position: relative;
+        z-index: -1;
+    }
+</style>
+
+<script>
+// Keep the current fragment and history entry. Swup replaces main, but not the link.
+const skipLink = document.getElementById("skip-to-content");
+if (skipLink) {
+    skipLink.onclick = (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const main = document.getElementById("swup-container");
+        if (!main) return;
+        event.preventDefault();
+        main.focus({ preventScroll: true });
+        main.scrollIntoView({ behavior: "instant" });
+    };
+}
+</script>
