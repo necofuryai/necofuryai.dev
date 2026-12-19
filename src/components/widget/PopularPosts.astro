@@ -4,6 +4,7 @@ import { getPostViews, getSortedPostsList } from "@utils/content-utils";
 import { popularPosts, viewCount, viewPeriod } from "@utils/post-discovery";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
+import WidgetLayout from "./WidgetLayout.astro";
 
 const locale = getLocale(Astro.url);
 const report = await getPostViews();
@@ -13,41 +14,42 @@ const ranking = report && report.counts.size > 1
 ---
 
 {report && ranking.length > 0 && (
-    <section aria-labelledby="popular-heading" data-pagefind-ignore class="card-base px-4 py-4">
-        <header class="mb-2">
-            <div class="flex items-center gap-3">
-                <span class="h-4 w-1 rounded-full bg-[var(--primary)]" />
-                <h2 id="popular-heading" class="grow text-lg font-bold text-90">
-                    {locale === "ja" ? "人気記事" : "Popular posts"}
-                </h2>
-                <span class="static-label">{locale === "ja" ? "30日間" : "30 days"}</span>
-            </div>
-            <p class="ml-4 mt-1 text-[length:max(0.75rem,12px)] leading-4 tabular-nums text-75">{viewPeriod(report, locale)}</p>
-        </header>
-        <ol id="popular-posts" class="divide-y divide-[var(--line-divider)]">
-            {ranking.map(({ post, views }, index) => {
-                const fallback = locale === "en" && !post.hasEnglish;
-                return (
-                    <li>
-                        <a href={getPostUrlBySlug(post.slug, locale)} data-views={views}
-                           class="group flex items-start gap-2.5 rounded-xl px-1 py-2.5 hover:bg-[var(--btn-plain-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary-text)]">
-                            <span aria-hidden="true" class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--btn-regular-bg)] text-sm font-bold tabular-nums text-[var(--btn-content)]">
-                                {index + 1}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="line-clamp-2 font-medium leading-6 text-90 group-hover:text-[var(--primary-text)] [overflow-wrap:anywhere]">
-                                    <span lang={fallback ? "ja" : locale}>{post.data.title}</span>
+    <section aria-labelledby="popular-heading" data-pagefind-ignore>
+        <WidgetLayout id="popular">
+            <header slot="heading">
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <h2 id="popular-heading">
+                        {locale === "ja" ? "人気記事" : "Popular posts"}
+                    </h2>
+                    <span class="static-label font-normal">{locale === "ja" ? "30日間" : "30 days"}</span>
+                </div>
+                <p class="mt-1 text-[length:max(0.75rem,12px)] font-normal leading-4 tabular-nums text-75">{viewPeriod(report, locale)}</p>
+            </header>
+            <ol id="popular-posts" class="divide-y divide-dashed divide-[var(--line-divider)]">
+                {ranking.map(({ post, views }, index) => {
+                    const fallback = locale === "en" && !post.hasEnglish;
+                    return (
+                        <li>
+                            <a href={getPostUrlBySlug(post.slug, locale)} data-views={views}
+                               class="group btn-plain items-start justify-start gap-2.5 rounded-xl px-1 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary-text)]">
+                                <span aria-hidden="true" class="static-label size-6 shrink-0 justify-center px-0 text-sm font-bold tabular-nums">
+                                    {index + 1}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="line-clamp-2 text-balance font-medium leading-6 text-90 group-hover:text-[var(--primary-text)] [overflow-wrap:anywhere]">
+                                        <span lang={fallback ? "ja" : locale}>{post.data.title}</span>
+                                    </div>
+                                    <div class="mt-1 flex flex-wrap items-center gap-1 text-[length:max(0.75rem,12px)] leading-4 text-75">
+                                        <Icon name="material-symbols:visibility-outline-rounded" aria-hidden="true" class="text-base" />
+                                        <span class="tabular-nums">{viewCount(views, locale)}</span>
+                                        {fallback && <span> (Japanese only)</span>}
+                                    </div>
                                 </div>
-                                <div class="mt-1 flex flex-wrap items-center gap-1 text-[length:max(0.75rem,12px)] leading-4 text-75">
-                                    <Icon name="material-symbols:visibility-outline-rounded" aria-hidden="true" class="text-base" />
-                                    <span class="tabular-nums">{viewCount(views, locale)}</span>
-                                    {fallback && <span> (Japanese only)</span>}
-                                </div>
-                            </div>
-                        </a>
-                    </li>
-                );
-            })}
-        </ol>
+                            </a>
+                        </li>
+                    );
+                })}
+            </ol>
+        </WidgetLayout>
     </section>
 )}

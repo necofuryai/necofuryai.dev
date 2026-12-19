@@ -19,7 +19,7 @@ const locale = getLocale(Astro.url);
         <span class="h-5 w-1 rounded-full bg-[var(--primary)]" />
         {locale === "ja" ? "関連記事" : "Related posts"}
     </h2>
-    <ul class="divide-y divide-[var(--line-divider)]">
+    <ul class="divide-y divide-dashed divide-[var(--line-divider)]">
         {related.map(({ post, commonTags }) => {
             const date = formatDateToYYYYMMDD(post.data.published);
             const fallback = locale === "en" && !post.hasEnglish;
@@ -29,9 +29,9 @@ const locale = getLocale(Astro.url);
             return (
                 <li>
                     <a href={getPostUrlBySlug(post.slug, locale)}
-                       class="group flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-[var(--btn-plain-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary-text)]">
+                       class="group btn-plain gap-3 rounded-xl px-2 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary-text)]">
                         <div class="min-w-0 grow">
-                            <div class="font-bold text-90 group-hover:text-[var(--primary-text)] [overflow-wrap:anywhere]">
+                            <div class="text-balance font-bold text-90 group-hover:text-[var(--primary-text)] [overflow-wrap:anywhere]">
                                 <span lang={fallback ? "ja" : locale}>{post.data.title}</span>
                                 {fallback && <span class="text-sm font-normal text-75"> (Japanese only)</span>}
                             </div>

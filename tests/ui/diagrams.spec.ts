@@ -37,6 +37,19 @@ async function bars(figure: Locator) {
 	);
 }
 
+async function expectModeIndicator(figure: Locator) {
+	const selected = figure.locator('input[type="radio"]:checked + span');
+	const other = figure.locator('input[type="radio"]:not(:checked) + span');
+	// Keep the selection visible without color, even when focus moves away.
+	await expect(selected).toHaveCSS("text-decoration-line", "underline");
+	await expect(other).toHaveCSS("text-decoration-line", "none");
+	const accent = await figure
+		.page()
+		.locator(".language-switch a[aria-current] span")
+		.evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect(selected).toHaveCSS("background-color", accent);
+}
+
 test("the two timelines have independent, keyboard-operable controls and a common time scale", async ({
 	page,
 }) => {
@@ -51,6 +64,7 @@ test("the two timelines have independent, keyboard-operable controls and a commo
 	await expect(second).toBeVisible();
 	const status = first.getByRole("status");
 	await expect(status).toContainText("所要時間 6分");
+	await expectModeIndicator(first);
 	const [build, check, lint] = await bars(first);
 	expect(build.right).toBeCloseTo(check.left, 0);
 	expect(check.right).toBeCloseTo(lint.left, 0);
@@ -69,6 +83,7 @@ test("the two timelines have independent, keyboard-operable controls and a commo
 	);
 	const slider = first.getByRole("slider", { name: "Lint" });
 	await slider.press("End");
+	await expectModeIndicator(first);
 	await expect(slider).toHaveAttribute("aria-valuetext", "10分");
 	await expect(status).toContainText("所要時間 10分");
 	await expect(second.getByRole("radio", { name: "直列実行" })).toBeChecked();
@@ -79,6 +94,7 @@ test("the two timelines have independent, keyboard-operable controls and a commo
 	await expect(reset).toBeDisabled();
 	await expect(slider).toHaveValue("1");
 	await expect(first.getByRole("radio", { name: "直列実行" })).toBeChecked();
+	await expectModeIndicator(first);
 	await expect(status).toContainText("所要時間 6分");
 });
 
@@ -100,6 +116,7 @@ test("English timeline fits a narrow dark screen even at maximum duration", asyn
 	}
 	await expect(figure.getByRole("status")).toContainText("Elapsed 30 min");
 	await figure.getByRole("radio", { name: "Parallel" }).check();
+	await expectModeIndicator(figure);
 	await expect(figure.getByRole("status")).toContainText("Elapsed 20 min");
 	await expect(figure.getByText("10 min saved", { exact: true })).toBeVisible();
 	await expect(figure.locator("rect[data-job=Lint]")).not.toHaveCSS(

@@ -112,11 +112,19 @@ for (const item of cases) {
 			await expect(page.locator("main [data-am-title]").first()).toBeVisible();
 			await expect(page.locator("iframe")).toHaveCount(0);
 		}
-		// Local and PR builds never fetch the production analytics report.
-		if (path === "/")
+		if (path === "/") {
+			const headings = [];
+			if (hasPosts) headings.push(english ? "Categories" : "カテゴリ");
+			if (posts.some((post) => post.ja?.tags.length))
+				headings.push(english ? "Tags" : "タグ");
+			await expect(
+				page.locator("#sidebar-sticky").getByRole("heading", { level: 2 }),
+			).toHaveText(headings);
+			// Local and PR builds never fetch the production analytics report.
 			await expect(
 				page.locator("[data-post-views], #popular-heading, #popular-posts"),
 			).toHaveCount(0);
+		}
 		const skip = page.getByRole("link", {
 			name: english ? "Skip to main content" : "本文へスキップ",
 			exact: true,
