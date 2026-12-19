@@ -22,11 +22,15 @@ const messages = {
 	},
 };
 
+const SEARCH_DELAY_MS = 300;
+
 // Keep the query and its results together across desktop/mobile resizes.
 let keyword = $state("");
 let result = $state<SearchResult[]>([]);
 let notice = $state<"empty" | "error" | null>(null);
-let waitingForPagefind: HTMLInputElement | null = null;
+let composingInput: HTMLInputElement | null = null;
+let searchTimer: number | undefined;
+let waitingForPagefind: (() => void) | null = null;
 let latestSearchRequest = 0;
 
 const fakeResult: SearchResult[] = [
@@ -60,23 +64,54 @@ function showDesktopResults(input: HTMLInputElement, show: boolean) {
 		?.classList.toggle("float-panel-closed", !show);
 }
 
-async function search(input: HTMLInputElement) {
-	const requestId = ++latestSearchRequest;
-	const query = input.value.trim();
+function cancelPendingSearch() {
+	// Invalidate in-flight results as soon as editing starts, before the debounce.
+	latestSearchRequest++;
+	window.clearTimeout(searchTimer);
 	waitingForPagefind = null;
-	notice = null;
+}
+
+function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
+	const input = event.currentTarget;
+	cancelPendingSearch();
+	if (event.type === "compositionstart") composingInput = input;
+	if (event.type === "compositionend") {
+		composingInput = null;
+		// Some IMEs don't fire another input event to update bind:value.
+		keyword = input.value;
+	}
+	if (composingInput === input || (event instanceof InputEvent && event.isComposing)) return;
+
+	const query = input.value.trim();
 	if (!query) {
+		notice = null;
 		result = [];
 		showDesktopResults(input, false);
 		return;
 	}
+	// Don't leave an empty desktop panel while replacing a status message.
+	if (notice) {
+		notice = null;
+		showDesktopResults(input, false);
+	}
+	const run = () => void search(input, query);
+	if (event.type === "focus") {
+		run();
+		return;
+	}
+	// A trailing input after compositionend replaces the same timer.
+	searchTimer = window.setTimeout(run, SEARCH_DELAY_MS);
+}
 
+async function search(input: HTMLInputElement, query: string) {
+	const requestId = latestSearchRequest;
+	waitingForPagefind = null;
 	const pagefind = window.pagefind;
 	if (import.meta.env.DEV) {
 		result = fakeResult;
 	} else if (pagefind === undefined) {
 		// Retry only the most recent query when the loader finishes.
-		waitingForPagefind = input;
+		waitingForPagefind = () => void search(input, query);
 		return;
 	} else if (pagefind === null) {
 		result = [];
@@ -106,23 +141,18 @@ onMount(() => {
 	const controller = new AbortController();
 	const { signal } = controller;
 	document.addEventListener("swup:visit:start", () => {
-		latestSearchRequest++;
-		waitingForPagefind = null;
+		composingInput = null;
+		cancelPendingSearch();
 	}, { signal });
 
-	const resumeSearch = () => {
-		if (waitingForPagefind) void search(waitingForPagefind);
-	};
+	const resumeSearch = () => waitingForPagefind?.();
 	document.addEventListener("pagefindready", resumeSearch, { signal });
 	document.addEventListener("pagefindloaderror", resumeSearch, { signal });
-	return () => controller.abort();
+	return () => {
+		cancelPendingSearch();
+		controller.abort();
+	};
 });
-
-function handleSearchInput(event: Event) {
-	if (event.currentTarget instanceof HTMLInputElement) {
-		void search(event.currentTarget);
-	}
-}
 </script>
 
 <!-- search bar for desktop view -->
@@ -133,6 +163,7 @@ function handleSearchInput(event: Event) {
     <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
     <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search, locale)}</label>
     <input id="site-search-desktop" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+           oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
            oninput={handleSearchInput} onfocus={handleSearchInput}
            class="h-full w-48 xl:w-60 pl-10 pr-3 text-sm text-75 bg-transparent outline-0"
     >
@@ -156,6 +187,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
         <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
         <label class="sr-only" for="site-search-mobile">{i18n(I18nKey.search, locale)}</label>
         <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+               oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
                oninput={handleSearchInput}
                class="h-full w-full min-w-0 pl-10 pr-3 text-[16px] text-75 bg-transparent outline-0"
         >
