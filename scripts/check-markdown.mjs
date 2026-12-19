@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GithubAlertType } from "remark-github-admonitions-to-directives";
 import { visit } from "unist-util-visit";
+import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
 const admonitions = new Set(
@@ -10,6 +11,8 @@ const admonitions = new Set(
 );
 const cardHint =
 	'GitHub カードは ::github{repo="owner/repo"} の形式で単独の行に書いてください。';
+const diagramHint =
+	'図は ::diagram{id="pipeline-timeline"} の形式で単独の行に書き、登録済みの ID を1つだけ指定してください。';
 const repoName = /^[a-z0-9][a-z0-9_-]*\/(?!\.{1,2}$)[a-z0-9_.-]+$/i;
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -29,6 +32,13 @@ function hasClosingFence(node, raw, fence) {
 
 function checkDirective(node, raw, error, record) {
 	const { name, type, children, attributes } = node;
+	if (name === "diagram") {
+		// remark collapses duplicate attributes and drops empty labels.
+		const id = type === "leafDirective" && parseDiagramDirective(raw);
+		if (id) record(`diagram:${id}`);
+		else error(diagramHint);
+		return;
+	}
 	if (name === "github") {
 		if (
 			type !== "leafDirective" ||
@@ -101,10 +111,16 @@ function checkAlert(node, error, record) {
 
 function malformedDirective(text) {
 	if (/::[ \t]*github[ \t]*(?:\{|\[)/i.test(text)) return cardHint;
+	if (
+		/::[ \t]*diagram[ \t]*(?:\{|\[)/i.test(text) ||
+		/(?:^|\s)::diagram\b/i.test(text)
+	)
+		return diagramHint;
 	const match = text.match(/^[ \t>]*(:{2,})[ \t]*([\w-]*)[ \t]*(.*)$/);
 	if (!match) return;
 	const [, fence, name, rest] = match;
 	if (name === "github") return cardHint;
+	if (name === "diagram") return diagramHint;
 	if (
 		admonitions.has(name) ||
 		rest.startsWith("{") ||

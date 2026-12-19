@@ -2,12 +2,13 @@ import MarkdownIt from "markdown-it";
 import container from "markdown-it-container";
 import sanitizeHtml from "sanitize-html";
 import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
+import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 
 /*
  * RSS renders post bodies with markdown-it instead of the site's unified
  * pipeline (per Astro's recommended feed setup), so the pieces that must not
  * be lost in feeds are reproduced here: the legal promotion notice, the
- * rel="sponsored" marking, and a plain-HTML fallback for admonitions.
+ * rel="sponsored" marking, and plain-HTML fallbacks for admonitions and diagrams.
  */
 
 const ADMONITION_NAMES = ["note", "tip", "important", "warning", "caution"];
@@ -16,6 +17,83 @@ const PROMOTION_NOTICE_HTML =
 	"<p>本記事はプロモーション (紹介リンク) を含みます</p>\n";
 
 const parser = new MarkdownIt();
+
+// markdown-it has no remark-math equivalent here. Keep a fenced formula
+// containing a diagram example literal without changing other feed content.
+parser.block.ruler.before(
+	"fence",
+	"diagram_in_math",
+	(state, line, end, silent) => {
+		if (state.sCount[line] - state.blkIndent >= 4) return false;
+		const readLine = (i) =>
+			state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]);
+		const fence = readLine(line).match(/^(\${2,})[^$]*$/)?.[1];
+		if (!fence) return false;
+		let containsDiagram = false;
+		for (let i = line + 1; i < end; i++) {
+			const part = readLine(i);
+			if (part.startsWith(fence) && /^\$+\s*$/.test(part)) {
+				if (!containsDiagram) return false;
+				if (silent) return true;
+				state.push("paragraph_open", "p", 1);
+				state.push("text", "", 0).content = state.getLines(
+					line,
+					i + 1,
+					state.blkIndent,
+					false,
+				);
+				state.push("paragraph_close", "p", -1);
+				state.line = i + 1;
+				return true;
+			}
+			if (parseDiagramDirective(part)) containsDiagram = true;
+		}
+		return false;
+	},
+	{ alt: ["paragraph"] },
+);
+
+// Use a block rule so markdown-it keeps code samples literal and handles
+// the indentation of directives inside lists and quotations.
+parser.block.ruler.before(
+	"fence",
+	"diagram",
+	(state, line, _end, silent) => {
+		if (state.sCount[line] - state.blkIndent >= 4) return false;
+		const start = state.bMarks[line] + state.tShift[line];
+		const id = parseDiagramDirective(
+			state.src.slice(start, state.eMarks[line]),
+		);
+		const diagram = getDiagram(id, state.env.locale);
+		if (!diagram) return false;
+		if (silent) return true;
+
+		const token = state.push("diagram", "p", 0);
+		token.meta = diagram;
+		token.map = [line, line + 1];
+		state.line = line + 1;
+		return true;
+	},
+	{ alt: ["paragraph", "reference", "blockquote", "list"] },
+);
+parser.renderer.rules.diagram = (
+	tokens,
+	index,
+	_options,
+	{ locale, postUrl },
+) => {
+	const { title, summary } = tokens[index].meta;
+	const { escapeHtml } = parser.utils;
+	const label =
+		locale === "en"
+			? "Explore the interactive diagram in the article"
+			: "記事で図解を操作する";
+	const link = postUrl
+		? `<br><a href="${escapeHtml(postUrl.href)}">${label}</a>`
+		: "";
+	return `<p><strong>${escapeHtml(title)}</strong><br>${escapeHtml(summary)}${link}</p>\n`;
+};
+
 for (const name of ADMONITION_NAMES) {
 	parser.use(container, name, {
 		render(tokens, idx) {
@@ -59,11 +137,15 @@ function markSponsoredLink(tagName, attribs) {
  * Renders a post's markdown body to sanitized feed HTML.
  *
  * @param {string} markdown
- * @param {{ promotion?: boolean, locale?: "ja" | "en" }} [options]
+ * @param {{ promotion?: boolean, locale?: "ja" | "en", postUrl?: URL }} [options]
  * @returns {string}
  */
 export function renderFeedContent(markdown, options = {}) {
-	const html = sanitizeHtml(parser.render(markdown), {
+	const body = parser.render(markdown, {
+		locale: options.locale ?? "ja",
+		postUrl: options.postUrl,
+	});
+	const html = sanitizeHtml(body, {
 		allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
 		allowedAttributes: {
 			...sanitizeHtml.defaults.allowedAttributes,
