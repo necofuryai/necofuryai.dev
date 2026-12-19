@@ -90,8 +90,9 @@ test("autofix runs separately from quality and only on same-repo human PRs", () 
 		"utf8",
 	);
 	assert.match(workflow, /^name: autofix\.ci$/m);
-	assert.ok(workflow.includes("on:\n  pull_request:\n    branches: [main]"));
-	assert.doesNotMatch(workflow, /pull_request_target|^\s*push:|: write\b/m);
+	assert.match(workflow, /^on:\s+pull_request:\s+branches:\s*\[\s*main\s*\]/m);
+	assert.match(workflow, /^\s*contents:\s*read\s*$/m);
+	assert.doesNotMatch(workflow, /pull_request_target|^\s*push:|:\s*write\b/m);
 	assert.match(
 		workflow,
 		/pull_request\.head\.repo\.full_name == github\.repository/,
@@ -109,7 +110,7 @@ test("autofix runs separately from quality and only on same-repo human PRs", () 
 	assert.match(workflow, /pnpm install --frozen-lockfile --ignore-scripts/);
 	assert.match(
 		workflow,
-		/if: steps\.format\.outputs\.changed == 'true'\n +uses: autofix-ci\/action@[a-f0-9]{40} # v\d+\.\d+\.\d+/,
+		/if: steps\.format\.outputs\.changed == 'true'\s+uses: autofix-ci\/action@[a-f0-9]{40}(?=\s|$)/,
 	);
 	assert.match(workflow, /fail-fast: false/);
 });

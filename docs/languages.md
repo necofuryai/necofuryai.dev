@@ -1,6 +1,6 @@
 # Japanese and English pages
 
-The default language is Japanese. English pages use the same paths prefixed with `/en/`. For example, `/about/` and `/en/about/` share the template in `src/pages/about.astro`. The English wrapper in `src/pages/en/` renders it at the second URL. Keep both paths in `tests/ui/pages.spec.ts`.
+The default language is Japanese. English pages use the same paths prefixed with `/en/`. For example, `/about/` and `/en/about/` share the template in `src/pages/about.astro`. The English wrapper in `src/pages/en/` renders it at the second URL. Keep both paths in [the shared route cases](../tests/ui/routes.ts).
 
 ## Translating a post
 

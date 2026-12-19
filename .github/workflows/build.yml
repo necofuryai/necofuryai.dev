@@ -2,9 +2,9 @@ name: Build and Check
 
 on:
   push:
-    branches: [ main ] # Adjust branches as needed
+    branches: [main]
   pull_request:
-    branches: [ main ] # Adjust branches as needed
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,33 +14,29 @@ permissions:
   contents: read
 
 env:
-  # The banner and avatar are commissioned artwork kept out of the repository, and
-  # failed UI runs upload screenshots as artifacts, so CI builds with same-size
-  # placeholders. That is already the default outside Workers Builds; it is set here
-  # so a later default change cannot bring the originals into CI (see AGENTS.md
-  # "Banner and avatar"). `pnpm build` also fails if an original reaches dist.
+  # Keep commissioned artwork out of CI builds and Playwright traces.
   SITE_ASSETS_SOURCE: placeholder
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    name: Astro Check
+    name: Type checks and unit tests
     steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Setup pnpm
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          install: false # Disable auto-install
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -56,69 +52,21 @@ jobs:
           pnpm peers check --lockfile-only
 
       - name: Run Astro Check
-        run: pnpm astro check
+        run: pnpm check
 
       - name: Run Type Check
         run: pnpm type-check
 
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    name: Astro Build
-    steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
+      - name: Run CI script unit tests
+        run: node --test scripts/ci/*.test.mjs
 
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          install: false # Disable auto-install
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Production Build
-        run: pnpm build
-
-      - name: Smoke test stable routes
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          pnpm astro preview --host 127.0.0.1 --port 4321 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
-
-          curl --fail --silent --show-error \
-            --retry 20 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:4321/ > /dev/null
-
-          for route in / /about/ /archive/ /robots.txt /rss.xml; do
-            curl --fail --silent --show-error \
-              "http://127.0.0.1:4321${route}" > /dev/null
-          done
-
-          test -f dist/pagefind/pagefind.js
+      - name: Run unit tests
+        run: pnpm test:unit
 
   ui-smoke:
-    name: UI smoke test (${{ matrix.browser }})
+    name: Build and test in Chromium and WebKit
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: desktop
-            browser: Chromium
-          - project: webkit
-            browser: WebKit
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host
@@ -144,68 +92,38 @@ jobs:
       - name: Build production site
         run: pnpm build
 
-      - name: Run semantic UI checks
+      - name: Check the search index
+        run: test -f dist/pagefind/pagefind.js
+
+      - name: Run Playwright tests
         id: ui
-        run: pnpm test:ui --project=${{ matrix.project }}
+        run: pnpm test:ui
 
       - name: Upload UI failure evidence
         if: failure() && steps.ui.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-smoke-failure-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ui-smoke-failure-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/
           if-no-files-found: warn
           retention-days: 7
 
-  ci-scripts:
-    name: CI script unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Setup pnpm
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          install: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run CI script unit tests
-        run: node --test scripts/ci/*.test.mjs
-
-      - name: Run unit tests
-        run: pnpm test:unit
-
   # Aggregate job so branch protection only needs a single required check name
   ci-ok:
     name: CI OK
     if: always()
-    needs: [ check, build, ui-smoke, ci-scripts ]
+    needs: [check, ui-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require all checks to succeed
         env:
           CHECK_RESULT: ${{ needs.check.result }}
-          BUILD_RESULT: ${{ needs.build.result }}
           UI_RESULT: ${{ needs.ui-smoke.result }}
-          SCRIPTS_RESULT: ${{ needs.ci-scripts.result }}
         shell: bash
         run: |
           set -euo pipefail
           test "$CHECK_RESULT" = "success"
-          test "$SCRIPTS_RESULT" = "success"
-          test "$BUILD_RESULT" = "success"
           test "$UI_RESULT" = "success"

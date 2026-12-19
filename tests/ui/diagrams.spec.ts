@@ -1,12 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { sitePosts } from "./post-sources";
-
-// The empty archive links to About, which uses the same Markdown renderer.
-const posts = sitePosts();
-const firstPost =
-	posts.find((post) => post.slug === "hello-world" && post.ja) ??
-	posts.find((post) => post.ja);
-const markdownPath = firstPost ? `/posts/${firstPost.slug}/` : "/about/";
+import { firstPost, articlePath as markdownPath } from "./routes";
 
 // Exercise the real production bundle and Swup navigation without publishing
 // a demo article. The unit test checks the Markdown that produces these hosts.

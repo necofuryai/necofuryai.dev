@@ -29,14 +29,14 @@ pnpm build
 ### Chromium と WebKit で動作を確認する
 
 初回と Playwright の更新後は、`pnpm exec playwright install chromium webkit` でテスト用のブラウザを用意します。
-UI テストではプレースホルダー画像を使ってサイトをビルドしてください。Playwright がプレビューサーバーを起動し、両方のブラウザで同じテストを実行します。
+UI テストではプレースホルダー画像を使ってサイトをビルドしてください。Playwright がプレビューサーバーを起動し、両方のブラウザでページの表示と操作を確認します。RSS、サイトマップ、記事の公開範囲など、配信ファイルの検査は Chromium で一度だけ実行します。
 
 ```sh
 pnpm build
 pnpm test:ui
 ```
 
-失敗したテストを再現するときは、`pnpm test:ui --project=desktop` で Chromium、`pnpm test:ui --project=webkit` で WebKit に絞れます。CI ではブラウザ別に並列実行し、両方の成功を `CI OK` の条件にしています。
+失敗したテストを再現するときは、`pnpm test:ui --project=desktop` で Chromium、`pnpm test:ui --project=webkit` で WebKit に絞れます。CI では一度ビルドしたサイトを両ブラウザで並列にテストします。`CI OK` には両方の成功が必要です。
 
 ### Markdown の構文を確認する
 
