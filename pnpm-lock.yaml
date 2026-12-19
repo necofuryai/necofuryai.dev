@@ -162,6 +162,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@expo-google-fonts/zen-kaku-gothic-new':
+        specifier: 0.4.2
+        version: 0.4.2
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -707,6 +710,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@expo-google-fonts/zen-kaku-gothic-new@0.4.2':
+    resolution: {integrity: sha512-1iK8BZTAat1kcvYwZgVRtudDSvAKu+mt8ZC1ifA8phzSEICPkF0XtP7wbI+oQjOCcUFDQ+3cQ9IKKHkqey6krQ==}
 
   '@expressive-code/core@0.44.4':
     resolution: {integrity: sha512-dkn3fyIZeHaqQCnpX5ESSR7eI9FMeLFiKDCzFliFy2SPog6sf9NFmiO9wzvEMfgmL8GMWK6P25l6JYLP2wRoLA==}
@@ -3668,6 +3674,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@expo-google-fonts/zen-kaku-gothic-new@0.4.2': {}
 
   '@expressive-code/core@0.44.4':
     dependencies:

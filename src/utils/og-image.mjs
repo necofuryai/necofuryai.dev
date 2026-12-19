@@ -16,22 +16,30 @@ export const DEFAULT_OG_IMAGE = Object.freeze({
 	alt: "necofuryai.dev のバナーイラスト (イラスト: こでびる)",
 });
 
+// Relative covers are rendered by astro:assets in the article, but have no
+// public URL at the point where the social metadata is prepared.
+export function hasPublicCover(image) {
+	return Boolean(
+		image && (image.startsWith("/") || /^https?:\/\//.test(image)),
+	);
+}
+
 /*
  * Resolves the absolute URL for og:image, twitter:image, and JSON-LD. An
  * http(s) URL and a path under public/ (starting with "/") are used as given;
  * anything else (no image, an empty string, or a relative cover that
  * astro:assets resolves at build time and the head cannot reference) falls
- * back to the default image. Only the default image has a known size and alt
- * text, so the result says whether it was used. toUrl is url() from
- * url-utils.ts, which adds BASE_URL.
+ * back to the default image. The caller attaches metadata for the default
+ * image or a generated post card. toUrl is url() from url-utils.ts, which
+ * adds BASE_URL.
  */
 export function resolveOgImage(image, site, toUrl) {
 	if (!site) return undefined;
-	if (image && /^https?:\/\//.test(image)) {
-		return { url: image, isDefault: false };
-	}
-	if (image?.startsWith("/")) {
-		return { url: new URL(toUrl(image), site).href, isDefault: false };
+	if (hasPublicCover(image)) {
+		const url = image.startsWith("/")
+			? new URL(toUrl(image), site).href
+			: image;
+		return { url, isDefault: false };
 	}
 	return {
 		url: new URL(toUrl(DEFAULT_OG_IMAGE.path), site).href,

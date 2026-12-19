@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import sharp from "sharp";
 import { openSourceContributions } from "../../src/data/open-source";
 import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
@@ -3007,13 +3008,119 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 	await expect(avatar).toHaveAttribute("width", "1024");
 });
 
-test("pages share the prepared 1200x630 JPEG as the default social image", async ({
+async function readPostImages(page: Page, path: string) {
+	const response = await page.request.get(path, { maxRedirects: 0 });
+	expect(response.status(), path).toBe(200);
+	// Social crawlers read the initial HTML. Keep duplicates visible in the arrays.
+	return page.evaluate(
+		(html) => {
+			const { head } = new DOMParser().parseFromString(html, "text/html");
+			const meta = (key: string) => {
+				const attr = key.startsWith("og:") ? "property" : "name";
+				return Array.from(
+					head.querySelectorAll<HTMLMetaElement>(`meta[${attr}="${key}"]`),
+					(tag) => tag.content,
+				);
+			};
+			return {
+				og: meta("og:image"),
+				twitter: meta("twitter:image"),
+				card: meta("twitter:card"),
+				type: meta("og:image:type"),
+				width: meta("og:image:width"),
+				height: meta("og:image:height"),
+				alt: meta("og:image:alt"),
+				twitterAlt: meta("twitter:image:alt"),
+				jsonLd: Array.from(
+					head.querySelectorAll('script[type="application/ld+json"]'),
+					(script) => {
+						const data = JSON.parse(script.textContent ?? "");
+						return { type: data["@type"], image: data.image };
+					},
+				),
+			};
+		},
+		await response.text(),
+	);
+}
+
+test("published posts share their social image across metadata and generate only the required cards", async ({
+	page,
+}) => {
+	const cards: string[] = [];
+	for (const post of posts) {
+		if (!post.ja) continue;
+		let originalImage: string | undefined;
+		for (const locale of locales) {
+			const { pathname } = postUrl(post.slug, locale);
+			const images = await readPostImages(page, pathname);
+			const source = post[locale] ?? post.ja;
+			const cover = /^https?:\/\//.test(source.image)
+				? source.image
+				: source.image.startsWith("/")
+					? new URL(source.image, SITE_ORIGIN).href
+					: undefined;
+			const image = cover ?? images.og[0] ?? "";
+			const title =
+				source.title.trim() ||
+				(locale === "en" && post.en ? "Untitled" : "無題");
+			const alt = cover ? [] : [`${title} — necofuryai.dev`];
+			expect(images, pathname).toEqual({
+				og: [image],
+				twitter: [image],
+				card: ["summary_large_image"],
+				type: cover ? [] : ["image/png"],
+				width: cover ? [] : ["1200"],
+				height: cover ? [] : ["630"],
+				alt,
+				twitterAlt: alt,
+				jsonLd: [{ type: "BlogPosting", image }],
+			});
+			if (locale === "ja") originalImage = image;
+			if (!post[locale]) {
+				expect(image, pathname).toBe(originalImage);
+			} else if (!cover) {
+				const file = image.slice(image.lastIndexOf("/") + 1);
+				expect(file, pathname).toMatch(
+					new RegExp(`^${locale}-[0-9a-f]{20}\\.png$`),
+				);
+				expect(image, pathname).toBe(`${SITE_ORIGIN}/post-cards/${file}`);
+				cards.push(file);
+			}
+		}
+	}
+
+	// A draft, fallback or orphan must not leave an unreferenced file behind.
+	// Comparing arrays also catches two posts accidentally sharing one filename.
+	const directory = new URL("../../dist/post-cards/", import.meta.url);
+	const files = existsSync(directory) ? readdirSync(directory) : [];
+	expect(files.sort()).toEqual(cards.sort());
+	for (const file of cards) {
+		// Only fetch validated filenames from the local preview, never a cover URL.
+		const response = await page.request.get(`/post-cards/${file}`, {
+			maxRedirects: 0,
+		});
+		expect(response.status(), file).toBe(200);
+		expect(response.headers()["content-type"], file).toMatch(/^image\/png\b/);
+		const body = await response.body();
+		expect(body.equals(readFileSync(new URL(file, directory))), file).toBe(
+			true,
+		);
+		expect(await sharp(body).metadata(), file).toMatchObject({
+			format: "png",
+			width: 1200,
+			height: 630,
+		});
+	}
+});
+
+test("non-post pages share the prepared 1200x630 JPEG as the default social image", async ({
 	page,
 	request,
 }) => {
 	// CI は仮の画像から切り抜く。URL、寸法の宣言、配信の形式は本番と同じになる
 	const expected = "https://necofuryai.dev/og/witch-banner.jpg";
-	for (const path of ["/", "/posts/hello-world/"]) {
+	for (const path of ["/", "/en/"]) {
 		await page.goto(path, { waitUntil: "load" });
 		const meta = (selector: string) => page.locator(`head ${selector}`);
 		await expect(meta('meta[property="og:image"]')).toHaveAttribute(
@@ -3045,12 +3152,10 @@ test("pages share the prepared 1200x630 JPEG as the default social image", async
 			/こでびる/,
 		);
 	}
-	// 記事の JSON-LD も同じ画像を指す
-	const jsonLd = await readJsonLd(page);
-	expect(jsonLd.image).toBe(expected);
-
 	// request は page.route を通らないので、外部への中断の対象にならない
-	const response = await request.get(new URL(expected).pathname);
+	const response = await request.get(new URL(expected).pathname, {
+		maxRedirects: 0,
+	});
 	expect(response.status()).toBe(200);
 	expect(response.headers()["content-type"]).toMatch(/^image\/jpeg\b/);
 	expect([...(await response.body()).subarray(0, 3)]).toEqual([

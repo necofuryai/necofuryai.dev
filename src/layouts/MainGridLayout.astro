@@ -15,6 +15,7 @@ import {
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 } from "../constants/constants";
 import { getLocale } from "../i18n/translation";
+import type { OgImageSource } from "../utils/url-utils";
 import Layout from "./Layout.astro";
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
 	hasEnglish?: boolean;
 	setOGTypeArticle?: boolean;
 	headings?: MarkdownHeading[];
-	image?: string;
+	image?: OgImageSource;
 	canonical?: boolean;
 }
 
