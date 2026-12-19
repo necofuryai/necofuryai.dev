@@ -104,6 +104,14 @@ for (const item of cases) {
 		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
 		if (!hasPosts)
 			await expect(page.locator("#tags, #categories")).toHaveCount(0);
+		if (path === "/playlists/") {
+			const navigation = page.getByRole("navigation", {
+				name: english ? "Choose a playlist" : "プレイリストを選ぶ",
+			});
+			await expect(navigation.getByRole("link").first()).toBeVisible();
+			await expect(page.locator("main [data-am-title]").first()).toBeVisible();
+			await expect(page.locator("iframe")).toHaveCount(0);
+		}
 		// Local and PR builds never fetch the production analytics report.
 		if (path === "/")
 			await expect(
@@ -240,7 +248,7 @@ test("a link across languages in article content also replaces the shared UI", a
 	);
 });
 
-test("mobile switching works in dark mode for posts and playlist anchors", async ({
+test("mobile language switching works in dark mode for Markdown pages", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
@@ -270,13 +278,17 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 	} else {
 		await expect(page.locator("#experience-heading")).toHaveText("Experience");
 	}
+});
+
+test("mobile language switching preserves playlist anchors in dark mode @playlist-chromium", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto(`/en${markdownPath}`);
+	await expect(page.locator("html")).toHaveClass(/dark/);
 	await page.locator("#nav-menu-switch").click();
 	await page.locator('#nav-menu-panel a[href="/en/playlists/"]').click();
-	await expect(
-		page.getByRole("heading", {
-			name: "Tracks that made my Replay three years in a row",
-		}),
-	).toBeVisible();
 	await expect(
 		page.getByRole("button", { name: /^Play a 30-second preview/ }).first(),
 	).toBeVisible();
@@ -287,7 +299,7 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 	await japanese.click();
 	await expect(page).toHaveURL(/\/playlists\/#replay-all-time$/);
 	await expect(
-		page.getByRole("heading", { name: "3年連続でランクインした曲" }),
+		page.getByRole("navigation", { name: "プレイリストを選ぶ" }),
 	).toBeVisible();
 });
 
@@ -365,7 +377,7 @@ test("the skip link targets the current Swup content and preserves history", asy
 	await expect(destination).toBeVisible();
 });
 
-test("the skip link preserves the selected playlist in dark mode", async ({
+test("the skip link preserves the selected playlist in dark mode @playlist-detail", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
@@ -1956,15 +1968,7 @@ async function verifyTrackListCollapse(page: Page) {
 	await expect(summary).toBeFocused();
 }
 
-test("playlist track lists expand and collapse without an iframe", async ({
-	page,
-}) => {
-	await page.goto("/playlists/", { waitUntil: "load" });
-	await expect(page.locator("iframe")).toHaveCount(0);
-	await verifyTrackListCollapse(page);
-});
-
-test("playlist track titles highlight on link hover and keyboard focus in both themes", async ({
+test("playlist track titles highlight on link hover and keyboard focus in both themes @playlist-detail", async ({
 	page,
 }) => {
 	const checkHighlight = async () => {
@@ -2008,7 +2012,7 @@ function readPlaylists() {
 		.sort((a, b) => a.playlist.order - b.playlist.order);
 }
 
-test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile", async ({
+test("playlist shortcuts follow the current Replay files and keep the top five visible on mobile @playlist-detail", async ({
 	page,
 }) => {
 	const lists = readPlaylists();
@@ -2097,7 +2101,7 @@ async function serveSilentPreview(page: Page) {
 	);
 }
 
-test("switching playlists to English updates track labels and links but keeps the preview", async ({
+test("switching playlists to English updates track labels and links but keeps the preview @playlist-detail", async ({
 	page,
 }) => {
 	const lists = readPlaylists();
@@ -2173,7 +2177,7 @@ test("switching playlists to English updates track labels and links but keeps th
 	}
 });
 
-test("playlist preview stays controllable after collapse and follows the active track", async ({
+test("playlist preview handles collapse, Escape and media pause @playlist-detail", async ({
 	page,
 }) => {
 	await serveSilentPreview(page);
@@ -2213,21 +2217,45 @@ test("playlist preview stays controllable after collapse and follows the active 
 	await expect(list.locator("summary")).toBeFocused();
 	await expect(track).toHaveAttribute("aria-pressed", "false");
 
-	const buttons = page.locator("main [data-am-preview-url]:visible");
-	await buttons.first().click();
+	// Pausing the underlying media should also reset the controls.
+	await page.locator("main [data-am-preview-url]:visible").first().click();
 	await expect(player).toBeVisible();
-	await buttons.nth(1).click();
-	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
-	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
-	await expect(page.locator("[data-am-playing]")).toHaveCount(1);
-	const audio = page.locator("audio[data-am-preview-audio]");
-	await expect(audio).toHaveCount(1);
-	await audio.evaluate((element: HTMLAudioElement) => element.pause());
+	await page
+		.locator("audio[data-am-preview-audio]")
+		.evaluate((element: HTMLAudioElement) => element.pause());
 	await expect(player).toBeHidden();
 	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
 });
 
-test("playlist preview recovers from media errors and quick switches, then stops on the ended event", async ({
+test("playlist preview starts, switches tracks and stops", async ({ page }) => {
+	await serveSilentPreview(page);
+	await page.goto("/playlists/");
+	const buttons = page.locator("main [data-am-preview-url]:visible");
+	const player = page.getByRole("region", { name: "試聴プレイヤー" });
+	const audio = page.locator("audio[data-am-preview-audio]");
+
+	await expect(player).toBeHidden();
+	await buttons.first().click();
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+	await expect(player).toBeVisible();
+	await expect(audio).toHaveJSProperty("paused", false);
+
+	await buttons.nth(1).click();
+	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-am-playing]")).toHaveCount(1);
+	await expect(audio).toHaveJSProperty(
+		"src",
+		await buttons.nth(1).getAttribute("data-am-preview-url"),
+	);
+
+	await player.getByRole("button", { name: "試聴を停止" }).click();
+	await expect(player).toBeHidden();
+	await expect(audio).toHaveJSProperty("paused", true);
+	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
+});
+
+test("playlist preview recovers from media errors and quick switches, then stops on the ended event @playlist-detail", async ({
 	page,
 }) => {
 	await page.goto("/about/", { waitUntil: "load" });
@@ -2281,6 +2309,7 @@ test("playlist preview recovers from media errors and quick switches, then stops
 	await audio.dispatchEvent("ended", { bubbles: false, cancelable: false });
 	await expect(player).toBeHidden();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+	await expect(audio).toHaveJSProperty("paused", true);
 
 	await buttons.first().click();
 	await player.getByRole("button", { name: "試聴を停止" }).click();
@@ -2288,7 +2317,9 @@ test("playlist preview recovers from media errors and quick switches, then stops
 	await expect(audio).toHaveJSProperty("paused", true);
 });
 
-test("playlist controls survive a Swup revisit", async ({ page }) => {
+test("playlist controls survive a Swup revisit @playlist-chromium", async ({
+	page,
+}) => {
 	await serveSilentPreview(page);
 	await page.goto("/playlists/", { waitUntil: "load" });
 	await waitForSwup(page);

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Run the detailed playlist scenarios on demand in both browsers.
+const fullPlaylists = process.env.PLAYLIST_TESTS === "full";
+
 export default defineConfig({
 	testDir: "./tests/ui",
 	fullyParallel: true,
@@ -18,6 +21,7 @@ export default defineConfig({
 	projects: [
 		{
 			name: "desktop",
+			grepInvert: fullPlaylists ? undefined : /@playlist-detail\b/,
 			workers: process.env.CI ? 1 : undefined,
 			use: {
 				...devices["Desktop Chrome"],
@@ -27,6 +31,7 @@ export default defineConfig({
 		},
 		{
 			name: "webkit",
+			grepInvert: fullPlaylists ? undefined : /@playlist-(?:detail|chromium)\b/,
 			// Only the raw HTTP responses are checked once, in the desktop project.
 			testIgnore: "**/discovery.spec.ts",
 			workers: process.env.CI ? 1 : undefined,

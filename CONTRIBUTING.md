@@ -38,6 +38,14 @@ pnpm test:ui
 
 失敗したテストを再現するときは、`pnpm test:ui --project=desktop` で Chromium、`pnpm test:ui --project=webkit` で WebKit に絞れます。CI では一度ビルドしたサイトを両ブラウザで並列にテストします。`CI OK` には両方の成功が必要です。
 
+Playlists の表示と試聴の開始・曲の切り替え・停止は両ブラウザで、モバイルでの言語切り替えとページ再訪は Chromium で確認します。
+
+Playlists を変更したときは、ビルド後に次のコマンドで両ブラウザの詳細テストも実行できます。曲名の翻訳、キーボード操作、通信エラーからの復帰なども確認します。
+
+```sh
+PLAYLIST_TESTS=full pnpm test:ui --grep playlist
+```
+
 ### Markdown の構文を確認する
 
 `pnpm check:markdown` で公開対象の記事と About・Privacy の原稿を検査できます。執筆中の下書きも確認する場合は `pnpm check:markdown --include-drafts` を実行してください。どちらも原稿を書き換えません。
