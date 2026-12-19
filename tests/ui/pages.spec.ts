@@ -3,8 +3,28 @@ import { expect, type Page, test } from "@playwright/test";
 import { openSourceContributions } from "../../src/data/open-source";
 import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
+import { readPostSources } from "./post-sources";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
+const posts = readPostSources();
+const locales = ["ja", "en"] as const;
+type Locale = (typeof locales)[number];
+
+function postUrl(slug: string, locale: Locale) {
+	const prefix = locale === "en" ? "/en/posts/" : "/posts/";
+	const url = new URL(`${prefix}${slug}/`, SITE_ORIGIN);
+	if (!url.pathname.startsWith(prefix) || url.search || url.hash) {
+		throw new Error(`Invalid post slug: ${slug}`);
+	}
+	return url;
+}
+
+function publishedUrls(locale: Locale) {
+	return posts
+		.filter((post) => post[locale])
+		.map(({ slug }) => postUrl(slug, locale).href);
+}
+
 const AUTHOR = {
 	"@type": "Person",
 	"@id": `${SITE_ORIGIN}/about/#person`,
@@ -14,18 +34,18 @@ const AUTHOR = {
 };
 
 const japanesePages = [
-	{ path: "/", ready: 'a[href="/posts/hello-world/"]' },
+	{ path: "/", ready: 'main a[href^="/posts/"]' },
 	{ path: "/about/", ready: "main h1" },
 	{ path: "/privacy/", ready: "main h1" },
 	{ path: "/playlists/", ready: "main h1" },
-	{ path: "/archive/", ready: 'a[aria-label="Hello World"]' },
+	{ path: "/archive/", ready: 'main a[href^="/posts/"]' },
 	{ path: "/posts/hello-world/", ready: "#post-container" },
 ] as const;
 const cases = [
 	...japanesePages,
 	...japanesePages.map(({ path, ready }) => ({
 		path: `/en${path}`,
-		ready: ready.replace('href="/posts/', 'href="/en/posts/'),
+		ready: ready.replace("/posts/", "/en/posts/"),
 	})),
 ];
 
@@ -245,32 +265,59 @@ test.describe("static navigation", () => {
 	});
 });
 
-test("English and Japanese feeds include only their own published posts", async ({
-	request,
-}) => {
-	for (const [prefix, locale, heading] of [
-		["", "ja", "はじめに"],
-		["/en", "en", "Introduction"],
-	]) {
-		const response = await request.get(`${prefix}/rss.xml`);
-		expect(response.ok()).toBe(true);
-		const xml = await response.text();
-		expect(xml).toContain(`<language>${locale}</language>`);
-		expect(xml).toContain(
-			`<link>${SITE_ORIGIN}${prefix}/posts/hello-world/</link>`,
+async function readXml(page: Page, path: string, root: string) {
+	const response = await page.request.get(path, { maxRedirects: 0 });
+	expect(response.status(), path).toBe(200);
+	return page.evaluateHandle(
+		({ xml, root, path }) => {
+			const doc = new DOMParser().parseFromString(xml, "application/xml");
+			if (
+				doc.querySelector("parsererror") ||
+				doc.documentElement.localName !== root
+			) {
+				throw new Error(`Expected valid <${root}> XML at ${path}`);
+			}
+			return doc;
+		},
+		{ xml: await response.text(), root, path },
+	);
+}
+
+for (const locale of locales) {
+	test(`RSS lists exactly the published posts: ${locale}`, async ({ page }) => {
+		const path = locale === "en" ? "/en/rss.xml" : "/rss.xml";
+		const feed = await readXml(page, path, "rss");
+		const { language, items } = await feed.evaluate((doc) => ({
+			language: doc.querySelector("channel > language")?.textContent,
+			items: Array.from(doc.querySelectorAll("channel > item"), (item) => {
+				const html =
+					item.getElementsByTagNameNS("*", "encoded")[0]?.textContent ?? "";
+				const body = new DOMParser().parseFromString(html, "text/html");
+				return {
+					link: item.querySelector("link")?.textContent,
+					title: item.querySelector("title")?.textContent,
+					date: item.querySelector("pubDate")?.textContent,
+					heading: body.querySelector("h1,h2,h3,h4,h5,h6")?.textContent,
+				};
+			}),
+		}));
+		expect(language).toBe(locale);
+		// Compare arrays so a duplicated item cannot disappear into a Set.
+		expect(items.map((item) => item.link).sort()).toEqual(
+			publishedUrls(locale).sort(),
 		);
-		expect(xml).toContain(heading);
-		expect(xml).not.toContain("speak-review");
-		const links = [...xml.matchAll(/<item>.*?<link>(.*?)<\/link>/gs)].map(
-			(match) => match[1],
-		);
-		expect(links.length).toBeGreaterThan(0);
-		expect(
-			links.every((link) => link.startsWith(`${SITE_ORIGIN}${prefix}/posts/`)),
-		).toBe(true);
-		expect(new Set(links).size).toBe(links.length);
-	}
-});
+		const byLink = new Map(items.map((item) => [item.link, item]));
+		for (const post of posts) {
+			const source = post[locale];
+			if (!source || !post.ja) continue;
+			const url = postUrl(post.slug, locale).href;
+			const item = byLink.get(url);
+			expect(item?.title, url).toBe(source.title);
+			expect(item?.date, url).toBe(post.ja.published.toUTCString());
+			if (source.heading) expect(item?.heading, url).toBe(source.heading);
+		}
+	});
+}
 
 test("the English 404 is a localized Workers fallback without indexable metadata", async ({
 	page,
@@ -1128,35 +1175,129 @@ test("home names the author in its metadata and profile link at 320px", async ({
 });
 
 test("sitemap lists all indexable trailing-slash pages and excludes 404 and drafts", async ({
-	request,
+	page,
 }) => {
-	const indexResponse = await request.get("/sitemap-index.xml");
-	expect(indexResponse.status()).toBe(200);
-	const indexXml = await indexResponse.text();
-	expect(indexXml).toContain(`<loc>${SITE_ORIGIN}/sitemap-0.xml</loc>`);
-
-	const sitemapResponse = await request.get("/sitemap-0.xml");
-	expect(sitemapResponse.status()).toBe(200);
-	const sitemapXml = await sitemapResponse.text();
-	const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-		(match) => match[1],
+	const index = await readXml(page, "/sitemap-index.xml", "sitemapindex");
+	const sitemaps = await index.evaluate((doc) =>
+		Array.from(
+			doc.querySelectorAll("sitemap > loc"),
+			(loc) => loc.textContent ?? "",
+		),
 	);
-	expect(locs.length).toBeGreaterThan(0);
+	expect(sitemaps).toContain(`${SITE_ORIGIN}/sitemap-0.xml`);
+	const locs: string[] = [];
+	const alternates: string[] = [];
+	for (const url of sitemaps) {
+		const { origin, pathname } = new URL(url);
+		expect(origin).toBe(SITE_ORIGIN);
+		expect(pathname).toMatch(/^\/sitemap-\d+\.xml$/);
+		const sitemap = await readXml(page, pathname, "urlset");
+		const entries = await sitemap.evaluate((doc) => ({
+			locs: Array.from(
+				doc.querySelectorAll("url"),
+				(url) => url.querySelector("loc")?.textContent ?? "",
+			),
+			alternates: Array.from(
+				doc.querySelectorAll("url > [hreflang]"),
+				(link) => link.getAttribute("href") ?? "",
+			),
+		}));
+		locs.push(...entries.locs);
+		alternates.push(...entries.alternates);
+	}
+	const listed = new Set(locs);
+	expect(listed.size).toBe(locs.length);
+	for (const href of alternates) expect(listed.has(href), href).toBe(true);
+	const articles = [];
 	for (const loc of locs) {
 		expect(loc.startsWith(`${SITE_ORIGIN}/`), loc).toBe(true);
 		expect(loc.endsWith("/"), loc).toBe(true);
+		const { pathname } = new URL(loc);
+		expect(pathname).not.toMatch(/^\/(?:en\/)?404(?:\.html|\/)?$/);
+		if (/^\/(?:en\/)?posts\//.test(pathname)) {
+			// The per-post tests below check both routes, including unlisted ones.
+			articles.push(loc);
+		} else {
+			expect(pathname).not.toMatch(/^\/\//);
+			const response = await page.request.get(pathname, { maxRedirects: 0 });
+			expect(response.status(), loc).toBe(200);
+		}
 	}
-	for (const item of cases) {
+	for (const item of cases.filter((item) => !item.path.includes("/posts/"))) {
 		expect(locs).toContain(`${SITE_ORIGIN}${item.path}`);
 	}
-	expect(locs.filter((loc) => /\/404(?:\.html|\/)?$/.test(loc))).toEqual([]);
-	expect(locs).not.toContain(`${SITE_ORIGIN}/posts/speak-review/`);
-	expect(locs).not.toContain(`${SITE_ORIGIN}/en/posts/speak-review/`);
-	expect((await request.get("/en/posts/speak-review/")).status()).toBe(404);
-
-	const draftResponse = await request.get("/posts/speak-review/");
-	expect(draftResponse.status()).toBe(404);
+	expect(articles.sort()).toEqual(locales.flatMap(publishedUrls).sort());
 });
+
+for (const post of posts) {
+	test(`post publication and translation: ${post.slug}`, async ({ page }) => {
+		const ja = postUrl(post.slug, "ja").href;
+		const en = postUrl(post.slug, "en").href;
+		const bodies: Partial<Record<Locale, string>> = {};
+		for (const locale of locales) {
+			const { pathname, href } = postUrl(post.slug, locale);
+			const response = await page.request.get(pathname, { maxRedirects: 0 });
+			expect(response.status(), pathname).toBe(post.ja ? 200 : 404);
+			if (!post.ja) continue;
+
+			// Inspect the served HTML, before hydration or Swup can change the head.
+			const { text, ...actual } = await page.evaluate(
+				(html) => {
+					const doc = new DOMParser().parseFromString(html, "text/html");
+					const title = doc.querySelector("#post-container h1");
+					const body = doc.querySelector("#post-container .custom-md");
+					for (const node of body?.querySelectorAll("script, style") ?? [])
+						node.remove();
+					return {
+						text: body?.textContent?.trim(),
+						locale: doc.documentElement.lang,
+						title: title?.textContent?.trim(),
+						lang: body?.getAttribute("lang"),
+						notice: doc
+							.querySelector("#content-wrapper > p")
+							?.textContent?.trim(),
+						searchTitle: title?.hasAttribute("data-pagefind-body"),
+						searchBody: body?.hasAttribute("data-pagefind-body"),
+						canonical: Array.from(
+							doc.querySelectorAll('head link[rel="canonical"]'),
+							(link) => link.getAttribute("href"),
+						),
+						alternates: Array.from(
+							doc.querySelectorAll("head link[hreflang]"),
+							(link) => [
+								link.getAttribute("hreflang"),
+								link.getAttribute("href"),
+							],
+						).sort(),
+					};
+				},
+				await response.text(),
+			);
+			const fallback = locale === "en" && !post.en;
+			const source = post[locale] ?? post.ja;
+			bodies[locale] = text;
+			expect(actual, pathname).toEqual({
+				locale,
+				title: source.title,
+				lang: source.lang,
+				notice: fallback
+					? "This post is currently available in Japanese only."
+					: undefined,
+				searchTitle: !fallback,
+				searchBody: !fallback,
+				canonical: [fallback ? ja : href],
+				alternates: post.en
+					? [
+							["en", en],
+							["ja", ja],
+							["x-default", ja],
+						]
+					: [],
+			});
+		}
+		if (post.ja && !post.en) expect(bodies.en).toBe(bodies.ja);
+	});
+}
 
 test("post page renders a single title, links its author and emits no empty hash links", async ({
 	page,
@@ -1179,37 +1320,64 @@ test("archive renders SSR post links with UTC dates and filters query parameters
 	page,
 	request,
 }) => {
-	const response = await request.get("/archive/");
-	expect(response.status()).toBe(200);
-	const html = await response.text();
-	const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/);
-	expect(mainMatch).not.toBeNull();
-	// astro-island の props 属性ではなく、SSR で出力された中身だけを検査する
-	const islandMatch = mainMatch?.[1].match(
-		/<astro-island\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/astro-island>/,
-	);
-	expect(islandMatch).not.toBeNull();
-	const islandHtml = islandMatch?.[1] ?? "";
-	expect(islandHtml).toContain('href="/posts/hello-world/"');
-	const islandText = islandHtml
-		.replace(/<!--[\s\S]*?-->/g, "")
-		.replace(/<[^>]+>/g, " ");
-	expect(islandText).toMatch(/\b2026\b/);
-	expect(islandText).toMatch(/\b07-18\b/);
-	expect(islandText).not.toMatch(/\b07-17\b/);
-	expect(islandText).toContain("Hello World");
+	for (const locale of locales) {
+		const response = await request.get(
+			locale === "en" ? "/en/archive/" : "/archive/",
+		);
+		expect(response.status()).toBe(200);
+		// Only the rendered links count, not the serialized astro-island props.
+		const links = await page.evaluate(
+			(html) => {
+				const doc = new DOMParser().parseFromString(html, "text/html");
+				return Array.from(
+					doc.querySelectorAll("main astro-island a"),
+					(link) => ({
+						href: link.getAttribute("href"),
+						title: link.querySelector("span[lang]")?.textContent,
+						year: link.parentElement?.firstElementChild?.textContent
+							?.trim()
+							.slice(0, 4),
+						date: link.textContent?.trim().slice(0, 5),
+					}),
+				);
+			},
+			await response.text(),
+		);
+		const expected = posts.flatMap((post) => {
+			if (!post.ja) return [];
+			const date = post.ja.published.toISOString();
+			return [
+				{
+					href: decodeURI(postUrl(post.slug, locale).pathname),
+					title: (post[locale] ?? post.ja).title,
+					year: date.slice(0, 4),
+					date: date.slice(5, 10),
+				},
+			];
+		});
+		expect(links, locale).toHaveLength(expected.length);
+		expect(links, locale).toEqual(expect.arrayContaining(expected));
+	}
 
-	await page.goto("/archive/?tag=Blog", { waitUntil: "load" });
-	const helloWorld = page.locator('main a[href="/posts/hello-world/"]');
-	await expect(helloWorld).toBeVisible();
-	await expect(helloWorld).toContainText("07-18");
-	await expect(helloWorld).not.toContainText("07-17");
-
-	// SSR された全記事リストがハイドレーション後のクエリ絞り込みで実際に絞られることも確かめる
+	// Check the hydrated results separately from the unfiltered SSR list.
+	const links = page.locator("main astro-island a");
+	const tagged = posts.find((post) => post.ja?.tags.length);
+	if (tagged?.ja) {
+		const tag = tagged.ja.tags[0];
+		await page.goto(`/archive/?tag=${encodeURIComponent(tag)}`, {
+			waitUntil: "load",
+		});
+		const matches = posts.filter((post) => post.ja?.tags.includes(tag));
+		await expect(links).toHaveCount(matches.length);
+		const href = decodeURI(postUrl(tagged.slug, "ja").pathname);
+		const article = page.locator(`main a[href=${JSON.stringify(href)}]`);
+		await expect(article).toBeVisible();
+		await expect(article).toContainText(
+			tagged.ja.published.toISOString().slice(5, 10),
+		);
+	}
 	await page.goto("/archive/?tag=__nonexistent__", { waitUntil: "load" });
-	await expect(page.locator('main a[href="/posts/hello-world/"]')).toHaveCount(
-		0,
-	);
+	await expect(links).toHaveCount(0);
 });
 
 test("archive and privacy pages provide distinct meta descriptions", async ({
