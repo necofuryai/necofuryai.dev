@@ -18,8 +18,15 @@ test("contributions link to numbered GitHub items and related labels match their
 	}
 });
 
-test("a release links to its tag in the same repository", () => {
+test("a release links to its tag or version bump PR in the same repository", () => {
 	for (const { url, status } of openSourceContributions) {
+		// Cloudflare lists the changes in the plugin version bump PR without tagging a release.
+		if (url === "https://github.com/cloudflare/skills/pull/220") {
+			assert.equal(status.state, "released");
+			assert.equal(status.version, "1.0.3");
+			assert.equal(status.url, "https://github.com/cloudflare/skills/pull/254");
+			continue;
+		}
 		if (status.state !== "released") continue;
 		assert.equal(
 			status.url,

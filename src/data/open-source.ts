@@ -39,7 +39,21 @@ export const openSourceContributions = [
 			en: "Fixing OpenTelemetry documentation links",
 		},
 		url: "https://github.com/cloudflare/skills/pull/220",
-		status: { state: "merged" },
+		status: {
+			state: "released",
+			message: {
+				ja: {
+					before: "この修正は公式プラグイン ",
+					after: " に含まれています。",
+				},
+				en: {
+					before: "Included in version ",
+					after: " of the official Cloudflare plugin.",
+				},
+			},
+			version: "1.0.3",
+			url: "https://github.com/cloudflare/skills/pull/254",
+		},
 		summary: {
 			ja: "AI エージェント向けのリンク10件が HTML 版を参照していたため、リンク先を Markdown 版に変更しました。Workers 向けの設定ガイドへのリンクも追加し、リポジトリ内で参照している index.md の URL 全748件（重複を除く）が Markdown を返すことを確認しました。",
 			en: "I corrected ten links that directed AI agents to HTML pages instead of Markdown. I also added links to the Workers-specific setup guide and verified that all 748 distinct index.md URLs in the repository returned Markdown.",
