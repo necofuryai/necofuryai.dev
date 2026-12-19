@@ -70,6 +70,6 @@ test("a duplicate ID cannot silently replace another source", (t) => {
 	);
 });
 
-test("an empty scan cannot silently disable publication checks", (t) => {
-	assert.throws(() => readFixture(t, {}), /No post sources/);
+test("an empty blog has no post routes", (t) => {
+	assert.deepEqual(readFixture(t, {}), []);
 });

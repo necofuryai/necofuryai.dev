@@ -35,10 +35,10 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 
 ### UI smoke tests
 
-- In `tests/ui/pages.spec.ts`, cover new routes in both languages via `cases` (`japanesePages` for paired routes). Test non-HTML and error routes separately.
+- In `tests/ui/routes.ts`, cover new routes in both languages via `cases` (`japanesePages` for paired routes). Test non-HTML and error routes separately.
 - Preserve coverage. Assert against the DOM, geometry, served files and responses. No pixel diffs or committed baseline images.
 - For layout changes, inspect desktop, mobile and dark mode and add semantic assertions for important behavior. No saved screenshots needed.
-- Playwright starts `pnpm preview`. Run both projects with `pnpm test:ui`. Use `--project=desktop` (Chromium), `--project=webkit` (WebKit) or `--grep <pattern>` to narrow a diagnostic run. CI runs the full suite in each browser.
+- Playwright starts `pnpm preview`. Run both projects with `pnpm test:ui`. Use `--project=desktop` (Chromium), `--project=webkit` (WebKit) or `--grep <pattern>` to narrow a diagnostic run. CI builds once and runs UI interactions and layout checks in both browsers. Keep checks of raw HTTP responses in `tests/ui/discovery.spec.ts`. They run once in the desktop project.
 
 ### Feeds
 

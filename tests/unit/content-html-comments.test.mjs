@@ -55,6 +55,8 @@ function scanSafeNodes(node, blockLines) {
  * @returns {Promise<{ found: boolean, lines: number[] }>}
  */
 async function findStrayComments(source, { isPost }) {
+	// The syntax check already parses every manuscript. Only parse candidates here.
+	if (!source.includes(COMMENT_OPEN)) return { found: false, lines: [] };
 	const parsed = await parseMarkdown(source, { isPost });
 	if (!parsed) return { found: false, lines: [] };
 	const { body, tree, trimmedLines } = parsed;

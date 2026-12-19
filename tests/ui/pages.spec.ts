@@ -1,17 +1,19 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import sharp from "sharp";
 import { openSourceContributions } from "../../src/data/open-source";
 import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
-import { sitePosts } from "./post-sources";
+import {
+	articlePath,
+	cases,
+	firstPost,
+	hasPosts,
+	hello,
+	posts,
+	postUrl,
+	SITE_ORIGIN,
+} from "./routes";
 
-const SITE_ORIGIN = "https://necofuryai.dev";
-const posts = sitePosts();
-const hello = posts.find((post) => post.slug === "hello-world" && post.en);
-const firstPost = hello ?? posts.find((post) => post.ja);
-const hasPosts = Boolean(firstPost);
-const articlePath = firstPost ? `/posts/${firstPost.slug}/` : "/about/";
 const firstTag = firstPost?.ja?.tags[0];
 const archivePath = firstTag
 	? `/archive/?tag=${encodeURIComponent(firstTag)}`
@@ -19,24 +21,6 @@ const archivePath = firstTag
 // About stays searchable in both languages even without a translated post.
 const markdownPath = hello ? articlePath : "/about/";
 const searchQuery = hello ? "Hello" : "depatrol";
-const locales = ["ja", "en"] as const;
-type Locale = (typeof locales)[number];
-
-function postUrl(slug: string, locale: Locale) {
-	const prefix = locale === "en" ? "/en/posts/" : "/posts/";
-	const url = new URL(`${prefix}${slug}/`, SITE_ORIGIN);
-	if (!url.pathname.startsWith(prefix) || url.search || url.hash) {
-		throw new Error(`Invalid post slug: ${slug}`);
-	}
-	return url;
-}
-
-function publishedUrls(locale: Locale) {
-	return posts
-		.filter((post) => post[locale])
-		.map(({ slug }) => postUrl(slug, locale).href);
-}
-
 const AUTHOR = {
 	"@type": "Person",
 	"@id": `${SITE_ORIGIN}/about/#person`,
@@ -44,25 +28,6 @@ const AUTHOR = {
 	alternateName: "ねこふりゃい",
 	url: `${SITE_ORIGIN}/about/`,
 };
-
-const listReady = hasPosts
-	? 'main a[href^="/posts/"]'
-	: 'main [data-empty-posts] a[href="/about/"]';
-const japanesePages = [
-	{ path: "/", ready: listReady },
-	{ path: "/about/", ready: "main h1" },
-	{ path: "/privacy/", ready: "main h1" },
-	{ path: "/playlists/", ready: "main h1" },
-	{ path: "/archive/", ready: listReady },
-	...(hello ? [{ path: markdownPath, ready: "#post-container" }] : []),
-] as const;
-const cases = [
-	...japanesePages,
-	...japanesePages.map(({ path, ready }) => ({
-		path: `/en${path}`,
-		ready: ready.replace('"/', '"/en/'),
-	})),
-];
 
 // Requests to the Iconify API in the current test. The Svelte islands get their
 // icon data at build time (Navbar.astro), so a request here means an island
@@ -103,10 +68,33 @@ async function waitForSwup(page: Page) {
 	await expect(page.locator("html")).toHaveClass(/\bswup-enabled\b/);
 }
 
+// Swup preserves the root element. A document navigation clears the marker.
+async function markDocument(page: Page) {
+	await page.evaluate(() =>
+		document.documentElement.setAttribute("data-test-swup", "active"),
+	);
+}
+
+async function expectIndexable(page: Page, path: string) {
+	const expected = SITE_ORIGIN + path;
+	await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
+		"href",
+		expected,
+	);
+	await expect(page.locator('head meta[property="og:url"]')).toHaveAttribute(
+		"content",
+		expected,
+	);
+	await expect(
+		page.locator('head meta[name="robots"][content*="noindex" i]'),
+	).toHaveCount(0);
+}
+
 for (const item of cases) {
 	test(`route renders: ${item.path}`, async ({ page }) => {
 		const response = await page.goto(item.path, { waitUntil: "load" });
-		expect(response?.ok()).toBe(true);
+		expect(response?.status()).toBe(200);
+		await expectIndexable(page, item.path);
 
 		const english = item.path.startsWith("/en/");
 		const locale = english ? "en" : "ja";
@@ -116,6 +104,11 @@ for (const item of cases) {
 		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
 		if (!hasPosts)
 			await expect(page.locator("#tags, #categories")).toHaveCount(0);
+		// Local and PR builds never fetch the production analytics report.
+		if (path === "/")
+			await expect(
+				page.locator("[data-post-views], #popular-heading, #popular-posts"),
+			).toHaveCount(0);
 		const skip = page.getByRole("link", {
 			name: english ? "Skip to main content" : "本文へスキップ",
 			exact: true,
@@ -190,9 +183,7 @@ test("switching language follows the current Swup page, retains filters and load
 		mainEntity: AUTHOR,
 	});
 	await waitForSwup(page);
-	await page.evaluate(() =>
-		document.documentElement.setAttribute("data-test-swup", "active"),
-	);
+	await markDocument(page);
 	await page.locator('#navbar a[aria-label="Home"]').click();
 	await expect(page).toHaveURL(/\/en\/$/);
 	await expect(page.locator("body")).toHaveClass(/lg:is-home/);
@@ -423,60 +414,6 @@ test.describe("static navigation", () => {
 	});
 });
 
-async function readXml(page: Page, path: string, root: string) {
-	const response = await page.request.get(path, { maxRedirects: 0 });
-	expect(response.status(), path).toBe(200);
-	return page.evaluateHandle(
-		({ xml, root, path }) => {
-			const doc = new DOMParser().parseFromString(xml, "application/xml");
-			if (
-				doc.querySelector("parsererror") ||
-				doc.documentElement.localName !== root
-			) {
-				throw new Error(`Expected valid <${root}> XML at ${path}`);
-			}
-			return doc;
-		},
-		{ xml: await response.text(), root, path },
-	);
-}
-
-for (const locale of locales) {
-	test(`RSS lists exactly the published posts: ${locale}`, async ({ page }) => {
-		const path = locale === "en" ? "/en/rss.xml" : "/rss.xml";
-		const feed = await readXml(page, path, "rss");
-		const { language, items } = await feed.evaluate((doc) => ({
-			language: doc.querySelector("channel > language")?.textContent,
-			items: Array.from(doc.querySelectorAll("channel > item"), (item) => {
-				const html =
-					item.getElementsByTagNameNS("*", "encoded")[0]?.textContent ?? "";
-				const body = new DOMParser().parseFromString(html, "text/html");
-				return {
-					link: item.querySelector("link")?.textContent,
-					title: item.querySelector("title")?.textContent,
-					date: item.querySelector("pubDate")?.textContent,
-					heading: body.querySelector("h1,h2,h3,h4,h5,h6")?.textContent,
-				};
-			}),
-		}));
-		expect(language).toBe(locale);
-		// Compare arrays so a duplicated item cannot disappear into a Set.
-		expect(items.map((item) => item.link).sort()).toEqual(
-			publishedUrls(locale).sort(),
-		);
-		const byLink = new Map(items.map((item) => [item.link, item]));
-		for (const post of posts) {
-			const source = post[locale];
-			if (!source || !post.ja) continue;
-			const url = postUrl(post.slug, locale).href;
-			const item = byLink.get(url);
-			expect(item?.title, url).toBe(source.title);
-			expect(item?.date, url).toBe(post.ja.published.toUTCString());
-			if (source.heading) expect(item?.heading, url).toBe(source.heading);
-		}
-	});
-}
-
 test("the English 404 is a localized Workers fallback without indexable metadata", async ({
 	page,
 	request,
@@ -603,7 +540,7 @@ async function recordSearchQueries(page: Page) {
 	await page.waitForFunction(() => "pagefind" in window);
 	return page.evaluateHandle(() => {
 		const calls: string[] = [];
-		(window as Window & { pagefind?: unknown }).pagefind = {
+		window.pagefind = {
 			search: async (query: string) => {
 				calls.push(query);
 				return { results: [] };
@@ -779,111 +716,59 @@ test("a failed search module does not look like zero matches", async ({
 	await expect(status).toBeVisible();
 });
 
-// Replace Pagefind with a search whose single Hello World result stays pending
-// until releaseHeldSearch(); waitForHeldSearch() resolves once it has started
-async function holdNextSearch(page: Page) {
-	await page.evaluate(() => {
-		// window.pagefind の型は src/global.d.ts にあるが、tsconfig の include 外なのでここで足す
-		const testWindow = window as Window & {
-			__releaseSearch?: () => void;
-			__searchStarted?: Promise<void>;
-			pagefind?: unknown;
-		};
-		let markSearchStarted: () => void = () => {};
-		let releaseSearch: () => void = () => {};
-		testWindow.__searchStarted = new Promise<void>((resolve) => {
-			markSearchStarted = resolve;
-		});
-		const searchRelease = new Promise<void>((resolve) => {
-			releaseSearch = resolve;
-		});
-		testWindow.__releaseSearch = releaseSearch;
-		testWindow.pagefind = {
+// Pause a result after Pagefind finds it but before its data reaches Svelte.
+async function startPendingSearch(page: Page) {
+	await page.waitForFunction(() => "pagefind" in window);
+	const pending = await page.evaluateHandle(() => {
+		const started = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		window.pagefind = {
 			search: async () => ({
 				results: [
 					{
 						data: async () => {
-							markSearchStarted();
-							await searchRelease;
+							started.resolve();
+							await release.promise;
 							return {
-								url: "/posts/hello-world/",
-								meta: { title: "Hello World" },
-								excerpt: "Hello World",
+								url: "/delayed-result/",
+								meta: { title: "Delayed" },
+								excerpt: "Delayed",
 							};
 						},
 					},
 				],
 			}),
 		};
+		return { started: started.promise, release: release.resolve };
+	});
+	await page.locator("#site-search-desktop").fill("Delayed");
+	await pending.evaluate(({ started }) => started);
+	return () =>
+		pending.evaluate(async ({ release }) => {
+			release();
+			// Give the resolved search and Svelte a chance to render stale results.
+			await new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+			);
+		});
+}
+
+for (const action of ["clear", "compose"] as const) {
+	test(`desktop search discards an in-flight result on ${action}`, async ({
+		page,
+	}) => {
+		await page.goto("/");
+		const input = page.locator("#site-search-desktop");
+		const panel = page.locator("#search-panel");
+		const release = await startPendingSearch(page);
+		await expect(panel.locator("[role=status]")).toBeEmpty();
+		if (action === "clear") await input.clear();
+		else await input.dispatchEvent("compositionstart");
+		await release();
+		await expect(panel.locator("a")).toHaveCount(0);
+		await expect(panel).toHaveClass(/float-panel-closed/);
 	});
 }
-
-async function waitForHeldSearch(page: Page) {
-	await page.evaluate(
-		() =>
-			(
-				window as Window & {
-					__searchStarted?: Promise<void>;
-				}
-			).__searchStarted,
-	);
-}
-
-async function releaseHeldSearch(page: Page) {
-	await page.evaluate(() => {
-		(
-			window as Window & {
-				__releaseSearch?: () => void;
-			}
-		).__releaseSearch?.();
-	});
-	await page.evaluate(
-		() =>
-			new Promise<void>((resolve) => {
-				requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-			}),
-	);
-}
-
-test("desktop search ignores a stale result after its query is cleared", async ({
-	page,
-}) => {
-	await page.goto("/", { waitUntil: "load" });
-
-	const searchInput = page.locator("#search-bar input");
-	const searchPanel = page.locator("#search-panel");
-	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
-	await searchInput.fill(searchQuery);
-	await expect(result).toBeVisible();
-	await searchInput.fill("");
-	await expect(result).toHaveCount(0);
-
-	await holdNextSearch(page);
-	await searchInput.fill("Delayed");
-	await waitForHeldSearch(page);
-	await expect(searchPanel.locator("[role=status]")).toBeEmpty();
-	await searchInput.fill("");
-	await releaseHeldSearch(page);
-
-	await expect(searchPanel.locator("a")).toHaveCount(0);
-	await expect(searchPanel).toHaveClass(/float-panel-closed/);
-});
-
-test("starting IME composition discards an in-flight search result", async ({
-	page,
-}) => {
-	await page.goto("/");
-	await page.waitForFunction(() => "pagefind" in window);
-	await holdNextSearch(page);
-	const input = page.locator("#site-search-desktop");
-	await input.fill("Delayed");
-	await waitForHeldSearch(page);
-	await input.dispatchEvent("compositionstart");
-	await releaseHeldSearch(page);
-	const panel = page.locator("#search-panel");
-	await expect(panel.locator("a")).toHaveCount(0);
-	await expect(panel).toHaveClass(/float-panel-closed/);
-});
 
 const navbarShortcuts = [
 	{ name: "RSS で購読", href: "/rss.xml" },
@@ -1221,7 +1106,7 @@ test("a motion change during a Swup request cancels the pending smooth scroll", 
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/playlists/");
+	await page.goto("/privacy/");
 	await waitForSwup(page);
 	await page.route("**/about/", async (route) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1251,7 +1136,7 @@ test("back to top follows motion preferences and restarts keyboard navigation", 
 	page,
 }) => {
 	await page.setViewportSize({ width: 1600, height: 840 });
-	await page.goto("/playlists/");
+	await page.goto("/privacy/");
 	const button = page.locator("#back-to-top-btn button");
 	const positions = await page.evaluateHandle(() => {
 		const values: number[] = [];
@@ -1344,11 +1229,7 @@ test("float panels close when a link inside them is followed", async ({
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/", { waitUntil: "load" });
 	await waitForSwup(page);
-	await page.evaluate(() => {
-		(
-			window as Window & { __uiSmokeSwupSentinel?: boolean }
-		).__uiSmokeSwupSentinel = true;
-	});
+	await markDocument(page);
 
 	// A link to the current page only scrolls, so Swup starts no visit. Chosen
 	// by keyboard, the link would keep focus while it hides, so focus goes back
@@ -1428,17 +1309,19 @@ test("float panels close when a link inside them is followed", async ({
 			testWindow.swup?.hooks.once("visit:end", () => resolve());
 		});
 	});
-	await holdNextSearch(page);
-	await searchInput.fill("Delayed");
-	await waitForHeldSearch(page);
+	const release = await startPendingSearch(page);
 	await Promise.all([page.waitForURL(`**${markdownPath}`), result.click()]);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 	await page.evaluate(
 		() => (window as Window & { __visitEnded?: Promise<void> }).__visitEnded,
 	);
-	await releaseHeldSearch(page);
+	await release();
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 	await expect(result).toBeHidden();
+	// A closed panel can still contain a stale result after navigation.
+	await expect(searchPanel.locator('a[href="/delayed-result/"]')).toHaveCount(
+		0,
+	);
 	expect(
 		await page.evaluate(() => {
 			const loader = [...document.scripts].find((script) =>
@@ -1448,13 +1331,10 @@ test("float panels close when a link inside them is followed", async ({
 		}),
 	).toBe(true);
 
-	expect(
-		await page.evaluate(
-			() =>
-				(window as Window & { __uiSmokeSwupSentinel?: boolean })
-					.__uiSmokeSwupSentinel,
-		),
-	).toBe(true);
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
+	);
 });
 
 test("the theme color reset button shows only after the hue changes and hands focus to the slider", async ({
@@ -1519,71 +1399,20 @@ test("custom 404 returns not found, omits canonical metadata, and restores it on
 	);
 
 	// Swup の head 更新により、404 から回復リンクで戻ると canonical 類が復元され noindex は外れる
-	await page.evaluate(() => {
-		(
-			window as Window & { __uiSmokeSwupSentinel?: boolean }
-		).__uiSmokeSwupSentinel = true;
-	});
+	await markDocument(page);
 	await waitForSwup(page);
 	await Promise.all([
 		page.waitForURL((url) => url.pathname === "/"),
 		homeLink.click(),
 	]);
-	await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
-		"href",
-		`${SITE_ORIGIN}/`,
-	);
-	await expect(page.locator('head meta[property="og:url"]')).toHaveAttribute(
-		"content",
-		`${SITE_ORIGIN}/`,
-	);
+	await expectIndexable(page, "/");
 	await expect(
 		page.locator('head meta[property="twitter:url"]'),
 	).toHaveAttribute("content", `${SITE_ORIGIN}/`);
-	await expect(
-		page.locator('head meta[name="robots"][content*="noindex" i]'),
-	).toHaveCount(0);
-	expect(
-		await page.evaluate(
-			() =>
-				(window as Window & { __uiSmokeSwupSentinel?: boolean })
-					.__uiSmokeSwupSentinel,
-		),
-	).toBe(true);
-});
-
-test("indexable pages declare self-referencing canonical URLs without noindex", async ({
-	page,
-}) => {
-	for (const item of cases) {
-		const expected = `${SITE_ORIGIN}${item.path}`;
-		await page.goto(item.path, { waitUntil: "load" });
-		await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
-			"href",
-			expected,
-		);
-		await expect(page.locator('head meta[property="og:url"]')).toHaveAttribute(
-			"content",
-			expected,
-		);
-		await expect(
-			page.locator('head meta[name="robots"][content*="noindex" i]'),
-		).toHaveCount(0);
-	}
-
-	// クエリで絞り込んだアーカイブ URL も正規 URL は /archive/ を指す
-	await page.goto("/archive/?tag=Blog", { waitUntil: "load" });
-	await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
-		"href",
-		`${SITE_ORIGIN}/archive/`,
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
 	);
-	await expect(page.locator('head meta[property="og:url"]')).toHaveAttribute(
-		"content",
-		`${SITE_ORIGIN}/archive/`,
-	);
-	await expect(
-		page.locator('head meta[name="robots"][content*="noindex" i]'),
-	).toHaveCount(0);
 });
 
 async function readJsonLd(page: Page) {
@@ -1627,131 +1456,6 @@ test("home names the author in its metadata and profile link at 320px", async ({
 	await expect(profile).toBeInViewport({ ratio: 1 });
 });
 
-test("sitemap lists all indexable trailing-slash pages and excludes 404 and drafts", async ({
-	page,
-}) => {
-	const index = await readXml(page, "/sitemap-index.xml", "sitemapindex");
-	const sitemaps = await index.evaluate((doc) =>
-		Array.from(
-			doc.querySelectorAll("sitemap > loc"),
-			(loc) => loc.textContent ?? "",
-		),
-	);
-	expect(sitemaps).toContain(`${SITE_ORIGIN}/sitemap-0.xml`);
-	const locs: string[] = [];
-	const alternates: string[] = [];
-	for (const url of sitemaps) {
-		const { origin, pathname } = new URL(url);
-		expect(origin).toBe(SITE_ORIGIN);
-		expect(pathname).toMatch(/^\/sitemap-\d+\.xml$/);
-		const sitemap = await readXml(page, pathname, "urlset");
-		const entries = await sitemap.evaluate((doc) => ({
-			locs: Array.from(
-				doc.querySelectorAll("url"),
-				(url) => url.querySelector("loc")?.textContent ?? "",
-			),
-			alternates: Array.from(
-				doc.querySelectorAll("url > [hreflang]"),
-				(link) => link.getAttribute("href") ?? "",
-			),
-		}));
-		locs.push(...entries.locs);
-		alternates.push(...entries.alternates);
-	}
-	const listed = new Set(locs);
-	expect(listed.size).toBe(locs.length);
-	for (const href of alternates) expect(listed.has(href), href).toBe(true);
-	const articles = [];
-	for (const loc of locs) {
-		expect(loc.startsWith(`${SITE_ORIGIN}/`), loc).toBe(true);
-		expect(loc.endsWith("/"), loc).toBe(true);
-		const { pathname } = new URL(loc);
-		expect(pathname).not.toMatch(/^\/(?:en\/)?404(?:\.html|\/)?$/);
-		if (/^\/(?:en\/)?posts\//.test(pathname)) {
-			// The per-post tests below check both routes, including unlisted ones.
-			articles.push(loc);
-		} else {
-			expect(pathname).not.toMatch(/^\/\//);
-			const response = await page.request.get(pathname, { maxRedirects: 0 });
-			expect(response.status(), loc).toBe(200);
-		}
-	}
-	for (const item of cases.filter((item) => !item.path.includes("/posts/"))) {
-		expect(locs).toContain(`${SITE_ORIGIN}${item.path}`);
-	}
-	expect(articles.sort()).toEqual(locales.flatMap(publishedUrls).sort());
-});
-
-for (const post of posts) {
-	test(`post publication and translation: ${post.slug}`, async ({ page }) => {
-		const ja = postUrl(post.slug, "ja").href;
-		const en = postUrl(post.slug, "en").href;
-		const bodies: Partial<Record<Locale, string>> = {};
-		for (const locale of locales) {
-			const { pathname, href } = postUrl(post.slug, locale);
-			const response = await page.request.get(pathname, { maxRedirects: 0 });
-			expect(response.status(), pathname).toBe(post.ja ? 200 : 404);
-			if (!post.ja) continue;
-
-			// Inspect the served HTML, before hydration or Swup can change the head.
-			const { text, ...actual } = await page.evaluate(
-				(html) => {
-					const doc = new DOMParser().parseFromString(html, "text/html");
-					const title = doc.querySelector("#post-container h1");
-					const body = doc.querySelector("#post-container .custom-md");
-					for (const node of body?.querySelectorAll("script, style") ?? [])
-						node.remove();
-					return {
-						text: body?.textContent?.trim(),
-						locale: doc.documentElement.lang,
-						title: title?.textContent?.trim(),
-						lang: body?.getAttribute("lang"),
-						notice: doc
-							.querySelector("#content-wrapper > p")
-							?.textContent?.trim(),
-						searchTitle: title?.hasAttribute("data-pagefind-body"),
-						searchBody: body?.hasAttribute("data-pagefind-body"),
-						canonical: Array.from(
-							doc.querySelectorAll('head link[rel="canonical"]'),
-							(link) => link.getAttribute("href"),
-						),
-						alternates: Array.from(
-							doc.querySelectorAll("head link[hreflang]"),
-							(link) => [
-								link.getAttribute("hreflang"),
-								link.getAttribute("href"),
-							],
-						).sort(),
-					};
-				},
-				await response.text(),
-			);
-			const fallback = locale === "en" && !post.en;
-			const source = post[locale] ?? post.ja;
-			bodies[locale] = text;
-			expect(actual, pathname).toEqual({
-				locale,
-				title: source.title,
-				lang: source.lang,
-				notice: fallback
-					? "This post is currently available in Japanese only."
-					: undefined,
-				searchTitle: !fallback,
-				searchBody: !fallback,
-				canonical: [fallback ? ja : href],
-				alternates: post.en
-					? [
-							["en", en],
-							["ja", ja],
-							["x-default", ja],
-						]
-					: [],
-			});
-		}
-		if (post.ja && !post.en) expect(bodies.en).toBe(bodies.ja);
-	});
-}
-
 test("post page renders a single title, links its author and emits no empty hash links", async ({
 	page,
 }) => {
@@ -1772,50 +1476,7 @@ test("post page renders a single title, links its author and emits no empty hash
 	await expect(page.locator('main a[href="#"]')).toHaveCount(0);
 });
 
-test("archive renders SSR post links with UTC dates and filters query parameters on the client", async ({
-	page,
-	request,
-}) => {
-	for (const locale of locales) {
-		const response = await request.get(
-			locale === "en" ? "/en/archive/" : "/archive/",
-		);
-		expect(response.status()).toBe(200);
-		// Only the rendered links count, not the serialized astro-island props.
-		const links = await page.evaluate(
-			(html) => {
-				const doc = new DOMParser().parseFromString(html, "text/html");
-				return Array.from(
-					doc.querySelectorAll("main astro-island a"),
-					(link) => ({
-						href: link.getAttribute("href"),
-						title: link.querySelector("span[lang]")?.textContent,
-						year: link.parentElement?.firstElementChild?.textContent
-							?.trim()
-							.slice(0, 4),
-						date: link.textContent?.trim().slice(0, 5),
-					}),
-				);
-			},
-			await response.text(),
-		);
-		const expected = posts.flatMap((post) => {
-			if (!post.ja) return [];
-			const date = post.ja.published.toISOString();
-			return [
-				{
-					href: decodeURI(postUrl(post.slug, locale).pathname),
-					title: (post[locale] ?? post.ja).title,
-					year: date.slice(0, 4),
-					date: date.slice(5, 10),
-				},
-			];
-		});
-		expect(links, locale).toHaveLength(expected.length);
-		expect(links, locale).toEqual(expect.arrayContaining(expected));
-	}
-
-	// Check the hydrated results separately from the unfiltered SSR list.
+test("archive filters posts by tag after hydration", async ({ page }) => {
 	const links = page.locator("main astro-island a");
 	const tagged = posts.find((post) => post.ja?.tags.length);
 	if (tagged?.ja) {
@@ -1833,6 +1494,7 @@ test("archive renders SSR post links with UTC dates and filters query parameters
 		);
 	}
 	await page.goto("/archive/?tag=__nonexistent__", { waitUntil: "load" });
+	await expectIndexable(page, "/archive/");
 	await expect(links).toHaveCount(0);
 });
 
@@ -1868,74 +1530,6 @@ test("archive and privacy pages provide distinct meta descriptions", async ({
 		await expect(
 			page.locator('head meta[property="og:description"]'),
 		).toHaveAttribute("content", description);
-	}
-});
-
-test("robots.txt keeps build assets crawlable and advertises the sitemap", async ({
-	request,
-}) => {
-	const response = await request.get("/robots.txt");
-	expect(response.status()).toBe(200);
-	const body = await response.text();
-
-	// Astro のスタイル / スクリプト / 画像はすべて /_astro/ 配下に出る。ここを
-	// Disallow すると Googlebot がページをレンダリングできない (fuwari の既定値が
-	// そうなっており、Search Console で 20/23 件のリソースがブロック扱いだった)。
-	const disallowed = body
-		.split("\n")
-		.map((line) => line.trim())
-		.filter((line) => /^Disallow:/i.test(line))
-		.map((line) => line.slice("Disallow:".length).trim())
-		.filter((prefix) => prefix !== "");
-	const asset = "/_astro/Layout.DN277Tmi.css";
-	expect(disallowed.filter((prefix) => asset.startsWith(prefix))).toEqual([]);
-
-	expect(body).toContain(
-		"Content-Signal: search=yes, ai-input=yes, ai-train=yes",
-	);
-	expect(body).toContain("Sitemap: https://necofuryai.dev/sitemap-index.xml");
-});
-
-test("pages declare UTF-8 as the first element of head, inside the first 1024 bytes", async ({
-	request,
-}) => {
-	// 本番の Content-Type は text/html だけで charset が付かないので、文字コードは
-	// <meta charset> で決まる。HTML の仕様はこの宣言を先頭 1024 バイト以内に置くよう
-	// 定めている。本番では head に GA のタグ (約 500 バイト) が入るが、
-	// PUBLIC_GA_MEASUREMENT_ID を設定しない CI のビルドには入らないため、バイト位置に
-	// 加えて head の最初の要素であること (間は HTML の空白だけ) も確かめる。
-	const pages = [
-		...cases.map((item) => ({ path: item.path, status: 200 })),
-		{ path: "/missing-page/", status: 404 },
-	];
-	for (const { path, status } of pages) {
-		const response = await request.get(path);
-		expect(response.status(), path).toBe(status);
-		const body = await response.body();
-
-		const start = body.indexOf("<meta charset");
-		expect(start, `${path}: <meta charset>`).toBeGreaterThan(-1);
-		const end = body.indexOf(">", start) + 1;
-		expect(end, `${path}: end byte of <meta charset>`).toBeLessThanOrEqual(
-			1024,
-		);
-		expect(body.subarray(start, end).toString(), path).toMatch(
-			/^<meta charset="utf-8"\s*\/?>$/i,
-		);
-		expect(
-			body.indexOf("<meta charset", end),
-			`${path}: second <meta charset>`,
-		).toBe(-1);
-
-		const headOpen = body.indexOf("<head>");
-		expect(headOpen, `${path}: <head>`).toBeGreaterThan(-1);
-		expect(start, `${path}: <meta charset> inside head`).toBeGreaterThan(
-			headOpen,
-		);
-		expect(
-			body.subarray(headOpen + "<head>".length, start).toString(),
-			`${path}: markup before <meta charset> in head`,
-		).toMatch(/^[\t\n\f\r ]*$/);
 	}
 });
 
@@ -2703,11 +2297,7 @@ test("playlist controls survive a Swup revisit", async ({ page }) => {
 	await serveSilentPreview(page);
 	await page.goto("/playlists/", { waitUntil: "load" });
 	await waitForSwup(page);
-	await page.evaluate(() => {
-		(
-			window as Window & { __uiSmokeSwupSentinel?: boolean }
-		).__uiSmokeSwupSentinel = true;
-	});
+	await markDocument(page);
 
 	const play = page.locator("main [data-am-preview-url]").first();
 	const player = page.locator("#am-player");
@@ -2729,13 +2319,10 @@ test("playlist controls survive a Swup revisit", async ({ page }) => {
 	await expect(playlistsLink).toHaveCount(1);
 	await Promise.all([page.waitForURL("**/playlists/"), playlistsLink.click()]);
 
-	expect(
-		await page.evaluate(
-			() =>
-				(window as Window & { __uiSmokeSwupSentinel?: boolean })
-					.__uiSmokeSwupSentinel,
-		),
-	).toBe(true);
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
+	);
 	await verifyTrackListCollapse(page);
 	await play.click();
 	await expect(player).toBeVisible();
@@ -2750,13 +2337,13 @@ test("the code copy button copies once per click after Swup revisits", async ({
 	// Markdown.astro registers the copy handler on document. The build inlines
 	// that script, and reloadScripts runs it again on each Swup visit to a page
 	// that renders Markdown, so every arrival at About could add a listener.
-	// Starting on Playlists, which has no Markdown, also checks that a Swup
+	// Starting on Archive, which has no Markdown, also checks that a Swup
 	// arrival still registers the handler at all
 	type CopySmoke = Window & {
 		__uiSmokeCopyCalls?: string[];
 		__uiSmokePageLoads?: number;
 	};
-	await page.goto("/playlists/", { waitUntil: "load" });
+	await page.goto("/archive/", { waitUntil: "load" });
 	await waitForSwup(page);
 	await page.evaluate(() => {
 		const smoke = window as CopySmoke;
@@ -2774,11 +2361,11 @@ test("the code copy button copies once per click after Swup revisits", async ({
 		});
 	});
 
-	const playlistsLink = page.locator('#navbar a[aria-label="Playlists"]');
+	const archiveLink = page.locator('#navbar a[aria-label="Archive"]');
 	const aboutLink = page.locator('#navbar a[aria-label="About"]');
 	const visits = [
 		{ link: aboutLink, url: "**/about/" },
-		{ link: playlistsLink, url: "**/playlists/" },
+		{ link: archiveLink, url: "**/archive/" },
 		{ link: aboutLink, url: "**/about/" },
 	];
 	for (const [index, visit] of visits.entries()) {
@@ -2825,11 +2412,7 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 }) => {
 	await page.goto("/", { waitUntil: "load" });
 	await waitForSwup(page);
-	await page.evaluate(() => {
-		(
-			window as Window & { __uiSmokeSwupSentinel?: boolean }
-		).__uiSmokeSwupSentinel = true;
-	});
+	await markDocument(page);
 	const html = page.locator("html");
 	await expect(html).toHaveAttribute("lang", "ja");
 
@@ -2909,13 +2492,10 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 		name: "necofuryai.dev",
 		url: `${SITE_ORIGIN}/`,
 	});
-	expect(
-		await page.evaluate(
-			() =>
-				(window as Window & { __uiSmokeSwupSentinel?: boolean })
-					.__uiSmokeSwupSentinel,
-		),
-	).toBe(true);
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
+	);
 });
 
 test("search finds About and posts only in the current language", async ({
@@ -3075,112 +2655,6 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 		/^\/_astro\/witch-avatar\.[\w-]+\.webp$/,
 	);
 	await expect(avatar).toHaveAttribute("width", "1024");
-});
-
-async function readPostImages(page: Page, path: string) {
-	const response = await page.request.get(path, { maxRedirects: 0 });
-	expect(response.status(), path).toBe(200);
-	// Social crawlers read the initial HTML. Keep duplicates visible in the arrays.
-	return page.evaluate(
-		(html) => {
-			const { head } = new DOMParser().parseFromString(html, "text/html");
-			const meta = (key: string) => {
-				const attr = key.startsWith("og:") ? "property" : "name";
-				return Array.from(
-					head.querySelectorAll<HTMLMetaElement>(`meta[${attr}="${key}"]`),
-					(tag) => tag.content,
-				);
-			};
-			return {
-				og: meta("og:image"),
-				twitter: meta("twitter:image"),
-				card: meta("twitter:card"),
-				type: meta("og:image:type"),
-				width: meta("og:image:width"),
-				height: meta("og:image:height"),
-				alt: meta("og:image:alt"),
-				twitterAlt: meta("twitter:image:alt"),
-				jsonLd: Array.from(
-					head.querySelectorAll('script[type="application/ld+json"]'),
-					(script) => {
-						const data = JSON.parse(script.textContent ?? "");
-						return { type: data["@type"], image: data.image };
-					},
-				),
-			};
-		},
-		await response.text(),
-	);
-}
-
-test("published posts share their social image across metadata and generate only the required cards", async ({
-	page,
-}) => {
-	const cards: string[] = [];
-	for (const post of posts) {
-		if (!post.ja) continue;
-		let originalImage: string | undefined;
-		for (const locale of locales) {
-			const { pathname } = postUrl(post.slug, locale);
-			const images = await readPostImages(page, pathname);
-			const source = post[locale] ?? post.ja;
-			const cover = /^https?:\/\//.test(source.image)
-				? source.image
-				: source.image.startsWith("/")
-					? new URL(source.image, SITE_ORIGIN).href
-					: undefined;
-			const image = cover ?? images.og[0] ?? "";
-			const title =
-				source.title.trim() ||
-				(locale === "en" && post.en ? "Untitled" : "無題");
-			const alt = cover ? [] : [`${title} — necofuryai.dev`];
-			expect(images, pathname).toEqual({
-				og: [image],
-				twitter: [image],
-				card: ["summary_large_image"],
-				type: cover ? [] : ["image/png"],
-				width: cover ? [] : ["1200"],
-				height: cover ? [] : ["630"],
-				alt,
-				twitterAlt: alt,
-				jsonLd: [{ type: "BlogPosting", image }],
-			});
-			if (locale === "ja") originalImage = image;
-			if (!post[locale]) {
-				expect(image, pathname).toBe(originalImage);
-			} else if (!cover) {
-				const file = image.slice(image.lastIndexOf("/") + 1);
-				expect(file, pathname).toMatch(
-					new RegExp(`^${locale}-[0-9a-f]{20}\\.png$`),
-				);
-				expect(image, pathname).toBe(`${SITE_ORIGIN}/post-cards/${file}`);
-				cards.push(file);
-			}
-		}
-	}
-
-	// A draft, fallback or orphan must not leave an unreferenced file behind.
-	// Comparing arrays also catches two posts accidentally sharing one filename.
-	const directory = new URL("../../dist/post-cards/", import.meta.url);
-	const files = existsSync(directory) ? readdirSync(directory) : [];
-	expect(files.sort()).toEqual(cards.sort());
-	for (const file of cards) {
-		// Only fetch validated filenames from the local preview, never a cover URL.
-		const response = await page.request.get(`/post-cards/${file}`, {
-			maxRedirects: 0,
-		});
-		expect(response.status(), file).toBe(200);
-		expect(response.headers()["content-type"], file).toMatch(/^image\/png\b/);
-		const body = await response.body();
-		expect(body.equals(readFileSync(new URL(file, directory))), file).toBe(
-			true,
-		);
-		expect(await sharp(body).metadata(), file).toMatchObject({
-			format: "png",
-			width: 1200,
-			height: 630,
-		});
-	}
 });
 
 test("non-post pages share the prepared 1200x630 JPEG as the default social image", async ({

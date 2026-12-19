@@ -31,4 +31,4 @@ Local builds and pull requests skip the report. If the report is unavailable, in
 
 ## Verification
 
-[Selection tests](../tests/unit/post-discovery.test.mjs) cover matching, ranking and language fallbacks. [Report tests](../tests/unit/ga4-post-views.test.mjs) use simulated responses. [Browser tests](../tests/ui/discovery.spec.ts) compare the rendered links and counts with the published manuscripts across both languages.
+[Selection tests](../tests/unit/post-discovery.test.mjs) cover matching, ranking and language fallbacks. [Report tests](../tests/unit/ga4-post-views.test.mjs) use simulated responses. [Publication tests](../tests/ui/discovery.spec.ts) compare related links with published manuscripts in both languages. Local and PR builds omit view counts and the [home page tests](../tests/ui/pages.spec.ts) check that no ranking is shown.
