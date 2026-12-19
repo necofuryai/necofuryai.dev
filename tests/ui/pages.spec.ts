@@ -75,6 +75,19 @@ test.afterEach(() => {
 	expect(iconifyRequests, "requests to the Iconify API").toEqual([]);
 });
 
+// macOS WebKit uses Option+Tab to include links and buttons in the Tab order.
+function tabKey(page: Page) {
+	return process.platform === "darwin" &&
+		page.context().browser()?.browserType().name() === "webkit"
+		? "Alt+Tab"
+		: "Tab";
+}
+
+// Swup starts on idle after load. The navbar can be interactive before then.
+async function waitForSwup(page: Page) {
+	await expect(page.locator("html")).toHaveClass(/\bswup-enabled\b/);
+}
+
 for (const item of cases) {
 	test(`route renders: ${item.path}`, async ({ page }) => {
 		const response = await page.goto(item.path, { waitUntil: "load" });
@@ -131,6 +144,7 @@ test("switching language follows the current Swup page, retains filters and load
 	page,
 }) => {
 	await page.goto("/");
+	await waitForSwup(page);
 	await expect(page.locator("#scheme-switch")).toBeVisible();
 	await page.locator('#navbar a[aria-label="About"]').click();
 	const english = page.locator('.language-switch a[hreflang="en"]');
@@ -158,6 +172,7 @@ test("switching language follows the current Swup page, retains filters and load
 		url: `${SITE_ORIGIN}/en/about/`,
 		mainEntity: AUTHOR,
 	});
+	await waitForSwup(page);
 	await page.evaluate(() =>
 		document.documentElement.setAttribute("data-test-swup", "active"),
 	);
@@ -187,7 +202,7 @@ test("a link across languages in article content also replaces the shared UI", a
 	page,
 }) => {
 	await page.goto("/en/posts/hello-world/");
-	await expect.poll(() => page.evaluate(() => "swup" in window)).toBe(true);
+	await waitForSwup(page);
 	// Untranslated posts can contain ordinary Markdown links to Japanese pages.
 	await page.locator("main .custom-md").evaluate((body) => {
 		const link = document.createElement("a");
@@ -258,7 +273,7 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 async function skipToContent(page: Page) {
 	const link = page.locator("#skip-to-content");
 	await expect(link).not.toBeInViewport();
-	await page.keyboard.press("Tab");
+	await page.keyboard.press(tabKey(page));
 	await expect(link).toBeFocused();
 	await expect(link).toBeInViewport({ ratio: 1 });
 	expect(
@@ -288,7 +303,7 @@ async function skipToContent(page: Page) {
 			);
 		}),
 	).toBe(true);
-	await page.keyboard.press("Tab");
+	await page.keyboard.press(tabKey(page));
 	await expect(page.locator("main :focus")).toHaveCount(1);
 }
 
@@ -296,7 +311,7 @@ test("the skip link targets the current Swup content and preserves history", asy
 	page,
 }) => {
 	await page.goto("/archive/?tag=Blog");
-	await page.waitForFunction(() => "swup" in window);
+	await waitForSwup(page);
 	await skipToContent(page);
 	await expect(page).toHaveURL("/archive/?tag=Blog");
 	// The previous animation spacer must not add three viewports of blank space.
@@ -640,6 +655,7 @@ for (const [path, message] of [
 ]) {
 	test(`search reports no matches in the active language: ${path}`, async ({
 		page,
+		browserName,
 	}) => {
 		for (const mobile of [false, true]) {
 			await page.setViewportSize({ width: mobile ? 320 : 1280, height: 740 });
@@ -665,7 +681,13 @@ for (const [path, message] of [
 			await expect(status).toBeVisible();
 			await expect(status).toHaveText(message);
 			await expect(panel.locator("a")).toHaveCount(0);
-			await input.press("Escape");
+			// WebKit doesn't clear a search field on Escape.
+			if (browserName === "webkit") {
+				await input.selectText();
+				await input.press("Backspace");
+			} else {
+				await input.press("Escape");
+			}
 			await expect(input).toHaveValue("");
 			await expect(status).toBeEmpty();
 			await input.fill("Hello");
@@ -1137,7 +1159,7 @@ test("the lightbox restores motion when the preference changes", async ({
 		});
 	});
 	await page.goto("/posts/hello-world/");
-	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	await waitForSwup(page);
 	const image = page.getByRole("img", { name: "Lightbox sample" });
 	const lightbox = page.locator(".pswp");
 	await image.click();
@@ -1160,7 +1182,7 @@ test("a motion change during a Swup request cancels the pending smooth scroll", 
 }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/playlists/");
-	await page.waitForFunction(() => "swup" in window);
+	await waitForSwup(page);
 	await page.route("**/about/", async (route) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await route.continue();
@@ -1208,7 +1230,7 @@ test("back to top follows motion preferences and restarts keyboard navigation", 
 		await button.press("Enter");
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 		await expect(button).toBeHidden();
-		await page.keyboard.press("Tab");
+		await page.keyboard.press(tabKey(page));
 		await expect(page.locator("#skip-to-content")).toBeFocused();
 	}
 	const [normal, reduced] = await positions.jsonValue();
@@ -1230,7 +1252,7 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 		await expect(page.locator("#scheme-switch")).toBeVisible();
 		await expect(page.locator("#display-setting")).toHaveCount(1);
 		await expect(page.locator("#search-panel")).toHaveCount(1);
-		await page.keyboard.press("Tab");
+		await page.keyboard.press(tabKey(page));
 		await expect(page.locator("#skip-to-content")).toBeFocused();
 
 		const stops: {
@@ -1240,7 +1262,7 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 			inNavbar: boolean;
 		}[] = [];
 		for (let i = 0; i < 30; i++) {
-			await page.keyboard.press("Tab");
+			await page.keyboard.press(tabKey(page));
 			const stop = await page.evaluate(() => {
 				const active = document.activeElement;
 				if (!active || active === document.body) return null;
@@ -1275,11 +1297,13 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 
 test("float panels close when a link inside them is followed", async ({
 	page,
+	browserName,
 }) => {
 	// The navbar sits outside the Swup containers and survives each visit, and a
 	// click inside a panel does not count as a click outside it
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/", { waitUntil: "load" });
+	await waitForSwup(page);
 	await page.evaluate(() => {
 		(
 			window as Window & { __uiSmokeSwupSentinel?: boolean }
@@ -1302,10 +1326,13 @@ test("float panels close when a link inside them is followed", async ({
 	expect(new URL(page.url()).pathname).toBe("/");
 
 	// Opening the feed in a new tab doesn't trigger a Swup visit either.
+	// A pointer click doesn't focus links in WebKit. Use Enter there to
+	// exercise focus restoration, and retain the Chromium click check.
 	await menuSwitch.click();
+	const rss = menuPanel.getByRole("link", { name: "RSS で購読" });
 	const [feed] = await Promise.all([
 		page.waitForEvent("popup"),
-		menuPanel.getByRole("link", { name: "RSS で購読" }).click(),
+		browserName === "webkit" ? rss.press("Enter") : rss.click(),
 	]);
 	await expect(feed).toHaveURL(new URL("/rss.xml", page.url()).href);
 	await feed.close();
@@ -1445,13 +1472,7 @@ test("custom 404 returns not found, omits canonical metadata, and restores it on
 			window as Window & { __uiSmokeSwupSentinel?: boolean }
 		).__uiSmokeSwupSentinel = true;
 	});
-	await expect
-		.poll(() =>
-			page.evaluate(() =>
-				Boolean((window as Window & { swup?: unknown }).swup),
-			),
-		)
-		.toBe(true);
+	await waitForSwup(page);
 	await Promise.all([
 		page.waitForURL((url) => url.pathname === "/"),
 		homeLink.click(),
@@ -2106,8 +2127,8 @@ test("about labels follow the theme and contribution links highlight on hover an
 		await expect(link).toHaveCSS("background-color", highlight);
 		await page.mouse.move(0, 0);
 		await expect(link).not.toHaveCSS("background-color", highlight);
-		await link.press("Tab");
-		await page.keyboard.press("Shift+Tab");
+		await link.press(tabKey(page));
+		await page.keyboard.press(`Shift+${tabKey(page)}`);
 		await expect(link).toBeFocused();
 		await expect(link).toHaveCSS("background-color", highlight);
 		await expect(link).toHaveCSS("color", primaryText);
@@ -2310,7 +2331,7 @@ test("playlist track titles highlight on link hover and keyboard focus in both t
 		await expect(title).toHaveCSS("color", primaryText);
 		await preview.hover();
 		await expect(title).toHaveCSS("color", normal);
-		await preview.press("Tab");
+		await preview.press(tabKey(page));
 		await expect(link).toBeFocused();
 		await expect(title).toHaveCSS("color", primaryText);
 	};
@@ -2409,10 +2430,18 @@ async function serveSilentPreview(page: Page, seconds = 30) {
 	wav.writeUInt16LE(8, 34);
 	wav.write("data", 36);
 	wav.writeUInt32LE(samples, 40);
-	await page.route("**/*", (route) =>
-		route.request().resourceType() === "media"
-			? route.fulfill({ contentType: "audio/wav", body: wav })
-			: route.fallback(),
+	// WebKit can classify audio range requests as "other". Match the preview
+	// URLs from the playlist data so unrelated remote requests stay blocked.
+	const previews = new Set(
+		readPlaylists().flatMap(({ playlist }) =>
+			playlist.tracks.flatMap(({ previewUrl }) =>
+				previewUrl ? [new URL(previewUrl).href] : [],
+			),
+		),
+	);
+	await page.route(
+		(url) => previews.has(url.href),
+		(route) => route.fulfill({ contentType: "audio/wav", body: wav }),
 	);
 }
 
@@ -2550,6 +2579,7 @@ test("playlist preview recovers from media errors, quick switches and playback e
 	page,
 }) => {
 	await page.goto("/about/", { waitUntil: "load" });
+	await waitForSwup(page);
 	await page.locator('#navbar a[aria-label="Playlists"]').click();
 	await expect(page.locator("html")).toHaveAttribute(
 		"data-am-preview-ready",
@@ -2559,9 +2589,10 @@ test("playlist preview recovers from media errors, quick switches and playback e
 	const player = page.locator("#am-player");
 
 	// The default route blocks remote audio. A failed start must not leave a playing row.
+	const previewUrl = await buttons.first().getAttribute("data-am-preview-url");
 	const failed = page.waitForEvent(
 		"requestfailed",
-		(req) => req.resourceType() === "media",
+		(req) => req.url() === previewUrl,
 	);
 	await buttons.first().click();
 	await failed;
@@ -2605,6 +2636,7 @@ test("playlist preview recovers from media errors, quick switches and playback e
 test("playlist controls survive a Swup revisit", async ({ page }) => {
 	await serveSilentPreview(page);
 	await page.goto("/playlists/", { waitUntil: "load" });
+	await waitForSwup(page);
 	await page.evaluate(() => {
 		(
 			window as Window & { __uiSmokeSwupSentinel?: boolean }
@@ -2659,6 +2691,7 @@ test("the code copy button copies once per click after Swup revisits", async ({
 		__uiSmokePageLoads?: number;
 	};
 	await page.goto("/playlists/", { waitUntil: "load" });
+	await waitForSwup(page);
 	await page.evaluate(() => {
 		const smoke = window as CopySmoke;
 		smoke.__uiSmokeCopyCalls = [];
@@ -2725,6 +2758,7 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	page,
 }) => {
 	await page.goto("/", { waitUntil: "load" });
+	await waitForSwup(page);
 	await page.evaluate(() => {
 		(
 			window as Window & { __uiSmokeSwupSentinel?: boolean }

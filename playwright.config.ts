@@ -23,6 +23,14 @@ export default defineConfig({
 				colorScheme: "light",
 			},
 		},
+		{
+			name: "webkit",
+			use: {
+				...devices["Desktop Safari"],
+				viewport: { width: 1280, height: 720 },
+				colorScheme: "light",
+			},
+		},
 	],
 	webServer: {
 		command: "pnpm preview --host 127.0.0.1 --port 4325",

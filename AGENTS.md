@@ -38,7 +38,7 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 - In `tests/ui/pages.spec.ts`, cover new routes in both languages via `cases` (`japanesePages` for paired routes). Test non-HTML and error routes separately.
 - Preserve coverage. Assert against the DOM, geometry, served files and responses. No pixel diffs or committed baseline images.
 - For layout changes, inspect desktop, mobile and dark mode and add semantic assertions for important behavior. No saved screenshots needed.
-- Playwright starts `pnpm preview`. Filter with `--grep <pattern>`. The only project is `desktop` (Chromium).
+- Playwright starts `pnpm preview`. Run both projects with `pnpm test:ui`. Use `--project=desktop` (Chromium), `--project=webkit` (WebKit) or `--grep <pattern>` to narrow a diagnostic run. CI runs the full suite in each browser.
 
 ### Feeds
 
