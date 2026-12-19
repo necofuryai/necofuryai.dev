@@ -6,6 +6,8 @@ export declare const DEFAULT_OG_IMAGE: Readonly<{
 	alt: string;
 }>;
 
+export function hasPublicCover(image: string | undefined): boolean;
+
 /**
  * @param image frontmatter image (an http(s) URL, a path under public/, a relative cover, or empty)
  * @param site Astro.site

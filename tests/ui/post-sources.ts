@@ -7,6 +7,7 @@ import { postId } from "../../scripts/markdown-source.ts";
 
 type Source = {
 	title: string;
+	image: string;
 	published: Date;
 	lang: string;
 	tags: string[];
@@ -49,6 +50,7 @@ export function readPostSources(
 		if (frontmatter.draft === true) continue;
 		published.set(id, {
 			title: frontmatter.title,
+			image: frontmatter.image ?? "",
 			published: frontmatter.published,
 			tags: frontmatter.tags ?? [],
 			heading: firstHeading(content),

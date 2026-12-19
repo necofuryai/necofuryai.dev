@@ -6,6 +6,7 @@ import {
 } from "./og-image.mjs";
 
 export { DEFAULT_OG_IMAGE };
+export type OgImageSource = string | typeof DEFAULT_OG_IMAGE;
 
 export function pathsEqual(path1: string, path2: string): boolean {
 	const normalizedPath1 = path1.replace(/^\/|\/$/g, "").toLowerCase();
@@ -60,19 +61,24 @@ export function url(path: string): string {
 	return joinUrl("", import.meta.env.BASE_URL, path);
 }
 
-// og:image / JSON-LD 用にカバー画像を絶対 URL へ解決する。
-// 相対パスのカバー (astro:assets がビルド時に解決するもの) は head からは
-// 参照できないため、デフォルト OG 画像にフォールバックする。判定は単体テストの
-// ため og-image.mjs に置いている。寸法と代替テキストが分かるのはデフォルト画像だけ
+// Only the site's default image and generated article cards have known metadata.
 export function resolveOgImage(
-	image: string | undefined,
+	image: OgImageSource | undefined,
 	site: URL | undefined,
 ) {
-	return resolveOgImageWith(image, site, url);
+	const path = typeof image === "string" ? image : image?.path;
+	const resolved = resolveOgImageWith(path, site, url);
+	if (!resolved) return;
+	const metadata = resolved.isDefault
+		? DEFAULT_OG_IMAGE
+		: typeof image === "object"
+			? image
+			: undefined;
+	return { ...resolved, metadata };
 }
 
 export function resolveOgImageUrl(
-	image: string | undefined,
+	image: OgImageSource | undefined,
 	site: URL | undefined,
 ): string | undefined {
 	return resolveOgImage(image, site)?.url;

@@ -23,8 +23,8 @@ import {
 	PAGE_WIDTH,
 } from "../constants/constants";
 import {
-	DEFAULT_OG_IMAGE,
 	localizedPath,
+	type OgImageSource,
 	pathsEqual,
 	resolveOgImage,
 	url,
@@ -37,7 +37,7 @@ interface Props {
 	description?: string;
 	hasEnglish?: boolean;
 	setOGTypeArticle?: boolean;
-	image?: string;
+	image?: OgImageSource;
 	canonical?: boolean;
 }
 
@@ -47,15 +47,16 @@ const siteLang = getLocale(Astro.url);
 const english = siteLang === "en";
 const japanesePath = localizedPath(Astro.url.pathname, "ja");
 const englishPath = localizedPath(Astro.url.pathname, "en");
-const ogAlt = english ? `Banner illustration for ${siteConfig.title} by ${siteConfig.banner.credit.text}` : DEFAULT_OG_IMAGE.alt;
 
 // 404 など正規 URL を持たないページでは canonical={false} として canonical / og:url / twitter:url を省く
 const canonicalUrl =
 	canonical && Astro.site
 		? new URL(hasEnglish ? Astro.url.pathname : japanesePath, Astro.site).href
 		: undefined;
-// 寸法・形式・代替テキストが分かるのは、ビルド時に作る既定の画像だけ。その場合だけ meta に出す
 const ogImage = resolveOgImage(image, Astro.site);
+const ogAlt = ogImage?.isDefault && english
+	? `Banner illustration for ${siteConfig.title} by ${siteConfig.banner.credit.text}`
+	: ogImage?.metadata?.alt;
 
 // apply a class to the body element to decide the height of the banner, only used for initial page load
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
@@ -161,11 +162,11 @@ const gaInlineScript = gaMeasurementId
 		<meta property="og:title" content={pageTitle}>
 		<meta property="og:description" content={description || pageTitle}>
 		{ogImage && <meta property="og:image" content={ogImage.url} />}
-		{ogImage?.isDefault && (
+		{ogImage?.metadata && (
 			<>
-				<meta property="og:image:type" content={DEFAULT_OG_IMAGE.type} />
-				<meta property="og:image:width" content={String(DEFAULT_OG_IMAGE.width)} />
-				<meta property="og:image:height" content={String(DEFAULT_OG_IMAGE.height)} />
+				<meta property="og:image:type" content={ogImage.metadata.type} />
+				<meta property="og:image:width" content={String(ogImage.metadata.width)} />
+				<meta property="og:image:height" content={String(ogImage.metadata.height)} />
 				<meta property="og:image:alt" content={ogAlt} />
 			</>
 		)}
@@ -180,7 +181,7 @@ const gaInlineScript = gaMeasurementId
 		<meta name="twitter:title" content={pageTitle}>
 		<meta name="twitter:description" content={description || pageTitle}>
 		{ogImage && <meta name="twitter:image" content={ogImage.url} />}
-		{ogImage?.isDefault && <meta name="twitter:image:alt" content={ogAlt} />}
+		{ogAlt && <meta name="twitter:image:alt" content={ogAlt} />}
 
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />

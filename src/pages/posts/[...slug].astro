@@ -8,10 +8,11 @@ import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getPostPaths } from "@utils/content-utils";
+import { getPostCard } from "@utils/post-card";
 import { author } from "@utils/structured-data";
 import { getPostUrlBySlug, resolveOgImageUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
-import { licenseConfig } from "@/config";
+import { licenseConfig, siteConfig } from "@/config";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
 import PromotionNotice from "../../components/PromotionNotice.astro";
@@ -25,6 +26,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
 const fallback = locale === "en" && !entry.hasEnglish;
 const language = entry.data.lang.replace("_", "-");
+const image = getPostCard(entry, siteConfig.title)?.image ?? entry.data.image;
 const jsonLd = {
 	"@type": "BlogPosting",
 	headline: entry.data.title,
@@ -33,10 +35,10 @@ const jsonLd = {
 	author,
 	datePublished: formatDateToYYYYMMDD(entry.data.published),
 	inLanguage: language,
-	image: resolveOgImageUrl(entry.data.image, Astro.site),
+	image: resolveOgImageUrl(image, Astro.site),
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={entry.data.image}>
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}>
     <JsonLd slot="head" data={jsonLd} />
     {fallback && <p class="card-base mb-4 px-6 py-4">This post is currently available in Japanese only.</p>}
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">

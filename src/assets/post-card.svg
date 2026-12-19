@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>A cat in a turquoise scarf watches a shooting star above moonlit hills</title>
+  <defs>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#0b1737"/>
+      <stop offset=".52" stop-color="#132a57"/>
+      <stop offset="1" stop-color="#4253a2"/>
+    </linearGradient>
+    <radialGradient id="horizon" cx=".89" cy=".67" r=".65">
+      <stop stop-color="#fcac99"/>
+      <stop offset=".23" stop-color="#a390e8"/>
+      <stop offset=".43" stop-color="#4058aa"/>
+      <stop offset=".68" stop-color="#244391" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#293471" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x2="0" y2="1">
+      <stop stop-color="#fffdea"/>
+      <stop offset="1" stop-color="#ffce91"/>
+    </linearGradient>
+    <linearGradient id="ridge">
+      <stop stop-color="#142a55"/>
+      <stop offset="1" stop-color="#645998"/>
+    </linearGradient>
+    <linearGradient id="near">
+      <stop stop-color="#102245"/>
+      <stop offset="1" stop-color="#303875"/>
+    </linearGradient>
+    <linearGradient id="comet" x2="1" y2="0">
+      <stop stop-color="#bbf7ff"/>
+      <stop offset="1" stop-color="#cff5fe" stop-opacity="0"/>
+    </linearGradient>
+    <path id="star" d="M0-13C1-3 3-1 10 0 3 1 1 3 0 13-1 3-3 1-10 0-3-1-1-3 0-13"/>
+    <path id="pine" d="M0 0l-7 23 4-2-10 20 6-2-11 22 8-3-14 24 21-4v14h6V78l21 4-14-24 8 3-11-22 6 2-10-20 4 2Z"/>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0h1200v630H0z"/>
+  <path fill="url(#horizon)" d="M0 0h1200v630H0z"/>
+  <g fill="#e2f3ff">
+    <g opacity=".65">
+      <circle cx="57" cy="210" r="1.5"/><circle cx="468" cy="54" r="2"/>
+      <circle cx="550" cy="116" r="1.5"/><circle cx="643" cy="48" r="1.6"/>
+      <circle cx="766" cy="96" r="2.2"/><circle cx="858" cy="36" r="1.7"/>
+      <circle cx="978" cy="93" r="2.2"/><circle cx="1078" cy="66" r="1.2"/>
+      <circle cx="1131" cy="124" r="2.2"/><circle cx="1176" cy="200" r="1.6"/>
+      <circle cx="932" cy="58" r="1.4"/><circle cx="798" cy="209" r="1.5"/>
+      <circle cx="733" cy="156" r="1.3"/><circle cx="812" cy="305" r="2.5"/>
+      <circle cx="729" cy="465" r="2"/><circle cx="550" cy="547" r="1.8"/>
+      <circle cx="459" cy="564" r="1.5"/><circle cx="138" cy="587" r="1.8"/>
+    </g>
+    <use xlink:href="#star" transform="translate(595 71) scale(.74)"/>
+    <use xlink:href="#star" transform="translate(1146 264) scale(.78)"/>
+    <use xlink:href="#star" transform="translate(806 372) scale(.65)"/>
+    <use xlink:href="#star" transform="translate(666 471) scale(.62)"/>
+  </g>
+  <path fill="url(#comet)" d="M811 134L1055 6 820 135Z"/>
+  <use xlink:href="#star" fill="#efffff" transform="translate(813 135)"/>
+  <g fill="#ffda99">
+    <use xlink:href="#star" transform="translate(1087 96)"/>
+    <use xlink:href="#star" transform="translate(705 84) scale(.45)"/>
+    <use xlink:href="#star" transform="translate(795 240) scale(.54)"/>
+  </g>
+
+  <!-- Moon, thin clouds and distant ridges -->
+  <circle cx="976" cy="298" r="178" fill="#ffd5bf" opacity=".07"/>
+  <circle cx="976" cy="298" r="156" fill="#ffe5c2" opacity=".12"/>
+  <circle cx="976" cy="298" r="139" fill="url(#moon)"/>
+  <path fill="#ffeedb" opacity=".44" d="M1200 308H1033l55-9 19-7 44-3 24-7 25-1ZM789 349l30-12 22 1 36-12 39 6 36 14Z"/>
+  <path fill="#a589d1" d="M535 606L741 464l62-23 100-58 40 8 87-25 49-28 18 2 103-53v343H535Z"/>
+  <path fill="url(#ridge)" d="M398 630l94-38 91-18 73-41 45-14 96-60 53-16 53-31 36 13 77-4 86-30 98-55v294Z"/>
+  <path fill="url(#near)" d="M0 599c101-27 162-22 254-5 133 26 240-7 323-29 72-19 116-19 207-50l152-46 80 19 124-56 60-24v222H0Z"/>
+  <g fill="#283566">
+    <use xlink:href="#pine" transform="translate(762 469) scale(.8)"/>
+    <use xlink:href="#pine" transform="translate(797 430) scale(1.1)"/>
+    <use xlink:href="#pine" transform="translate(817 465) scale(.8)"/>
+    <use xlink:href="#pine" transform="translate(1153 364) scale(.95)"/>
+    <use xlink:href="#pine" transform="translate(1182 339) scale(1.25)"/>
+  </g>
+  <path fill="#0b1836" d="M0 623c198-71 364 38 606-33 149-43 211-115 357-124 93-6 163 37 237-8v172H0Z"/>
+  <g fill="#0b1836">
+    <use xlink:href="#pine" transform="translate(1111 422) scale(1.06)"/>
+    <use xlink:href="#pine" transform="translate(1148 404) scale(1.34)"/>
+    <use xlink:href="#pine" transform="translate(1192 337) scale(1.87)"/>
+    <use xlink:href="#pine" transform="translate(703 512) scale(.68)"/>
+    <use xlink:href="#pine" transform="translate(668 544) scale(.48)"/>
+  </g>
+
+  <!-- A cat looking up at the shooting star -->
+  <path fill="none" stroke="#0b1836" stroke-width="24" stroke-linecap="round"
+    d="M1005 463c83 33 106-41 71-54-14-5-28 3-26 17"/>
+  <path fill="#0b1836" d="M939 480l-7-60c-7-22-3-33 2-49-22-6-37-22-38-44l-9-15 13-3 10-21 4-40 33 23c7-2 16-2 24-1l35-27-2 44c15 22 13 47-3 67-4 7-3 14 1 22 27 26 43 61 30 94l-15 15Z"/>
+  <path fill="none" stroke="#0b1836" stroke-width="3" stroke-linecap="round" d="M916 331l-41-6m44 12-42 4m44 3-33 10"/>
+  <path fill="#ffdfac" d="M918 311q7-9 17-9-3 15-17 9Z"/>
+  <path fill="#de825e" d="M982 273l17-17-3 25Z"/>
+  <path fill="#6be1e2" d="M928 372q33 11 76-15l5 15q-38 28-83 15Z"/>
+  <path fill="#42aec6" d="M1002 367q43 19 88-11-15 22-35 28-29 9-53-6Z"/>
+  <path fill="#6be1e2" d="M1002 361c36 10 49-27 104-31l-18 15 18 4c-40-4-63 36-104 24Z"/>
+  <circle cx="949" cy="394" r="7" fill="#ffcd72"/>
+
+  <!-- Terminal prompt beside the site name -->
+  <path d="M78 76l16 15-16 15m24 0h22" fill="none" stroke="#7ce6eb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

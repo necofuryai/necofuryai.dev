@@ -10,6 +10,14 @@ From the same verified original, without a second download, the script crops the
 
 The same run resizes the avatar, uncropped, into the gitignored square PNG favicons listed in its `favicons` entry and writes them to `public/favicon/`, each at most `FAVICON_MAX_SIZE` (512 px), because a lossless PNG near the original's size would publish the original; `siteConfig.favicon` reads the same list from `AVATAR_FAVICONS` in `src/utils/favicon.mjs`, and the unit tests fail when the two drift apart. Nothing else belongs in `public/favicon/`: the template's favicons are gone, and the build fails on any other file there.
 
+## Article cards
+
+The [static endpoint](../src/pages/post-cards/%5Bkey%5D.png.ts) creates 1200 × 630 PNGs under `/post-cards/`. Keep this directory separate from `/og/`, which is reserved for the prepared banner JPEG. Non-article pages keep that default image. A post with an HTTP(S) or root-relative cover URL uses the cover directly. A relative cover still appears in the body and gets an independent social card.
+
+The [renderer](../src/utils/render-post-card.ts) combines the [original SVG scene](../src/assets/post-card.svg) and text using Sharp. It reads the Zen Kaku Gothic New font file from the pinned build dependency. It never reads the banner, avatar, or article covers. The font is not served to visitors.
+
+The [card key](../src/utils/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so shared URLs change too. Japanese-only fallbacks share the original card. The endpoint uses the same publication rules as the article pages, so drafts are visible in development and excluded from production.
+
 ## Sources (`SITE_ASSETS_SOURCE`)
 
 `SITE_ASSETS_SOURCE` selects where `scripts/prepare-site-assets.mjs` reads the originals from. `placeholder` is the default outside Workers Builds and writes same-size gradients, cropping the social image from a same-size gradient so CI catches a bad `og.crop`. `local` reads the originals from the gitignored `.site-assets/`; only the owner sets it, per command. `r2` downloads from the private R2 bucket `necofuryai-dev-site-assets` through the S3 API and saves the verified originals in `.site-assets/`. It needs `SITE_ASSETS_R2_ACCOUNT_ID`, `SITE_ASSETS_R2_ACCESS_KEY_ID`, and `SITE_ASSETS_R2_SECRET_ACCESS_KEY` (an R2 API token with Object Read only on that bucket). The account ID stays out of the repository like the token. The script reads these variables only from the process environment, never from `.env`.
