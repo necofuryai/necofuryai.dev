@@ -2065,11 +2065,10 @@ test("playlist shortcuts follow the current Replay files and keep the top five v
 	);
 });
 
-// Serve silent 8-bit mono PCM. The browser handles playback and media events
-// normally, even when the Apple CDN is unavailable or the preview URLs change.
-async function serveSilentPreview(page: Page, seconds = 30) {
+// Use 30 seconds of silent 8-bit mono PCM for playback without the Apple CDN.
+async function serveSilentPreview(page: Page) {
 	const rate = 8000;
-	const samples = rate * seconds;
+	const samples = rate * 30;
 	const wav = Buffer.alloc(44 + samples, 128);
 	wav.write("RIFF", 0);
 	wav.writeUInt32LE(36 + samples, 4);
@@ -2228,7 +2227,7 @@ test("playlist preview stays controllable after collapse and follows the active 
 	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
 });
 
-test("playlist preview recovers from media errors, quick switches and playback ending", async ({
+test("playlist preview recovers from media errors and quick switches, then stops on the ended event", async ({
 	page,
 }) => {
 	await page.goto("/about/", { waitUntil: "load" });
@@ -2253,14 +2252,9 @@ test("playlist preview recovers from media errors, quick switches and playback e
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
 	await expect(player).toBeHidden();
 
-	await serveSilentPreview(page, 2);
+	await serveSilentPreview(page);
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	// Slow runners can outlast the two-second sample. Keep it playing
-	// until the checks below finish, then let the browser end it naturally.
 	const audio = page.locator("audio[data-am-preview-audio]");
-	await audio.evaluate((element: HTMLAudioElement) => {
-		element.loop = true;
-	});
 
 	// Both attempts on A use the same button. Rejection of the first play()
 	// must leave the second attempt alone.
@@ -2280,10 +2274,11 @@ test("playlist preview recovers from media errors, quick switches and playback e
 		"animation-name",
 		"none",
 	);
-	await expect(player).toContainText("/ 0:02");
-	await audio.evaluate((element: HTMLAudioElement) => {
-		element.loop = false;
-	});
+	await expect(player).toContainText("/ 0:30");
+
+	// Check the site's cleanup without racing a short sample or waiting 30 seconds.
+	await expect(audio).toHaveJSProperty("paused", false);
+	await audio.dispatchEvent("ended", { bubbles: false, cancelable: false });
 	await expect(player).toBeHidden();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
 
