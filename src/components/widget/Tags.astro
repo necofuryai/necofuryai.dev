@@ -21,7 +21,7 @@ interface Props {
 const className = Astro.props.class;
 const style = Astro.props.style;
 ---
-<WidgetLayout name={i18n(I18nKey.tags, locale)} id="tags" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
+{tags.length > 0 && <WidgetLayout name={i18n(I18nKey.tags, locale)} id="tags" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
     <div class="flex gap-2 flex-wrap">
         {tags.map(t => (
             <ButtonTag href={getTagUrl(t.name, locale)} label={locale === "ja" ? `タグ「${t.name.trim()}」の記事一覧` : `View all posts with the ${t.name.trim()} tag`}>
@@ -29,4 +29,4 @@ const style = Astro.props.style;
             </ButtonTag>
         ))}
     </div>
-</WidgetLayout>
+</WidgetLayout>}

@@ -1,0 +1,21 @@
+---
+import { getLocale } from "@i18n/translation";
+import { localizedPath } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+const locale = getLocale(Astro.url);
+---
+
+<div data-empty-posts data-pagefind-ignore
+    class="card-base mb-4 flex flex-col items-center gap-4 px-5 py-12 text-center">
+    <Icon name="material-symbols:article-outline-rounded" aria-hidden="true"
+          class="text-4xl text-[var(--primary-text)]" />
+    <p class="text-lg font-bold text-90">
+        {locale === "ja" ? "公開中の記事はまだありません" : "No posts have been published yet."}
+    </p>
+    <a href={localizedPath("/about/", locale)}
+       class="btn-regular inline-flex min-h-11 items-center gap-1 rounded-xl px-4 font-medium">
+        {locale === "ja" ? "プロフィールを見る" : "About the author"}
+        <Icon name="material-symbols:chevron-right-rounded" class="text-xl" aria-hidden="true" />
+    </a>
+</div>

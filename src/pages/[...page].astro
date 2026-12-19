@@ -2,6 +2,7 @@
 import { getLocale } from "@i18n/translation";
 import type { GetStaticPaths } from "astro";
 import Pagination from "../components/control/Pagination.astro";
+import EmptyPosts from "../components/EmptyPosts.astro";
 import JsonLd from "../components/misc/JsonLd.astro";
 import PostPage from "../components/PostPage.astro";
 import { profileConfig, siteConfig } from "../config";
@@ -31,6 +32,10 @@ const description = locale === "en"
     </Fragment>
     <!-- 記事一覧に視覚的な見出しはないため、スクリーンリーダー向けの h1 のみ置く -->
     <h1 class="sr-only">{siteConfig.title}</h1>
-    <PostPage page={page}></PostPage>
-    <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>
+    {len === 0 ? <EmptyPosts /> : (
+        <>
+            <PostPage page={page} />
+            <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${len*50}ms)`} />
+        </>
+    )}
 </MainGridLayout>

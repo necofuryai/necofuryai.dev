@@ -1,6 +1,12 @@
 import { expect, type Locator, test } from "@playwright/test";
+import { sitePosts } from "./post-sources";
 
-const post = "/posts/hello-world/";
+// The empty archive links to About, which uses the same Markdown renderer.
+const posts = sitePosts();
+const firstPost =
+	posts.find((post) => post.slug === "hello-world" && post.ja) ??
+	posts.find((post) => post.ja);
+const markdownPath = firstPost ? `/posts/${firstPost.slug}/` : "/about/";
 
 // Exercise the real production bundle and Swup navigation without publishing
 // a demo article. The unit test checks the Markdown that produces these hosts.
@@ -9,7 +15,8 @@ test.beforeEach(async ({ page }) => {
 		const url = new URL(route.request().url());
 		if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost")
 			return route.abort();
-		if (url.pathname !== post && url.pathname !== `/en${post}`)
+		const path = decodeURI(url.pathname);
+		if (path !== markdownPath && path !== `/en${markdownPath}`)
 			return route.continue();
 		const response = await route.fetch();
 		const fragment =
@@ -24,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
 	// A background fetch can outlive the last assertion. Finish reading the
-	// post before Playwright closes the context and disposes the response.
+	// page before Playwright closes the context and disposes the response.
 	await page.unrouteAll({ behavior: "wait" });
 });
 
@@ -40,7 +47,7 @@ async function bars(figure: Locator) {
 test("the two timelines have independent, keyboard-operable controls and a common time scale", async ({
 	page,
 }) => {
-	await page.goto(post);
+	await page.goto(markdownPath);
 	const diagrams = page.getByRole("figure", {
 		name: "GitHub Actions の実行時間",
 	});
@@ -90,7 +97,7 @@ test("English timeline fits a narrow dark screen even at maximum duration", asyn
 		colorScheme: "dark",
 		reducedMotion: "no-preference",
 	});
-	await page.goto(`/en${post}`);
+	await page.goto(`/en${markdownPath}`);
 	const figure = page
 		.getByRole("figure", { name: "GitHub Actions run time" })
 		.first();
@@ -126,7 +133,7 @@ test("Swup mounts diagrams after navigation and disposes them when leaving", asy
 	await page.evaluate(() =>
 		document.documentElement.setAttribute("data-same-page", "yes"),
 	);
-	const article = page.locator(`main a[href="${post}"]`);
+	const article = page.locator(`main a[href="${markdownPath}"]`);
 	const host = page.locator("article-diagram").first();
 	for (let i = 0; i < 2; i++) {
 		await article.click();
@@ -159,9 +166,9 @@ test("the static explanation is preserved if the diagram module cannot load", as
 		requested = true;
 		return route.abort();
 	});
-	await page.goto("/about/");
+	await page.goto(firstPost ? "/about/" : "/privacy/");
 	expect(requested).toBe(false);
-	await page.goto(post);
+	await page.goto(markdownPath);
 	await expect.poll(() => requested).toBe(true);
 	const host = page.locator("article-diagram").first();
 	await expect(host).toHaveText("Static explanation");

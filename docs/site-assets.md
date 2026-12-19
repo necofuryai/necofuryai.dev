@@ -1,53 +1,53 @@
-# Banner and avatar: asset pipeline and operations
+# Site assets and social images
 
-This is the detailed reference for the commissioned banner (`siteConfig.banner`) and avatar (`profileConfig.avatar`), moved out of `AGENTS.md`. The rules in "Non-negotiable guardrails" and "Banner and avatar" in `AGENTS.md` apply in full while you work from this file: never Read, screenshot, upload, or pass on the originals or anything made from them, and never set `SITE_ASSETS_SOURCE` to `local` or `r2`.
+The commissioned banner and avatar are outside the [repository licenses](../README.md#ライセンス). Their terms prohibit submitting originals or derivatives to generative AI. This includes rendered pages, screenshots, crops, favicons and browser test artifacts. Follow the [artwork guardrails](../AGENTS.md#non-negotiable-guardrails). Agents may check only metadata, hashes and dimensions of real artwork. The owner handles visual review.
 
-## Asset preparation (`scripts/prepare-site-assets.mjs`)
+## Asset preparation
 
-`scripts/prepare-site-assets.mjs` runs before `pnpm dev`, `pnpm start`, and `pnpm build`. It checks each original against the SHA-256 in `SITE_ASSETS` (`scripts/site-assets.mjs`), converts it to WebP, and writes the gitignored `src/assets/images/witch-banner.webp` and `witch-avatar.webp`. Only these two files may sit there: the image glob in `ImageWrapper` publishes every raster under `src/`.
+[Asset preparation](../scripts/prepare-site-assets.mjs) runs before `pnpm dev`, `pnpm start` and `pnpm build`. The [asset definitions](../scripts/site-assets.mjs) specify source hashes, dimensions and expected outputs. The pipeline checks real originals against their SHA-256 hashes and dimensions. It derives all formats for an asset from the same input.
 
-From the same verified original, without a second download, the script crops the banner to `og.crop` in the banner's entry and writes the gitignored 1200x630 JPEG `public/og/witch-banner.jpg`, which Astro copies to `dist/og/` unchanged. `Layout.astro` uses it as the default `og:image` and `twitter:image`, with the size, type, and alt text from `DEFAULT_OG_IMAGE` in `src/utils/og-image.mjs`. It is a JPEG because LINE, Facebook, and Slack do not all show a WebP `og:image`. `og.crop` is in the original's pixels and must keep the exact 40:21 ratio of 1200x630; `tests/unit/site-assets.test.mjs` checks the ratio, the bounds, and that the path and size match `DEFAULT_OG_IMAGE`.
+| Output | Contract |
+| --- | --- |
+| Banner and avatar | Only the generated, Git-ignored `witch-banner.webp` and `witch-avatar.webp` belong in `src/assets/images/`. The image glob in `ImageWrapper` can publish every raster under `src/`. |
+| Default social image | `public/og/witch-banner.jpg` is a 1200 × 630 JPEG. The crop uses source pixels, stays within the banner and has the exact 40:21 aspect ratio. It must be large enough to avoid upscaling. |
+| Favicons | The square avatar is resized without cropping. Each PNG in `public/favicon/` must match the size and filename declared in [`AVATAR_FAVICONS`](../src/utils/favicon.mjs). The maximum size is 512 px. |
+| Article cards | The [static endpoint](../src/pages/post-cards/%5Bkey%5D.png.ts) writes 1200 × 630 PNGs under `/post-cards/`. The `/og/` directory is reserved for the default JPEG. |
 
-The same run resizes the avatar, uncropped, into the gitignored square PNG favicons listed in its `favicons` entry and writes them to `public/favicon/`, each at most `FAVICON_MAX_SIZE` (512 px), because a lossless PNG near the original's size would publish the original; `siteConfig.favicon` reads the same list from `AVATAR_FAVICONS` in `src/utils/favicon.mjs`, and the unit tests fail when the two drift apart. Nothing else belongs in `public/favicon/`: the template's favicons are gone, and the build fails on any other file there.
+## Source selection and isolation
+
+Outside Workers Builds, `SITE_ASSETS_SOURCE` defaults to `placeholder`. The generated gradients match the originals' dimensions and exercise the same crop and resize constraints. CI and agents must use placeholders. Agents must never select `local` or `r2`. Before browser tests or inspection, build with placeholders in the same session and use only a preview server started from that build. CI can publish traces and screenshots on failure.
+
+On Workers Builds, `resolveSource()` requires `r2` on `main` and `placeholder` on every other branch. A missing branch or a conflicting explicit source fails the build. Production deployments go through Workers Builds only. Deploying a local build could publish placeholders.
+
+## Published output checks
+
+[ImageWrapper](../src/components/misc/ImageWrapper.astro) reads the imported image's dimensions and format and passes the image object to Astro. Reading its `src` directly can cause Astro to retain the full-size WebP in the output. Paths beginning with `/` bypass Astro's conversion and responsive image generation.
+
+After Astro renders the site, [the publication check](../scripts/check-published-assets.mjs) enforces two constraints.
+
+- Among the supported raster files directly under `dist/_astro/`, no file may match either prepared WebP by hash. Each asset must also have at least one differently hashed output with its filename stem.
+- The entries in `dist/og/` and `dist/favicon/` must match the declared outputs exactly. Each file must match its prepared copy, dimensions and format. Copies of the originals or prepared WebPs fail the check.
+
+The [asset tests](../tests/unit/site-assets.test.mjs) also check crop bounds, aspect ratio and agreement with the site's social image and favicon metadata.
 
 ## Article cards
 
-The [static endpoint](../src/pages/post-cards/%5Bkey%5D.png.ts) creates 1200 × 630 PNGs under `/post-cards/`. Keep this directory separate from `/og/`, which is reserved for the prepared banner JPEG. Non-article pages keep that default image. A post with an HTTP(S) or root-relative cover URL uses the cover directly. A relative cover still appears in the body and gets an independent social card.
+The [renderer](../src/utils/render-post-card.ts) combines an [independent SVG scene](../src/assets/post-card.svg) and text using Sharp and a pinned Zen Kaku Gothic New font. It reads no banner, avatar or article cover. The font stays in the build environment.
 
-The [renderer](../src/utils/render-post-card.ts) combines the [original SVG scene](../src/assets/post-card.svg) and text using Sharp. It reads the Zen Kaku Gothic New font file from the pinned build dependency. It never reads the banner, avatar, or article covers. The font is not served to visitors.
+- Non-article pages use the [default social image](../src/utils/og-image.mjs).
+- A post with an HTTP(S) or root-relative cover URL uses the cover directly. A relative cover remains in the article body and gets a separate generated card.
+- The endpoint follows the [article publication rules](languages.md). Drafts appear only in development. An English fallback shares the Japanese card.
 
-The [card key](../src/utils/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so shared URLs change too. Japanese-only fallbacks share the original card. The endpoint uses the same publication rules as the article pages, so drafts are visible in development and excluded from production.
+The [card key](../src/utils/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so cached previews get a new URL.
 
-## Sources (`SITE_ASSETS_SOURCE`)
+## Banner credit placement
 
-`SITE_ASSETS_SOURCE` selects where `scripts/prepare-site-assets.mjs` reads the originals from. `placeholder` is the default outside Workers Builds and writes same-size gradients, cropping the social image from a same-size gradient so CI catches a bad `og.crop`. `local` reads the originals from the gitignored `.site-assets/`; only the owner sets it, per command. `r2` downloads from the private R2 bucket `necofuryai-dev-site-assets` through the S3 API and saves the verified originals in `.site-assets/`. It needs `SITE_ASSETS_R2_ACCOUNT_ID`, `SITE_ASSETS_R2_ACCESS_KEY_ID`, and `SITE_ASSETS_R2_SECRET_ACCESS_KEY` (an R2 API token with Object Read only on that bucket). The account ID stays out of the repository like the token. The script reads these variables only from the process environment, never from `.env`.
+The credit in [MainGridLayout](../src/layouts/MainGridLayout.astro) must stay clear of the face and the navbar. The reference face box spans x 1100–2740 and y 940–1260 on the centered 3840 × 2160 banner. Below `md`, the text-only pill is 1.25rem tall and ends 0.25rem above the cards. The face position and card overlap depend on viewport height.
 
-## Workers Builds
+[Layout](../src/layouts/Layout.astro) hides `#banner-credit` below 596px in height on narrow screens to preserve 2px of clearance. At `md` and wider, it hides the credit below 514.3px to clear the 4.5rem navbar. Recompute these thresholds if the face box, `BANNER_HEIGHT`, `BANNER_HEIGHT_EXTEND`, `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT`, `banner.position`, navbar height or credit offsets change. Include short screens such as 375 × 667 in layout checks.
 
-On Workers Builds (`WORKERS_CI=1`), the production branch `main` must use `r2`, with the three `SITE_ASSETS_R2_*` values set as build secrets under Settings > Build > Variables and secrets. Every other branch is forced to `placeholder`, so the script never reads the credentials there. Workers Builds would still pass the build secrets to any branch build it runs, so keep non-production branch builds disabled, as they are now. `build.yml` also sets `SITE_ASSETS_SOURCE=placeholder`, because failed UI runs upload Playwright reports and failure traces (`playwright-report/`, `test-results/`, which embed screenshots) as public artifacts. Deploy production only through Workers Builds: a local `pnpm build` followed by `wrangler deploy` would ship the placeholders.
+Preserve the contractual text credits in the footer and `profileConfig.credit` below the bio. Only the artist's name links to their X profile in those two locations. The banner pill links its entire text.
 
-## Keeping the originals out of `dist`
+## Dark-mode fade
 
-`ImageWrapper` (`src/components/misc/ImageWrapper.astro`) reads only the width, height, and format of an imported image. Since astro 7.4, reading its `src` is the only access that marks the original as referenced, and Astro keeps a referenced original in `dist`, where Workers Static Assets would serve it; `<Image>` and `getImage()` read `src` without marking it.
-
-`pnpm build` runs `scripts/check-published-assets.mjs` after `astro build` and fails if a `witch-*` original is in `dist/_astro`, or unless `dist/og/` holds only `witch-banner.jpg`, a 1200x630 JPEG identical to `public/og/witch-banner.jpg`, and `dist/favicon/` holds only the listed favicons, each a PNG of its declared size identical to its copy in `public/favicon/`, all different from every original and WebP. Keep images under `src/`: a path that starts with `/` serves the raw file without WebP conversion or a srcset.
-
-## Banner credit placement (`#banner-credit`)
-
-`#banner-credit` (`MainGridLayout.astro`) must stay off the face. On phones the face spans almost the whole width, so below `md` the credit is a 1.25rem text-only pill whose bottom sits 0.25rem above the cards, under the guide's face box (x 1100–2740, y 940–1260 of the 3840x2160 original, with `banner.position` `center`). Both the pill and the face scale with `vh`, so the viewport height, not the width, decides whether they meet; test on short phones such as 375x667.
-
-An unlayered rule in `Layout.astro` hides the pill where it would come within 2px of the face box (below 596px tall under `md`) or no longer fits between the navbar and the cards (below 514.3px tall at `md` and wider). Recompute those thresholds when `BANNER_HEIGHT`, `BANNER_HEIGHT_EXTEND`, `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT`, `banner.position`, the navbar height (`h-[4.5rem]` in `Navbar.astro`, the bottom edge the pill must clear at `md` and wider), or the pill's offsets change.
-
-The footer and `profileConfig.credit` (a line under the bio) also credit the artist as text, which the artist was promised. Both link only the artist's name to the artist's X profile and keep the label (`banner.credit.label`, `profileConfig.credit.label`) outside the link; the pill links its whole text.
-
-## Dark-mode fade (`#banner-wrapper`)
-
-In dark mode at `md` and wider, `#banner-wrapper` fades its bottom `--banner-fade-length` into the page background with `mask-image`, so the light banner does not end in a hard line beside the cards. The length equals `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT`, the strip below the cards' top edge, so nothing above the cards changes; a longer fade would darken the visible banner. Mask the wrapper, not `#banner`: on posts `#banner` is shifted by `bannerOffset`, and the visible edge is the wrapper's.
-
-## Replacing the artwork or rotating the token
-
-To replace the artwork, upload the new original under a new key with `wrangler r2 object put <bucket>/<key> --file <path> --content-type image/png --remote`, copy it to `.site-assets/<key>`, and update `key`, `sha256` (`shasum -a 256`), `width`, and `height` (`sips -g pixelWidth -g pixelHeight`) in `SITE_ASSETS`, and ask the owner to check `og.crop` against the new composition. Without `--remote`, wrangler writes to the local `.wrangler/` state instead. Keep the old object until no deployed commit refers to it.
-
-The social image keeps its URL and platforms cache it by URL, so after the production build, have them fetch it again (for example with Facebook's Sharing Debugger). The favicons also keep their URLs, and `public/_headers` lets browsers reuse them for up to a week.
-
-To rotate the token, create a new one with the same scope, replace the two key values in the Workers Builds build secrets, and revoke the old token after a production build succeeds.
+At `md` and wider in dark mode, a mask fades the bottom of `#banner-wrapper` into the page background. Keep `--banner-fade-length` equal to `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT` so the visible image above the cards stays unchanged. Apply the mask to the wrapper because the banner itself may shift with `bannerOffset` on article pages.
