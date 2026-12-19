@@ -1,0 +1,90 @@
+name: Production smoke
+
+# Workers Builds reports deployments through the Cloudflare GitHub App.
+# A push can precede deployment or be suppressed for a bot's auto-merge.
+on:
+  check_run:
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  smoke:
+    name: Check production after Workers Builds
+    if: >-
+      github.repository == 'necofuryai/necofuryai.dev' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.check_run.app.id == 85455 &&
+         github.event.check_run.name == 'Workers Builds: necofuryai-dev' &&
+         github.event.check_run.head_sha == github.sha &&
+         github.event.check_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm the current production build
+        id: deployment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_CHECK_ID: ${{ github.event.check_run.id }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          # A retry can leave an older run in progress. Check the newest run
+          # before looking at its conclusion, including on manual dispatch.
+          runs=$(gh api --method GET "$repo/commits/$GITHUB_SHA/check-runs" \
+            -F app_id=85455 -f check_name='Workers Builds: necofuryai-dev' \
+            -f filter=all)
+          check=$(jq -c '.check_runs | max_by(.id)' <<< "$runs")
+          latest=$(jq -r '.id // empty' <<< "$check")
+          if [[ -n "$EVENT_CHECK_ID" && -n "$latest" && "$EVENT_CHECK_ID" != "$latest" ]]; then
+            echo "A newer build superseded this event."
+            exit 0
+          fi
+          if ! jq -e --arg sha "$GITHUB_SHA" \
+            '.head_sha == $sha and .status == "completed" and .conclusion == "success"' \
+            <<< "$check" > /dev/null; then
+            echo "::error::No successful current Workers Build for $GITHUB_SHA"
+            exit 1
+          fi
+          suite=$(jq -er '.check_suite.id' <<< "$check")
+          branch=$(gh api "$repo/check-suites/$suite" --jq '.head_branch')
+          head=$(gh api "$repo/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$branch" != main || "$head" != "$GITHUB_SHA" ]]; then
+            echo "Skipping a preview or a superseded commit."
+            exit 0
+          fi
+          echo "Confirmed Workers Builds for main at $GITHUB_SHA"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check public routes
+        if: steps.deployment.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # HEAD only. Do not follow redirects or download pages or artwork.
+          probe() {
+            local path=$1 expected=$2 result
+            echo "Checking $path"
+            result=$(curl --disable --silent --show-error --head --output /dev/null \
+              --connect-timeout 5 --max-time 10 --retry 2 --retry-delay 5 --retry-max-time 35 \
+              --write-out '%{http_code} %{content_type}' "https://necofuryai.dev$path")
+            if [[ "${result%%;*}" != "200 $expected" ]]; then
+              echo "::error::Expected HTTP 200 and $expected at $path, got $result"
+              exit 1
+            fi
+            sleep 1
+          }
+          for prefix in '' /en; do
+            for path in / /about/ /archive/ /playlists/ /privacy/; do
+              probe "$prefix$path" text/html
+            done
+            probe "$prefix/rss.xml" application/xml
+          done
+          probe /sitemap-index.xml application/xml
+          probe /robots.txt text/plain
+          probe /pagefind/pagefind.js text/javascript
