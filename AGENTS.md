@@ -39,6 +39,7 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 - Preserve coverage. Assert against the DOM, geometry, served files and responses. No pixel diffs or committed baseline images.
 - For layout changes, inspect desktop, mobile and dark mode and add semantic assertions for important behavior. No saved screenshots needed.
 - Playwright starts `pnpm preview`. Run both projects with `pnpm test:ui`. Use `--project=desktop` (Chromium), `--project=webkit` (WebKit) or `--grep <pattern>` to narrow a diagnostic run. CI builds once and runs UI interactions and layout checks in both browsers. Keep checks of raw HTTP responses in `tests/ui/discovery.spec.ts`. They run once in the desktop project.
+- Playlists smoke tests run in both browsers. Use `@playlist-chromium` for the extra Chromium flows and `@playlist-detail` for on-demand coverage. After playlist changes, run `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` against the placeholder build to include both groups in both browsers.
 
 ### Feeds
 

@@ -32,4 +32,8 @@ The [refresh workflow](../.github/workflows/refresh-playlists.yml) proposes data
 
 ## Verification
 
-[Conversion tests](../tests/unit/playlist-utils.test.mjs) cover selection, localization and change detection. [Replay tests](../tests/unit/replay-tracks.test.mjs) cover ranking and link conversion. [Browser tests](../tests/ui/pages.spec.ts) exercise the localized pages, player controls, errors and Swup navigation.
+[Conversion tests](../tests/unit/playlist-utils.test.mjs) cover selection, localization and change detection. [Replay tests](../tests/unit/replay-tracks.test.mjs) cover ranking and link conversion.
+
+The [browser tests](../tests/ui/pages.spec.ts) check both language routes and start, switch and stop a preview in Chromium and WebKit. Chromium also checks mobile language switching with a playlist anchor and a Swup revisit.
+
+After a placeholder build, run `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` for all playlist scenarios in both browsers, including keyboard navigation, localized track labels, Replay rankings, playback errors and the `ended` handler. The tests serve silent audio locally.
