@@ -22,6 +22,12 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
+test.afterEach(async ({ page }) => {
+	// A background fetch can outlive the last assertion. Finish reading the
+	// post before Playwright closes the context and disposes the response.
+	await page.unrouteAll({ behavior: "wait" });
+});
+
 async function bars(figure: Locator) {
 	return figure.locator("rect[data-job]").evaluateAll((elements) =>
 		elements.map((element) => {
