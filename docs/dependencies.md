@@ -61,6 +61,14 @@ curl -sI \
 4. Open a replacement PR pointing to the Dependabot PR (title convention: `fix: move @playwright/test to <version> together with its container image`). Wait for all four required checks (`CI OK`, `quality`, `Dependency Review`, `Dependabot Auto-merge Policy`) and merge manually. Because the advisory workflow runs only on `dependabot[bot]` PRs, read any release-note review on the original Dependabot PR.
 5. After merging, comment on the original Dependabot PR noting the replacement and let Dependabot auto-close it by default (closing it manually is also fine while `main` stays at or above that version; never post `@dependabot ignore this major version` or `@dependabot ignore this minor version`).
 
+## Automatic formatting on pull requests
+
+[autofix.ci](../.github/workflows/autofix.yml) runs on pull requests to `main` from this repository when both the author and the event sender are users. Forks, Dependabot and playlist refresh branches are excluded. The required `quality` check still runs `biome ci` independently. Keep autofix optional.
+
+[The formatter](../scripts/ci/autofix.mjs) compares the PR head with its merge base and runs the locked Biome formatter on added or modified JavaScript and TypeScript sources. It skips content, assets, playlist snapshots and hidden paths. Do not add a build, dependency updates or lint fixes to this job. The [action](https://github.com/autofix-ci/action/blob/c5b2d67aa2274e7b5a18224e8171550871fc7e4a/index.ts) stages the entire working tree and shares the full contents of changed files with the service. The script checks for a clean checkout before formatting and rejects any extra changes before upload.
+
+To enable it, install the [GitHub App](https://github.com/apps/autofix-ci/installations/new) for this repository only, allow `autofix-ci/action@*` in the repository's Actions settings and keep full SHA pinning enabled. No repository secret is needed. A run that starts a fix reports failure on the old commit. Check the new commit and its required checks. To stop automatic commits, disable the workflow and revoke the app's access to this repository.
+
 ## Automation and advisory CI workflows
 
 Follow these invariants when editing `.github/dependabot.yml`, `.github/workflows/{dependabot-automerge,dependabot-advisory-review,advisory-canary-fixture,dependency-review}.yml`, or `.github/claude/advisory-permissions.json`:
