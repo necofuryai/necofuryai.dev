@@ -1,5 +1,6 @@
 ---
 import ArchivePanel from "@components/ArchivePanel.svelte";
+import EmptyPosts from "@components/EmptyPosts.astro";
 import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -14,6 +15,8 @@ const sortedPostsList = await getSortedPostsList(locale);
 	description={locale === "en" ? "Browse posts on necofuryai.dev by year, tag, or category." : "necofuryai.dev の全記事アーカイブ。公開年別の一覧をタグやカテゴリで絞り込めます。"}
 >
     <h1 class="sr-only">{i18n(I18nKey.archive, locale)}</h1>
-    <ArchivePanel locale={locale} sortedPosts={sortedPostsList} client:load></ArchivePanel>
+    {sortedPostsList.length
+        ? <ArchivePanel locale={locale} sortedPosts={sortedPostsList} client:load />
+        : <EmptyPosts />}
 </MainGridLayout>
 

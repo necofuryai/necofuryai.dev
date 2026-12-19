@@ -3,7 +3,9 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
+import { loadPostViews, type PostViews } from "./ga4-post-views";
 import { localizedPosts } from "./localized-posts";
+import { relatedPosts } from "./post-discovery";
 
 async function getRawSortedPosts(locale: Locale) {
 	return localizedPosts(
@@ -15,9 +17,12 @@ async function getRawSortedPosts(locale: Locale) {
 
 export async function getPostPaths(locale: Locale) {
 	const entries = await getSortedPosts(locale);
+	const published = import.meta.env.PROD
+		? entries
+		: localizedPosts(await getCollection("posts"), locale, false);
 	return entries.map((entry) => ({
 		params: { slug: entry.slug },
-		props: { entry },
+		props: { entry, related: relatedPosts(entry, published) },
 	}));
 }
 
@@ -54,6 +59,26 @@ export async function getSortedPostsList(
 
 	return sortedPostsList;
 }
+
+// All cards, pages and locales in this static build share one report, even
+// when multiple routes render concurrently or the API is unavailable.
+let views: Promise<PostViews | undefined> | undefined;
+export function getPostViews() {
+	if (
+		!import.meta.env.PROD ||
+		process.env.WORKERS_CI !== "1" ||
+		process.env.WORKERS_CI_BRANCH !== "main"
+	)
+		return;
+	views ??= getSortedPostsList("ja").then((posts) =>
+		loadPostViews(
+			posts.map((post) => post.slug),
+			process.env,
+		),
+	);
+	return views;
+}
+
 export type Tag = {
 	name: string;
 	count: number;

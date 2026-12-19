@@ -1,0 +1,50 @@
+---
+import { getLocale } from "@i18n/translation";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import type { relatedPosts } from "@utils/post-discovery";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	related: ReturnType<typeof relatedPosts>;
+}
+
+const { related } = Astro.props;
+const locale = getLocale(Astro.url);
+---
+
+<section aria-labelledby="related-heading" data-pagefind-ignore
+    class="card-base mb-4 px-4 py-5 md:px-7 md:py-6">
+    <h2 id="related-heading" class="mx-2 mb-2 flex items-center gap-3 text-xl font-bold text-90">
+        <span class="h-5 w-1 rounded-full bg-[var(--primary)]" />
+        {locale === "ja" ? "関連記事" : "Related posts"}
+    </h2>
+    <ul class="divide-y divide-[var(--line-divider)]">
+        {related.map(({ post, commonTags }) => {
+            const date = formatDateToYYYYMMDD(post.data.published);
+            const fallback = locale === "en" && !post.hasEnglish;
+            const labels = commonTags.length
+                ? commonTags.slice(0, 2).map((tag) => `#${tag}`)
+                : [post.data.category?.trim()];
+            return (
+                <li>
+                    <a href={getPostUrlBySlug(post.slug, locale)}
+                       class="group flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-[var(--btn-plain-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary-text)]">
+                        <div class="min-w-0 grow">
+                            <div class="font-bold text-90 group-hover:text-[var(--primary-text)] [overflow-wrap:anywhere]">
+                                <span lang={fallback ? "ja" : locale}>{post.data.title}</span>
+                                {fallback && <span class="text-sm font-normal text-75"> (Japanese only)</span>}
+                            </div>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <time datetime={date} class="mr-1 text-sm tabular-nums text-75">{date}</time>
+                                {labels.map((label) => <span class="static-label max-w-full [overflow-wrap:anywhere]">{label}</span>)}
+                            </div>
+                        </div>
+                        <Icon name="material-symbols:chevron-right-rounded" aria-hidden="true"
+                              class="shrink-0 text-2xl text-[var(--primary-text)]" />
+                    </a>
+                </li>
+            );
+        })}
+    </ul>
+</section>

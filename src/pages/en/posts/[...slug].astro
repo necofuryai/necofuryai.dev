@@ -4,4 +4,4 @@ import Post from "../../posts/[...slug].astro";
 
 export const getStaticPaths = () => getPostPaths("en");
 ---
-<Post entry={Astro.props.entry} />
+<Post entry={Astro.props.entry} related={Astro.props.related} />

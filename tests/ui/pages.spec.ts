@@ -4,10 +4,21 @@ import sharp from "sharp";
 import { openSourceContributions } from "../../src/data/open-source";
 import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
-import { readPostSources } from "./post-sources";
+import { sitePosts } from "./post-sources";
 
 const SITE_ORIGIN = "https://necofuryai.dev";
-const posts = readPostSources();
+const posts = sitePosts();
+const hello = posts.find((post) => post.slug === "hello-world" && post.en);
+const firstPost = hello ?? posts.find((post) => post.ja);
+const hasPosts = Boolean(firstPost);
+const articlePath = firstPost ? `/posts/${firstPost.slug}/` : "/about/";
+const firstTag = firstPost?.ja?.tags[0];
+const archivePath = firstTag
+	? `/archive/?tag=${encodeURIComponent(firstTag)}`
+	: "/archive/";
+// About stays searchable in both languages even without a translated post.
+const markdownPath = hello ? articlePath : "/about/";
+const searchQuery = hello ? "Hello" : "depatrol";
 const locales = ["ja", "en"] as const;
 type Locale = (typeof locales)[number];
 
@@ -34,19 +45,22 @@ const AUTHOR = {
 	url: `${SITE_ORIGIN}/about/`,
 };
 
+const listReady = hasPosts
+	? 'main a[href^="/posts/"]'
+	: 'main [data-empty-posts] a[href="/about/"]';
 const japanesePages = [
-	{ path: "/", ready: 'main a[href^="/posts/"]' },
+	{ path: "/", ready: listReady },
 	{ path: "/about/", ready: "main h1" },
 	{ path: "/privacy/", ready: "main h1" },
 	{ path: "/playlists/", ready: "main h1" },
-	{ path: "/archive/", ready: 'main a[href^="/posts/"]' },
-	{ path: "/posts/hello-world/", ready: "#post-container" },
+	{ path: "/archive/", ready: listReady },
+	...(hello ? [{ path: markdownPath, ready: "#post-container" }] : []),
 ] as const;
 const cases = [
 	...japanesePages,
 	...japanesePages.map(({ path, ready }) => ({
 		path: `/en${path}`,
-		ready: ready.replace("/posts/", "/en/posts/"),
+		ready: ready.replace('"/', '"/en/'),
 	})),
 ];
 
@@ -100,6 +114,8 @@ for (const item of cases) {
 		await expect(page.locator("html")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#navbar")).toHaveAttribute("lang", locale);
 		await expect(page.locator("#sidebar")).toHaveAttribute("lang", locale);
+		if (!hasPosts)
+			await expect(page.locator("#tags, #categories")).toHaveCount(0);
 		const skip = page.getByRole("link", {
 			name: english ? "Skip to main content" : "本文へスキップ",
 			exact: true,
@@ -181,28 +197,38 @@ test("switching language follows the current Swup page, retains filters and load
 	await expect(page).toHaveURL(/\/en\/$/);
 	await expect(page.locator("body")).toHaveClass(/lg:is-home/);
 	await expect(japanese).toHaveAttribute("href", "/");
-	await page.locator('#tags a[href="/en/archive/?tag=Blog"]').click();
-	await expect(japanese).toHaveAttribute("href", "/archive/?tag=Blog");
+	const archive = archivePath;
+	await page
+		.locator(
+			firstTag
+				? `#tags a[href="/en${archive}"]`
+				: '#navbar a[href="/en/archive/"]:visible',
+		)
+		.click();
+	await expect(japanese).toHaveAttribute("href", archive);
 	await expect(page.locator("html")).toHaveAttribute(
 		"data-test-swup",
 		"active",
 	);
-	await expect(page.locator("main")).toContainText(/\d+ posts?/);
+	if (hasPosts) await expect(page.locator("main")).toContainText(/\d+ posts?/);
+	else await expect(page.locator("main [data-empty-posts]")).toBeVisible();
 	await page.goBack();
 	await expect(japanese).toHaveAttribute("href", "/");
 	await page.goForward();
-	await expect(japanese).toHaveAttribute("href", "/archive/?tag=Blog");
+	await expect(japanese).toHaveAttribute("href", archive);
 	await japanese.click();
-	await expect(page).toHaveURL(/\/archive\/\?tag=Blog$/);
+	await expect(page).toHaveURL(archive);
 	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 	await expect(page.locator("html")).not.toHaveAttribute("data-test-swup");
-	await expect(page.locator("main")).toContainText(/\d+ 件の投稿/);
+	if (hasPosts)
+		await expect(page.locator("main")).toContainText(/\d+ 件の投稿/);
+	else await expect(page.locator("main [data-empty-posts]")).toBeVisible();
 });
 
 test("a link across languages in article content also replaces the shared UI", async ({
 	page,
 }) => {
-	await page.goto("/en/posts/hello-world/");
+	await page.goto(`/en${markdownPath}`);
 	await waitForSwup(page);
 	// Untranslated posts can contain ordinary Markdown links to Japanese pages.
 	await page.locator("main .custom-md").evaluate((body) => {
@@ -228,28 +254,31 @@ test("mobile switching works in dark mode for posts and playlist anchors", async
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
 	await page.emulateMedia({ colorScheme: "dark" });
-	await page.goto("/posts/hello-world/");
+	await page.goto(markdownPath);
 	await page.locator('.language-switch a[hreflang="en"]').click();
-	await expect(page).toHaveURL(/\/en\/posts\/hello-world\/$/);
+	await expect(page).toHaveURL(`/en${markdownPath}`);
 	await expect(page.locator("html")).toHaveClass(/dark/);
-	await expect(page.locator("#post-container")).toContainText(
-		"I’ve launched my tech blog",
-	);
-	await expect(page.locator('#post-container a[rel="author"]')).toHaveAttribute(
-		"href",
-		"/en/about/",
-	);
-	await expect(
-		page.locator('#post-container a[href="/en/archive/?category=General"]'),
-	).toBeVisible();
-	await expect(page.locator("#toc a").first()).toHaveAttribute(
-		"href",
-		"#introduction",
-	);
-	expect(await readJsonLd(page)).toMatchObject({
-		inLanguage: "en",
-		author: AUTHOR,
-	});
+	if (hello) {
+		await expect(page.locator("#post-container")).toContainText(
+			"I’ve launched my tech blog",
+		);
+		await expect(
+			page.locator('#post-container a[rel="author"]'),
+		).toHaveAttribute("href", "/en/about/");
+		await expect(
+			page.locator('#post-container a[href="/en/archive/?category=General"]'),
+		).toBeVisible();
+		await expect(page.locator("#toc a").first()).toHaveAttribute(
+			"href",
+			"#introduction",
+		);
+		expect(await readJsonLd(page)).toMatchObject({
+			inLanguage: "en",
+			author: AUTHOR,
+		});
+	} else {
+		await expect(page.locator("#experience-heading")).toHaveText("Experience");
+	}
 	await page.locator("#nav-menu-switch").click();
 	await page.locator('#nav-menu-panel a[href="/en/playlists/"]').click();
 	await expect(
@@ -311,10 +340,14 @@ async function skipToContent(page: Page) {
 test("the skip link targets the current Swup content and preserves history", async ({
 	page,
 }) => {
-	await page.goto("/archive/?tag=Blog");
+	const source = hasPosts ? archivePath : "/archive/?tag=Blog";
+	await page.goto(source);
 	await waitForSwup(page);
 	await skipToContent(page);
-	await expect(page).toHaveURL("/archive/?tag=Blog");
+	await expect(page).toHaveURL(source);
+	await expect(
+		page.locator('.language-switch a[hreflang="en"]'),
+	).toHaveAttribute("href", `/en${source}`);
 	// The previous animation spacer must not add three viewports of blank space.
 	const heights = await page.evaluateHandle(() => {
 		const values: number[] = [];
@@ -329,15 +362,16 @@ test("the skip link targets the current Swup content and preserves history", asy
 		);
 		return values;
 	});
-	await page.locator('main a[href="/posts/hello-world/"]').click();
+	const destination = page.locator(
+		`main a[href=${JSON.stringify(articlePath)}]`,
+	);
+	await destination.click();
 	await expect.poll(() => heights.jsonValue()).toEqual([0]);
 	await skipToContent(page);
-	await expect(page).toHaveURL("/posts/hello-world/");
+	await expect(page).toHaveURL(articlePath);
 	await page.goBack();
-	await expect(page).toHaveURL("/archive/?tag=Blog");
-	await expect(
-		page.locator('main a[href="/posts/hello-world/"]'),
-	).toBeVisible();
+	await expect(page).toHaveURL(source);
+	await expect(destination).toBeVisible();
 });
 
 test("the skip link preserves the selected playlist in dark mode", async ({
@@ -495,9 +529,9 @@ test("the Svelte islands draw their icons from build-time data", async ({
 	).toHaveAttribute("viewBox", "0 0 512 512");
 
 	// The result arrow keeps chevron-right's own 320-wide box
-	await page.locator("#search-bar input").fill("Hello");
+	await page.locator("#search-bar input").fill(searchQuery);
 	const resultIcon = page.locator(
-		'#search-panel a[href="/posts/hello-world/"] svg',
+		`#search-panel a[href="${markdownPath}"] svg`,
 	);
 	await expect(resultIcon).toHaveAttribute("viewBox", "0 0 320 512");
 	await expect(resultIcon.locator("path")).toHaveCount(1);
@@ -530,14 +564,14 @@ test("desktop search clears results when its query is emptied", async ({
 
 	const searchInput = page.locator("#search-bar input");
 	const searchPanel = page.locator("#search-panel");
-	const helloWorldResult = searchPanel.locator('a[href="/posts/hello-world/"]');
+	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
 	await expect(searchInput).toBeVisible();
 
-	await searchInput.fill("Hello");
-	await expect(helloWorldResult).toBeVisible();
+	await searchInput.fill(searchQuery);
+	await expect(result).toBeVisible();
 
 	await searchInput.fill("");
-	await expect(helloWorldResult).toHaveCount(0);
+	await expect(result).toHaveCount(0);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 });
 
@@ -550,16 +584,16 @@ test("mobile search clears results without closing its input panel", async ({
 	const searchSwitch = page.locator("#search-switch");
 	const searchInput = page.locator("#site-search-mobile");
 	const searchPanel = page.locator("#search-panel");
-	const helloWorldResult = searchPanel.locator('a[href="/posts/hello-world/"]');
+	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
 	await expect(searchSwitch).toBeVisible();
 	await searchSwitch.click();
 	await expect(searchInput).toBeVisible();
 
-	await searchInput.fill("Hello");
-	await expect(helloWorldResult).toBeVisible();
+	await searchInput.fill(searchQuery);
+	await expect(result).toBeVisible();
 
 	await searchInput.fill("");
-	await expect(helloWorldResult).toHaveCount(0);
+	await expect(result).toHaveCount(0);
 	await expect(searchPanel).not.toHaveClass(/float-panel-closed/);
 	await expect(searchInput).toBeVisible();
 });
@@ -691,9 +725,9 @@ for (const [path, message] of [
 			}
 			await expect(input).toHaveValue("");
 			await expect(status).toBeEmpty();
-			await input.fill("Hello");
+			await input.fill(searchQuery);
 			await expect(
-				panel.locator(`a[href="${path}posts/hello-world/"]`),
+				panel.locator(`a[href="${path}${markdownPath.slice(1)}"]`),
 			).toBeVisible();
 			await expect(status).toBeEmpty();
 			await input.fill("zzxqvnomatchqq");
@@ -721,14 +755,14 @@ test("a slow Pagefind load resumes only the last query without flashing a no-res
 	try {
 		await input.fill("zzxqvnomatchqq");
 		await page.clock.fastForward(300);
-		await input.fill("Hello");
+		await input.fill(searchQuery);
 		await page.clock.fastForward(300);
 		await expect(panel.locator("[role=status]")).toBeEmpty();
 		await expect(panel).toBeHidden();
 	} finally {
 		resolve();
 	}
-	await expect(panel.locator('a[href="/posts/hello-world/"]')).toBeVisible();
+	await expect(panel.locator(`a[href="${markdownPath}"]`)).toBeVisible();
 	await expect(panel.locator("[role=status]")).toBeEmpty();
 });
 
@@ -818,11 +852,11 @@ test("desktop search ignores a stale result after its query is cleared", async (
 
 	const searchInput = page.locator("#search-bar input");
 	const searchPanel = page.locator("#search-panel");
-	const helloWorldResult = searchPanel.locator('a[href="/posts/hello-world/"]');
-	await searchInput.fill("Hello");
-	await expect(helloWorldResult).toBeVisible();
+	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
+	await searchInput.fill(searchQuery);
+	await expect(result).toBeVisible();
 	await searchInput.fill("");
-	await expect(helloWorldResult).toHaveCount(0);
+	await expect(result).toHaveCount(0);
 
 	await holdNextSearch(page);
 	await searchInput.fill("Delayed");
@@ -831,7 +865,7 @@ test("desktop search ignores a stale result after its query is cleared", async (
 	await searchInput.fill("");
 	await releaseHeldSearch(page);
 
-	await expect(helloWorldResult).toHaveCount(0);
+	await expect(searchPanel.locator("a")).toHaveCount(0);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 });
 
@@ -1082,7 +1116,7 @@ test("reduced motion shows the article and initializes the table of contents wit
 	page,
 }) => {
 	await page.setViewportSize({ width: 1600, height: 840 });
-	await page.goto("/posts/hello-world/");
+	await page.goto(markdownPath);
 	for (const selector of [
 		"#navbar",
 		"#sidebar",
@@ -1101,11 +1135,15 @@ test("reduced motion shows the article and initializes the table of contents wit
 		"scroll-behavior",
 		"auto",
 	);
-	await expect(page.locator("#toc a").first()).toHaveClass(/\bvisible\b/);
-	await expect(page.locator("#active-indicator")).toHaveCSS("opacity", "1");
+	if (hello) {
+		await expect(page.locator("#toc a").first()).toHaveClass(/\bvisible\b/);
+		await expect(page.locator("#active-indicator")).toHaveCSS("opacity", "1");
+	} else {
+		await expect(page.locator("#toc a")).toHaveCount(0);
+	}
 
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await expect(page.locator(".prose")).toHaveCSS(
+	await expect(page.locator(hello ? ".prose" : "#content-wrapper")).toHaveCSS(
 		"animation-name",
 		"fade-in-up",
 	);
@@ -1122,6 +1160,7 @@ test("reduced motion shows the article and initializes the table of contents wit
 test("the table of contents initializes if the entrance animation is cancelled", async ({
 	page,
 }) => {
+	test.skip(!firstPost?.ja?.heading, "No published post with a heading.");
 	await page.setViewportSize({ width: 1600, height: 840 });
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	// Hold the entrance animation until the preference changes, even on slow CI.
@@ -1133,7 +1172,7 @@ test("the table of contents initializes if the entrance animation is cancelled",
 			if (article) article.style.animationPlayState = "paused";
 		});
 	});
-	await page.goto("/posts/hello-world/");
+	await page.goto(articlePath);
 	await page.waitForFunction(() => !!customElements.get("table-of-contents"));
 	await expect(page.locator(".prose")).toHaveCSS(
 		"animation-play-state",
@@ -1159,7 +1198,7 @@ test("the lightbox restores motion when the preference changes", async ({
 			document.querySelector(".custom-md")?.append(image);
 		});
 	});
-	await page.goto("/posts/hello-world/");
+	await page.goto(markdownPath);
 	await waitForSwup(page);
 	const image = page.getByRole("img", { name: "Lightbox sample" });
 	const lightbox = page.locator(".pswp");
@@ -1343,7 +1382,22 @@ test("float panels close when a link inside them is followed", async ({
 	const menuArchive = menuPanel.locator('a[href="/archive/"]');
 	await page.locator("#nav-menu-switch").click();
 	await expect(menuArchive).toBeVisible();
+	// Swup changes the URL before it moves focus to the new content.
+	// Finish that visit before focusing the desktop search field.
+	await page.evaluate(() => {
+		document.addEventListener(
+			"swup:visit:end",
+			() => {
+				document.documentElement.dataset.archiveReady = "true";
+			},
+			{ once: true },
+		);
+	});
 	await Promise.all([page.waitForURL("**/archive/"), menuArchive.click()]);
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-archive-ready",
+		"true",
+	);
 	await expect(menuPanel).toHaveClass(/float-panel-closed/);
 	await expect(menuArchive).toBeHidden();
 
@@ -1353,9 +1407,9 @@ test("float panels close when a link inside them is followed", async ({
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const searchInput = page.locator("#site-search-desktop");
 	const searchPanel = page.locator("#search-panel");
-	const helloWorldResult = searchPanel.locator('a[href="/posts/hello-world/"]');
-	await searchInput.fill("Hello");
-	await expect(helloWorldResult).toBeVisible();
+	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
+	await searchInput.fill(searchQuery);
+	await expect(result).toBeVisible();
 	await page.evaluate(() => {
 		const testWindow = window as Window & {
 			__visitEnded?: Promise<void>;
@@ -1377,17 +1431,14 @@ test("float panels close when a link inside them is followed", async ({
 	await holdNextSearch(page);
 	await searchInput.fill("Delayed");
 	await waitForHeldSearch(page);
-	await Promise.all([
-		page.waitForURL("**/posts/hello-world/"),
-		helloWorldResult.click(),
-	]);
+	await Promise.all([page.waitForURL(`**${markdownPath}`), result.click()]);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 	await page.evaluate(
 		() => (window as Window & { __visitEnded?: Promise<void> }).__visitEnded,
 	);
 	await releaseHeldSearch(page);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
-	await expect(helloWorldResult).toBeHidden();
+	await expect(result).toBeHidden();
 	expect(
 		await page.evaluate(() => {
 			const loader = [...document.scripts].find((script) =>
@@ -1568,7 +1619,11 @@ test("home names the author in its metadata and profile link at 320px", async ({
 	await expect(profile).toHaveText("necofuryai ねこふりゃい", {
 		useInnerText: true,
 	});
-	await profile.scrollIntoViewIfNeeded();
+	// The last row of post metadata can leave the profile at a fractional
+	// viewport edge. Center it before checking the full link is visible.
+	await profile.evaluate((link) =>
+		link.scrollIntoView({ block: "center", behavior: "instant" }),
+	);
 	await expect(profile).toBeInViewport({ ratio: 1 });
 });
 
@@ -1700,9 +1755,12 @@ for (const post of posts) {
 test("post page renders a single title, links its author and emits no empty hash links", async ({
 	page,
 }) => {
-	await page.goto("/posts/hello-world/", { waitUntil: "load" });
+	test.skip(!hasPosts, "No published post to inspect.");
+	await page.goto(articlePath, { waitUntil: "load" });
 	await expect(page.locator("main h1")).toHaveCount(1);
-	await expect(page.locator("#post-container h1")).toHaveText("Hello World");
+	await expect(page.locator("#post-container h1")).toHaveText(
+		firstPost?.ja?.title ?? "",
+	);
 	const author = page.locator('.license-container a[rel~="author"]');
 	await expect(author).toHaveAttribute("href", "/about/");
 	await expect(author).toContainText(AUTHOR.name);
@@ -2875,11 +2933,13 @@ test("search finds About and posts only in the current language", async ({
 		await expect(searchPanel.locator('a[href="/about/"]')).toHaveCount(0);
 	}
 
-	await page.goto("/about/", { waitUntil: "load" });
-	await searchInput.fill("開設");
-	await expect(
-		searchPanel.locator('a[href="/posts/hello-world/"]'),
-	).toBeVisible();
+	if (hello) {
+		await page.goto("/about/", { waitUntil: "load" });
+		await searchInput.fill("開設");
+		await expect(
+			searchPanel.locator('a[href="/posts/hello-world/"]'),
+		).toBeVisible();
+	}
 
 	await page.goto("/en/about/");
 	await expect(searchInput).toHaveAttribute("placeholder", "Search");
@@ -2889,13 +2949,15 @@ test("search finds About and posts only in the current language", async ({
 		await expect(searchPanel.locator('a[href="/about/"]')).toHaveCount(0);
 		await searchInput.clear();
 	}
-	await searchInput.fill("Hello");
-	await expect(
-		searchPanel.locator('a[href="/en/posts/hello-world/"]'),
-	).toBeVisible();
-	await expect(
-		searchPanel.locator('a[href="/posts/hello-world/"]'),
-	).toHaveCount(0);
+	if (hello) {
+		await searchInput.fill("Hello");
+		await expect(
+			searchPanel.locator('a[href="/en/posts/hello-world/"]'),
+		).toBeVisible();
+		await expect(
+			searchPanel.locator('a[href="/posts/hello-world/"]'),
+		).toHaveCount(0);
+	}
 });
 
 test("desktop home banner rules shift the grid and keep the sidebar sticky offset", async ({
@@ -3173,7 +3235,7 @@ test("pages link the favicons resized from the avatar", async ({
 		sizes: `${size}x${size}`,
 		media: null,
 	}));
-	for (const path of ["/", "/posts/hello-world/"]) {
+	for (const path of ["/", markdownPath]) {
 		await page.goto(path, { waitUntil: "load" });
 		const icons = await page
 			.locator('head link[rel="icon"]')
@@ -3275,7 +3337,7 @@ for (const [width, height] of [
 	[390, 750],
 	[375, 627],
 ] as const) {
-	for (const path of ["/", "/posts/hello-world/"]) {
+	for (const path of ["/", markdownPath]) {
 		test(`banner credit clears the guide face box at ${width}x${height} ${path}`, async ({
 			page,
 		}) => {
@@ -3316,7 +3378,7 @@ test("banner credit hides where it would reach the face or the band cannot hold 
 		[667, 375],
 	] as const) {
 		await page.setViewportSize({ width, height });
-		await page.goto("/posts/hello-world/", { waitUntil: "load" });
+		await page.goto(markdownPath, { waitUntil: "load" });
 		await expect(page.locator("#banner-credit")).toBeHidden();
 		await expect(
 			page
@@ -3337,7 +3399,7 @@ test("banner credit hides where it would reach the face or the band cannot hold 
 test("desktop keeps the banner credit pill above the cards", async ({
 	page,
 }) => {
-	for (const path of ["/", "/posts/hello-world/"]) {
+	for (const path of ["/", markdownPath]) {
 		await page.goto(path, { waitUntil: "load" });
 		await expect(page.locator("#banner-credit")).toBeVisible();
 		const m = await measureBannerCredit(page);
@@ -3377,7 +3439,7 @@ test("dark mode fades the banner's bottom edge inside the card overlap", async (
 
 	// フェードの長さは、カードの上端からバナーの下端までの重なりと同じ。トップ (wrapper
 	// ごと translate する) と記事 (#banner だけがずれる) の両方で確かめる
-	for (const path of ["/", "/posts/hello-world/"]) {
+	for (const path of ["/", markdownPath]) {
 		await page.goto(path, { waitUntil: "load" });
 		await page.addStyleTag({
 			content: "*, *::before, *::after { transition: none !important; }",

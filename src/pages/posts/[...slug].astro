@@ -16,12 +16,13 @@ import { licenseConfig, siteConfig } from "@/config";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
 import PromotionNotice from "../../components/PromotionNotice.astro";
+import RelatedPosts from "../../components/RelatedPosts.astro";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export const getStaticPaths = () => getPostPaths("ja");
 
 const locale = getLocale(Astro.url);
-const { entry } = Astro.props;
+const { entry, related } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
 const fallback = locale === "en" && !entry.hasEnglish;
@@ -81,6 +82,7 @@ const jsonLd = {
             <div class="onload-animation">
                 <PostMetadata
                         class="mb-5"
+                        slug={entry.slug}
                         published={entry.data.published}
                         updated={entry.data.updated}
                         tags={entry.data.tags}
@@ -106,6 +108,8 @@ const jsonLd = {
 
         </div>
     </div>
+
+    {related.length > 0 && <RelatedPosts related={related} />}
 
     {/* 前後の記事が無い側に href="#" の空リンクを出すとタブ順やクロール対象に残るため、
         非リンクのプレースホルダで md:flex-row の 2 列配置だけを維持する */}

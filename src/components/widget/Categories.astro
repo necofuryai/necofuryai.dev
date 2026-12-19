@@ -28,7 +28,7 @@ const getCategoryLabel = (name: string, count: number) =>
 	`${name} ${count} ${i18n(count === 1 ? I18nKey.postCount : I18nKey.postsCount, locale)}`;
 ---
 
-<WidgetLayout name={i18n(I18nKey.categories, locale)} id="categories" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT}
+{categories.length > 0 && <WidgetLayout name={i18n(I18nKey.categories, locale)} id="categories" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT}
                 class={className} style={style}
 >
     {categories.map((c) =>
@@ -40,4 +40,4 @@ const getCategoryLabel = (name: string, count: number) =>
             {c.name.trim()}
         </ButtonLink>
     )}
-</WidgetLayout>
+</WidgetLayout>}

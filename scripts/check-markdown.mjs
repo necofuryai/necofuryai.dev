@@ -235,7 +235,8 @@ export async function checkMarkdown({
 		const paths = globSync("**/*.{md,mdx}", {
 			cwd: join(directory, dir),
 		}).sort();
-		if (!paths.length) throw new Error(`No Markdown files in ${dir}`);
+		if (!isPost && !paths.length)
+			throw new Error(`No Markdown files in ${dir}`);
 		for (const path of paths) {
 			const file = join(dir, path);
 			const source = readFileSync(join(directory, file), "utf8");

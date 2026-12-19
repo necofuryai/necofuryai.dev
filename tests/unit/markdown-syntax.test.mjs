@@ -222,6 +222,14 @@ function fixture(t, files) {
 	return directory;
 }
 
+test("an empty blog still checks the standalone pages", async (t) => {
+	const directory = fixture(t, { "spec/privacy.md": "::github" });
+	const { checked, issues } = await checkMarkdown({ directory });
+	assert.equal(checked, 2);
+	assert.equal(issues.length, 1);
+	assert.match(issues[0].file, /privacy\.md$/);
+});
+
 test("only published pairs must match, regardless of order, labels or card casing", async (t) => {
 	const directory = fixture(t, {
 		"posts/guide/index.md": `${card}\n\n:::note[補足]\n本文\n:::`,

@@ -15,7 +15,9 @@ When you visit a page, your browser sends the following information to Google LL
 - A browser identifier stored in a cookie
 - Your IP address
 
-This site uses this information only to analyze how people use the site and to improve its content.
+This site uses this information to understand how people use the site, improve its content, and show view counts and rankings for popular posts.
+
+Each site update combines views of the Japanese and English versions of each post for the 30 days ending the day before the update. The site shows the reporting period alongside the totals. It does not publish individual browsing histories.
 
 Google Analytics uses your IP address to estimate your general location and prevent spam. It discards the original IP address after use without linking it to your user identifier.
 
@@ -63,4 +65,4 @@ You can also use [GitHub Issues](https://github.com/necofuryai/necofuryai.dev/is
 
 Effective July 19, 2026
 
-Last revised December 16, 2026
+Last revised December 19, 2026

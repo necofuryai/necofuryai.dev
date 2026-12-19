@@ -11,6 +11,7 @@ type Source = {
 	published: Date;
 	lang: string;
 	tags: string[];
+	category: string | null;
 	heading?: string;
 };
 
@@ -31,6 +32,7 @@ function firstHeading(content: string) {
 // for both from the manuscripts, independently of the site's publication code.
 export function readPostSources(
 	root = fileURLToPath(new URL("../../src/content/posts/", import.meta.url)),
+	{ allowEmpty = false } = {},
 ) {
 	const files = new Map<string, string>();
 	const published = new Map<string, Source>();
@@ -53,6 +55,7 @@ export function readPostSources(
 			image: frontmatter.image ?? "",
 			published: frontmatter.published,
 			tags: frontmatter.tags ?? [],
+			category: frontmatter.category ?? null,
 			heading: firstHeading(content),
 			lang: (frontmatter.lang || (id.startsWith("en/") ? "en" : "ja")).replace(
 				"_",
@@ -61,7 +64,8 @@ export function readPostSources(
 		});
 	}
 
-	if (!files.size) throw new Error(`No post sources found in ${root}`);
+	if (!files.size && !allowEmpty)
+		throw new Error(`No post sources found in ${root}`);
 
 	// Keep hidden slugs so that both routes can be checked for a real 404.
 	return [...slugs].sort().map((slug) => {
@@ -70,3 +74,7 @@ export function readPostSources(
 		return { slug, ja, en };
 	});
 }
+
+// The UI suite checks the empty state against the served pages, both feeds
+// and the sitemap. A scan returning nothing cannot silently drop coverage.
+export const sitePosts = () => readPostSources(undefined, { allowEmpty: true });
