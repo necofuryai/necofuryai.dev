@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { getDiagram } from "../../src/utils/diagrams/registry.ts";
 import { renderFeedContent } from "../../src/utils/rss-content.mjs";
 
 test("adds sponsored rel and target to sponsored-domain links", () => {
@@ -23,6 +24,73 @@ test("renders admonition directives as blockquotes without raw markers", () => {
 	assert.match(html, /<strong>NOTE<\/strong>/);
 	assert.match(html, /中身のテキスト/);
 	assert.doesNotMatch(html, /:::/);
+});
+
+const diagram = '::diagram{id="pipeline-timeline"}';
+
+test("diagrams render a localized summary and an absolute link to the post", () => {
+	for (const [locale, prefix, label] of [
+		["ja", "", "記事で図解を操作する"],
+		["en", "/en", "Explore the interactive diagram in the article"],
+	]) {
+		const postUrl = new URL(`https://necofuryai.dev${prefix}/posts/ci/`);
+		const html = renderFeedContent(`Before\n${diagram}\nAfter`, {
+			locale,
+			postUrl,
+		});
+		const { title, summary } = getDiagram("pipeline-timeline", locale);
+		assert.ok(html.includes(`<strong>${title}</strong>`));
+		assert.ok(html.includes(summary));
+		assert.ok(html.includes(`<a href="${postUrl.href}">${label}</a>`));
+		assert.match(html, /^<p>Before<\/p>\n<p>/);
+		assert.match(html, /<\/p>\n<p>After<\/p>\n$/);
+		assert.doesNotMatch(html, /::diagram|<script/);
+	}
+});
+
+test("diagrams work in admonitions, lists and quotes without losing the promotion notice", () => {
+	const html = renderFeedContent(
+		`:::note\n::diagram{id='pipeline-timeline'}\n:::\n\n- ::diagram{id=pipeline-timeline}\n\n> ${diagram}`,
+		{ promotion: true },
+	);
+	const { title } = getDiagram("pipeline-timeline", "ja");
+	assert.equal(html.split(`<strong>${title}</strong>`).length - 1, 3);
+	assert.match(html, /^<p>本記事はプロモーション/);
+	assert.match(html, /<blockquote><p><strong>NOTE<\/strong><\/p>/);
+	assert.match(html, /<li>\s*<p><strong>/);
+	assert.match(html, /<blockquote>\s*<p><strong>/);
+	assert.doesNotMatch(html, /::diagram|<a /);
+});
+
+test("diagram examples stay literal in code, math and prose", () => {
+	for (const source of [
+		`\`\`\`md\n${diagram}\n\`\`\``,
+		`~~~\n${diagram}\n~~~`,
+		`$$\n${diagram}\n$$`,
+		`> $$\n> ${diagram}\n> $$`,
+		`    ${diagram}`,
+		`\`${diagram}\``,
+		`Use ${diagram}`,
+		`${diagram} here`,
+	]) {
+		const html = renderFeedContent(source);
+		assert.ok(html.includes(diagram), source);
+		assert.doesNotMatch(html, /<strong>/);
+	}
+});
+
+test("diagram attributes cannot choose HTML, URLs or unregistered components", () => {
+	for (const source of [
+		'::diagram{id="unknown"}',
+		'::diagram{id="https://example.com/"}',
+		'::diagram{id="pipeline-timeline" href="https://example.com/"}',
+		'::diagram{id="pipeline-timeline" title="<script>bad()</script>"}',
+	]) {
+		const html = renderFeedContent(source, {
+			postUrl: new URL("https://necofuryai.dev/posts/ci/"),
+		});
+		assert.doesNotMatch(html, /<a |<strong>|<script/);
+	}
 });
 
 test("prepends promotion notice only when promotion is true", () => {

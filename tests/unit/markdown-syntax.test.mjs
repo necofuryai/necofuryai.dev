@@ -10,6 +10,7 @@ import {
 } from "../../scripts/check-markdown.mjs";
 
 const card = '::github{repo="owner/project"}';
+const diagram = '::diagram{id="pipeline-timeline"}';
 const draft = "---\ndraft: true\n---\n\n";
 
 test("GitHub cards are standalone leaves with one owner and repository", async () => {
@@ -43,6 +44,43 @@ test("GitHub cards are standalone leaves with one owner and repository", async (
 		const { issues, components } = await inspectMarkdown(source);
 		assert.equal(issues[0]?.severity, "error", source);
 		assert.equal(issues[0]?.line, 1, source);
+		assert.deepEqual(components, [], source);
+	}
+});
+
+test("diagrams require a standalone, unlabeled leaf with a registered ID", async () => {
+	for (const source of [
+		diagram,
+		"::diagram{id='pipeline-timeline'}",
+		"::diagram{id=pipeline-timeline}",
+		`> ${diagram}`,
+	]) {
+		const valid = await inspectMarkdown(`Intro\n\n${source}  \n\nText`);
+		assert.deepEqual(valid.issues, [], source);
+		assert.deepEqual(valid.components, [
+			{ key: "diagram:pipeline-timeline", line: 3 },
+		]);
+	}
+	for (const source of [
+		diagram.slice(1),
+		`:${diagram}\nBody\n:::`,
+		`Text ${diagram}`,
+		`${diagram} text`,
+		"::diagram",
+		"Text ::diagram",
+		"::diagram{#pipeline-timeline}",
+		'::diagram[id]{id="pipeline-timeline"}',
+		'::diagram[]{id="pipeline-timeline"}',
+		'::diagram{id="pipeline-timeline" title="Title"}',
+		'::diagram{id="bad" id="pipeline-timeline"}',
+		'::diagram {id="pipeline-timeline"}',
+		'::diagram{id="pipeline-timeline"',
+		'::diagram{id="unknown"}',
+	]) {
+		const { issues, components } = await inspectMarkdown(`Intro\n\n${source}`);
+		assert.equal(issues[0]?.severity, "error", source);
+		assert.equal(issues[0]?.line, 3, source);
+		assert.match(issues[0].message, /diagram/, source);
 		assert.deepEqual(components, [], source);
 	}
 });
@@ -110,6 +148,11 @@ test("the closing fence belongs to the current container or code block", async (
 
 test("examples, math, URLs, escaped punctuation and ordinary prose stay literal", async () => {
 	for (const source of [
+		`\`${diagram}\` and $${diagram}$`,
+		`~~~md\n${diagram}\n~~~`,
+		`$$\n${diagram}\n$$`,
+		'\\:\\:diagram{id="pipeline-timeline"}',
+		"utils::diagram",
 		"`:::github` and `**注記：**手順`",
 		"~~~md\n:::github\n**注記：**手順\n~~~",
 		"Example:\n\n    ::github\n    **注記：**手順",
@@ -198,6 +241,20 @@ test("only published pairs must match, regardless of order, labels or card casin
 	const all = await checkMarkdown({ directory, includeDrafts: true });
 	assert.equal(all.checked, 9);
 	assert.deepEqual(all.issues.map((issue) => issue.line).sort(), [1, 5, 5]);
+});
+
+test("published translations must contain each diagram the same number of times", async (t) => {
+	const directory = fixture(t, {
+		"posts/guide.md": `${diagram}\n\n${diagram}`,
+		"posts/en/guide.md": diagram,
+		"posts/pending.md": diagram,
+		"posts/en/pending.md": `${draft}Draft`,
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 1);
+	assert.equal(issues[0].line, 3);
+	assert.equal(issues[0].severity, "error");
+	assert.match(issues[0].message, /diagram:pipeline-timeline/);
 });
 
 test("translation checks catch missing, extra and changed components with source lines", async (t) => {

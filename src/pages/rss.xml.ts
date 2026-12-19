@@ -16,6 +16,10 @@ function stripInvalidXmlChars(str: string): string {
 
 export async function GET(context: APIContext): Promise<Response> {
 	const locale = getLocale(context.url);
+	const site = new URL(
+		locale === "en" ? "/en/" : "/",
+		context.site ?? "https://necofuryai.dev",
+	);
 	const blog = (await getSortedPosts(locale)).filter(
 		(post) => locale === "ja" || post.hasEnglish,
 	);
@@ -24,22 +28,21 @@ export async function GET(context: APIContext): Promise<Response> {
 		title: siteConfig.title,
 		description:
 			locale === "en" ? "necofuryai’s tech blog" : siteConfig.subtitle,
-		site: new URL(
-			locale === "en" ? "/en/" : "/",
-			context.site ?? "https://necofuryai.dev",
-		),
+		site,
 		items: blog.map((post) => {
 			const content =
 				typeof post.body === "string" ? post.body : String(post.body || "");
 			const cleanedContent = stripInvalidXmlChars(content);
+			const link = getPostUrlBySlug(post.slug, locale);
 			return {
 				title: post.data.title,
 				pubDate: post.data.published,
 				description: post.data.description || "",
-				link: getPostUrlBySlug(post.slug, locale),
+				link,
 				content: renderFeedContent(cleanedContent, {
 					promotion: post.data.promotion,
 					locale,
+					postUrl: new URL(link, site),
 				}),
 			};
 		}),
