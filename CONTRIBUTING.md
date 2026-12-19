@@ -10,6 +10,8 @@
 
 誤字脱字やリンク切れなど、**記事の軽微な修正だけならローカルでの確認は不要です。** PR を送った後に GitHub Actions（CI）の結果を確認してください。
 
+マージには、最新の `main` を取り込んで必須チェックをすべて通過する必要があります。マージ後は Cloudflare のデプロイが成功すると、[本番環境のスモークテスト](.github/workflows/production-smoke.yml)で主要な URL の応答を確認します。
+
 機能追加やデザイン変更など、大きな変更を提案する場合は、作業を始める前に [Issue](https://github.com/necofuryai/necofuryai.dev/issues) でご相談ください。
 
 ## ローカルで確認する

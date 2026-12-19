@@ -31,7 +31,8 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 
 - Do not substitute `pnpm lint` for the Biome check. It rewrites files.
 - CI runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
-- Required checks on `main` are `CI OK`, `quality`, `Dependency Review` and `Dependabot Auto-merge Policy`.
+- PRs must be up to date with `main` and pass `CI OK`, `quality`, `Dependency Review` and `Dependabot Auto-merge Policy`. Branch protection also applies to administrators.
+- `Build and Check` and `Code quality` run on PRs only. After Workers Builds succeeds for the current `main`, [Production smoke](.github/workflows/production-smoke.yml) checks HTTP status and content type without downloading pages or artwork. It can also be run manually on `main` after a successful deployment. It is not a PR requirement.
 
 ### UI smoke tests
 
