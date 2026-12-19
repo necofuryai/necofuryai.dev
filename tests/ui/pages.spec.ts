@@ -1444,7 +1444,7 @@ test("about lists open source contributions without dates or review history", as
 		expect((await status.textContent())?.trim().toLowerCase()).toBe(
 			item.status.state,
 		);
-		const release = entry.locator('a[href*="/releases/tag/"]');
+		const release = entry.locator(":scope > p a");
 		if (item.status.state === "released") {
 			await expect(release).toHaveText(item.status.version);
 			await expect(release).toHaveAttribute("href", item.status.url);
@@ -2220,6 +2220,13 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	await expect(contributions.locator("[data-status]").first()).toHaveText(
 		"提出済み",
 	);
+	const cloudflare = contributions.locator("ol > li").filter({
+		hasText: "Cloudflare Skills",
+	});
+	await expect(cloudflare.locator("[data-status]")).toHaveText("リリース済み");
+	await expect(
+		cloudflare.getByRole("link", { name: "1.0.3", exact: true }),
+	).toHaveAttribute("href", "https://github.com/cloudflare/skills/pull/254");
 	await expect(
 		page.locator('.language-switch:visible a[hreflang="en"]'),
 	).toHaveAttribute("href", "/en/about/");
