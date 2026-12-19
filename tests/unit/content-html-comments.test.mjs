@@ -3,12 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-	createMarkdownProcessor,
-	parseFrontmatter,
-} from "@astrojs/markdown-remark";
-import remarkDirective from "remark-directive";
-import remarkMath from "remark-math";
+import { parseMarkdown } from "../../scripts/markdown-source.ts";
 
 // An HTML comment left in a published post leaks in three places: the page
 // source (the unified pipeline passes it through), rss.xml (markdown-it runs
@@ -29,15 +24,6 @@ const COMMENT_OPEN = "<!--";
 const SAFE_NODE_TYPES = new Set(["code", "inlineCode", "math", "inlineMath"]);
 const BLOCK_NODE_TYPES = new Set(["code", "math"]);
 const root = fileURLToPath(new URL("../../", import.meta.url));
-
-let capturedTree;
-const captureTree = () => (tree) => {
-	capturedTree = tree;
-};
-const processor = await createMarkdownProcessor({
-	syntaxHighlight: false,
-	remarkPlugins: [remarkMath, remarkDirective, captureTree],
-});
 
 function countCommentOpens(text) {
 	return text.split(COMMENT_OPEN).length - 1;
@@ -69,30 +55,16 @@ function scanSafeNodes(node, blockLines) {
  * @returns {Promise<{ found: boolean, lines: number[] }>}
  */
 async function findStrayComments(source, { isPost }) {
-	// The body Astro renders (astro/dist/vite-plugin-markdown/
-	// content-entry-type.js): the frontmatter blanked to spaces, then trimmed.
-	const { frontmatter, content } = parseFrontmatter(source, {
-		frontmatter: "empty-with-spaces",
-	});
-	// Matches `data.draft !== true` in src/utils/content-utils.ts; the spec
-	// collection has no draft field (src/content.config.ts).
-	if (isPost && frontmatter.draft === true) return { found: false, lines: [] };
-
-	const body = content.trim();
-	capturedTree = undefined;
-	await processor.render(body);
-	if (!capturedTree) throw new Error("the remark tree was not captured");
+	const parsed = await parseMarkdown(source, { isPost });
+	if (!parsed) return { found: false, lines: [] };
+	const { body, tree, trimmedLines } = parsed;
 
 	const blockLines = [];
-	const inSafeNodes = scanSafeNodes(capturedTree, blockLines);
+	const inSafeNodes = scanSafeNodes(tree, blockLines);
 	if (countCommentOpens(body) === inSafeNodes) {
 		return { found: false, lines: [] };
 	}
 
-	// Body line 1 sits below the lines that trim() removed from the start.
-	const trimmedLines =
-		content.slice(0, content.length - content.trimStart().length).split("\n")
-			.length - 1;
 	const lines = body.split("\n").flatMap((line, i) => {
 		const bodyLine = i + 1;
 		const inBlock = blockLines.some(

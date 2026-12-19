@@ -1,0 +1,242 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import {
+	checkMarkdown,
+	formatIssue,
+	inspectMarkdown,
+} from "../../scripts/check-markdown.mjs";
+
+const card = '::github{repo="owner/project"}';
+const draft = "---\ndraft: true\n---\n\n";
+
+test("GitHub cards are standalone leaves with one owner and repository", async () => {
+	for (const repo of ["user/project", "my-org/My_Project.js", "org/.github"]) {
+		const result = await inspectMarkdown(`::github{repo="${repo}"}`);
+		assert.deepEqual(result.issues, []);
+		assert.deepEqual(result.components, [
+			{ key: `github:${repo.toLowerCase()}`, line: 1 },
+		]);
+	}
+	for (const source of [
+		`:${card}\n\n## Hidden text`,
+		`:${card}\n:::`,
+		':github{repo="owner/name"}',
+		'::github[label]{repo="owner/name"}',
+		`本文 ${card}`,
+		"::github",
+		'::github {repo="owner/name"}',
+		'::github{repo="owner/name"',
+		...[
+			"/name",
+			"owner/",
+			"owner",
+			"owner/..",
+			"owner/a/b",
+			"owner/a b",
+			"https://github.com/a/b",
+			"owner/repo?query",
+		].map((repo) => `::github{repo="${repo}"}`),
+	]) {
+		const { issues, components } = await inspectMarkdown(source);
+		assert.equal(issues[0]?.severity, "error", source);
+		assert.equal(issues[0]?.line, 1, source);
+		assert.deepEqual(components, [], source);
+	}
+});
+
+test("admonitions accept labels and the five equivalent GitHub alert types", async () => {
+	for (const name of ["note", "tip", "important", "warning", "caution"]) {
+		for (const source of [
+			`:::${name}[タイトル]\n本文\n:::`,
+			`> [!${name.toUpperCase()}]\n> **Text**`,
+		]) {
+			const { issues, components } = await inspectMarkdown(source);
+			assert.deepEqual(issues, [], source);
+			assert.deepEqual(components, [{ key: name, line: 1 }]);
+		}
+	}
+	for (const source of [
+		":::warn\ntext\n:::",
+		"::githb{repo=org/name}",
+		":note[inline]",
+		"::warning",
+		":::note\n:::",
+		":::tip[title only]\n:::",
+		":::tip\n[ref]: https://example.com\n:::",
+		"> [!WARN]\n> Text",
+		"> [!NOTE] Text",
+		"> [!NOTE]",
+		":::",
+	]) {
+		assert.equal(
+			(await inspectMarkdown(source)).issues[0]?.severity,
+			"error",
+			source,
+		);
+	}
+});
+
+test("the closing fence belongs to the current container or code block", async () => {
+	for (const source of [
+		"::::note\n:::tip\ntext\n:::\n::::",
+		"- :::important\n  Content\n  :::",
+		"> :::warning\n> Content\n> ::::  \n> more",
+		"~~~md\n:::github\n~~~",
+		"> ```js\n> :::tip\n> ```",
+		":::tip\r\ntext\r\n:::",
+		"> $$\n> x\n> $$",
+	]) {
+		assert.deepEqual((await inspectMarkdown(source)).issues, [], source);
+	}
+	for (const source of [
+		":::note\nbody",
+		"::::note\n:::tip\ntext\n:::",
+		"::::note\ntext\n:::",
+		":::tip\n\n    :::",
+		"~~~js\ntext",
+		"````md\n```",
+		"~~~md\n    ~~~",
+		"```txt\n> ```",
+		"$$\nx\n:::github",
+	]) {
+		const { issues } = await inspectMarkdown(source);
+		assert.match(issues[0]?.message ?? "", /閉じ忘れ/, source);
+		assert.equal(issues[0].line, 1);
+	}
+});
+
+test("examples, math, URLs, escaped punctuation and ordinary prose stay literal", async () => {
+	for (const source of [
+		"`:::github` and `**注記：**手順`",
+		"~~~md\n:::github\n**注記：**手順\n~~~",
+		"Example:\n\n    ::github\n    **注記：**手順",
+		"$$\n:::github\n**注記：**手順\n$$",
+		"$**注記：**手順$",
+		"\\:\\:\\:github and \\*\\*注記：\\*\\*手順",
+		"&#42;&#42;注記：&#42;&#42;手順",
+		"**注記**：手順。**注意。**",
+		"12:34:56 localhost:4321 std::vector src/**/*.ts 2 ** 3",
+		"> Quoted text\n> [!not-an-alert]",
+	]) {
+		const { issues, components } = await inspectMarkdown(source);
+		assert.deepEqual(issues, [], source);
+		assert.deepEqual(components, [], source);
+	}
+});
+
+test("malformed blocks and emphasis report file lines with either line ending", async () => {
+	for (const newline of ["\n", "\r\n"]) {
+		const source = [
+			"---",
+			"title: Example",
+			"---",
+			"",
+			":::note oops",
+			"text",
+			":::",
+			"**注意：**本文",
+		].join(newline);
+		const { issues } = await inspectMarkdown(source);
+		assert.deepEqual(
+			issues.map(({ line, severity }) => [line, severity]),
+			[
+				[5, "error"],
+				[7, "error"],
+				[8, "warning"],
+			],
+		);
+	}
+});
+
+test("failed emphasis warns once per source line, even across inline nodes", async () => {
+	const source =
+		"---\ntitle: Example\n---\n\n本文\n**注記：**手順\n\n**`設定`**を確認\n\n::github";
+	const { issues } = await inspectMarkdown(source);
+	assert.deepEqual(
+		issues.map(({ line, severity }) => [line, severity]),
+		[
+			[6, "warning"],
+			[8, "warning"],
+			[10, "error"],
+		],
+	);
+});
+
+function fixture(t, files) {
+	const directory = mkdtempSync(join(tmpdir(), "markdown-check-"));
+	t.after(() => rmSync(directory, { recursive: true, force: true }));
+	for (const [file, source] of Object.entries({
+		"spec/about.md": "About",
+		...files,
+	})) {
+		const path = join(directory, "src/content", file);
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, source);
+	}
+	return directory;
+}
+
+test("only published pairs must match, regardless of order, labels or card casing", async (t) => {
+	const directory = fixture(t, {
+		"posts/guide/index.md": `${card}\n\n:::note[補足]\n本文\n:::`,
+		"posts/en/guide/index.md":
+			'> [!NOTE]\n> Text\n\n::github{repo="Owner/Project"}',
+		"posts/untranslated.md": card,
+		"posts/pending.md": card,
+		"posts/en/pending.md": `${draft}::github`,
+		"posts/hidden.md": `${draft}:::tip`,
+		"posts/en/hidden.md": "::github",
+		"posts/en/orphan.md": card,
+	});
+	assert.deepEqual(await checkMarkdown({ directory }), {
+		checked: 5,
+		issues: [],
+	});
+	const all = await checkMarkdown({ directory, includeDrafts: true });
+	assert.equal(all.checked, 9);
+	assert.deepEqual(all.issues.map((issue) => issue.line).sort(), [1, 5, 5]);
+});
+
+test("translation checks catch missing, extra and changed components with source lines", async (t) => {
+	const directory = fixture(t, {
+		"posts/post.md": `${card}\n\n${card}\n\n:::tip\n本文\n:::`,
+		"posts/en/post.md": `${card}\n\n::github{repo="owner/other"}\n\n> [!NOTE]\n> Text`,
+		"spec/en/about.md": `${draft}:::github`,
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 5);
+	const output = issues.map(formatIssue).join("\n").replaceAll("\\", "/");
+	assert.match(
+		output,
+		/posts\/post.md:3: error: .*en\/post.md.*github:owner\/project/,
+	);
+	assert.match(output, /posts\/en\/post.md:3: error: .*github:owner\/other/);
+	assert.match(output, /posts\/post.md:5: error: .*tip/);
+	assert.match(output, /posts\/en\/post.md:5: error: .*note/);
+	assert.match(output, /spec\/en\/about.md:5: error: .*::github/);
+});
+
+test("duplicate IDs and frontmatter errors identify the affected files", async (t) => {
+	const directory = fixture(t, {
+		"posts/guide.md": card,
+		"posts/guide/index.md": card,
+		"posts/invalid.md": "---\ntitle: one\ntitle: two\n---\n",
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 2);
+	const output = issues.map(formatIssue).join("\n").replaceAll("\\", "/");
+	assert.match(output, /posts\/guide\/index.md:1: error: .*posts\/guide.md/);
+	assert.match(output, /posts\/invalid.md:3: error:/);
+});
+
+test("published Markdown has valid syntax and matching translated components", async () => {
+	const { issues } = await checkMarkdown();
+	for (const issue of issues) {
+		if (issue.severity === "warning") console.warn(formatIssue(issue));
+	}
+	const errors = issues.filter((issue) => issue.severity === "error");
+	assert.equal(errors.length, 0, errors.map(formatIssue).join("\n"));
+});
