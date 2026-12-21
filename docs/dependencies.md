@@ -63,9 +63,14 @@ curl -sI \
 
 ## Automatic formatting on pull requests
 
-[autofix.ci](../.github/workflows/autofix.yml) runs on pull requests to `main` from this repository when both the author and the event sender are users. Forks, Dependabot and playlist refresh branches are excluded. The required `quality` check still runs `biome ci` independently. Keep autofix optional.
+[autofix.ci](../.github/workflows/autofix.yml) is optional and runs only on pull requests to `main` from this repository. The required `quality` check runs `biome ci` independently. The [formatter](../scripts/ci/autofix.mjs) selects files before installing dependencies.
 
-[The formatter](../scripts/ci/autofix.mjs) compares the PR head with its merge base and runs the locked Biome formatter on added or modified JavaScript and TypeScript sources. It skips content, assets, playlist snapshots and hidden paths. Do not add a build, dependency updates or lint fixes to this job. The [action](https://github.com/autofix-ci/action/blob/c5b2d67aa2274e7b5a18224e8171550871fc7e4a/index.ts) stages the entire working tree and shares the full contents of changed files with the service. The script checks for a clean checkout before formatting and rejects any extra changes before upload.
+- When the PR author and event sender are both users, format only JavaScript and TypeScript files added or modified since the merge base. Exclude Dependabot and playlist refresh branches.
+- When both are `dependabot[bot]` on a `dependabot/npm_and_yarn/` branch, compare the exact `@biomejs/biome` devDependency in the root `package.json` at the merge base and PR head. A version increase can change the formatting of untouched code, so format all eligible tracked JS and TS files. This also covers grouped updates. Skip the PR if it changes anything outside `package.json` and `pnpm-lock.yaml` or does not upgrade Biome.
+
+The sender check prevents a fix by `autofix-ci[bot]` from starting another fix. On Dependabot PRs the fix commit includes [`[dependabot skip]`](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/manage-dependabot-prs#allowing-dependabot-to-rebase-and-force-push-over-extra-commits) so Dependabot can overwrite it on rebase. The next Dependabot push can regenerate the fix. A PR with a source fix falls outside the manifest-only auto-merge policy. Review it and merge manually once the required checks pass.
+
+Both paths use the locked Biome formatter and skip content, assets, playlist snapshots and hidden paths. Do not add a build, dependency updates or lint fixes to this job. The [action](https://github.com/autofix-ci/action/blob/c5b2d67aa2274e7b5a18224e8171550871fc7e4a/index.ts) stages the entire working tree and shares the full contents of changed files with the service. The script checks for a clean checkout before formatting and rejects any extra changes before upload.
 
 To enable it, install the [GitHub App](https://github.com/apps/autofix-ci/installations/new) for this repository only, allow `autofix-ci/action@*` in the repository's Actions settings and keep full SHA pinning enabled. No repository secret is needed. A run that starts a fix reports failure on the old commit. Check the new commit and its required checks. To stop automatic commits, disable the workflow and revoke the app's access to this repository.
 
