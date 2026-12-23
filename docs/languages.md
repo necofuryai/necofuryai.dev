@@ -15,6 +15,12 @@ A missing or draft original hides both versions in production. Until an English 
 
 The feeds at `/rss.xml` and `/en/rss.xml` each contain the complete set of published posts in their own language. The sitemap uses the English feed’s permalinks to exclude untranslated articles. If you limit feed length, change the sitemap filter at the same time.
 
+## Bits
+
+Each thread has a Japanese source in `src/content/bits/<slug>.md` and an optional English translation in `src/content/bits/en/<slug>.md`. Create the original with `pnpm new-bit <slug>`. Copy its UUID (`bitId`) to the translation and retain it across renames. The directory determines the language. If present, `lang` must match that directory.
+
+Bits follow the post rules for drafts, fallback, publication order, tags and promotion disclosure. Use a standalone `<!-- thread -->` between parts in each language. The Markdown processor groups each part before sectioning headings. It exposes the part count as `remarkPluginFrontmatter.threadCount` and takes the excerpt from the first part only.
+
 ## Other pages
 
 - About and Privacy use `src/content/spec/` and `src/content/spec/en/`. About also uses the localized descriptions in `src/data/`. Keep the author’s identity and links consistent.

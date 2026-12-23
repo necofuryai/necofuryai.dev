@@ -5,7 +5,9 @@ import { toString } from "mdast-util-to-string";
 export function remarkExcerpt() {
 	return (tree, { data }) => {
 		let excerpt = "";
-		for (const node of tree.children) {
+		const first = tree.children[0];
+		const content = first?.type === "bitPart" ? first.children : tree.children;
+		for (const node of content) {
 			if (node.type !== "paragraph") {
 				continue;
 			}

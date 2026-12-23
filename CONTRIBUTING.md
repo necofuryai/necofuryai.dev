@@ -48,9 +48,31 @@ Playlists を変更したときは、ビルド後に次のコマンドで両ブ�
 PLAYLIST_TESTS=full pnpm test:ui --grep playlist
 ```
 
+### Bits（あたらしいインターネッツ）の原稿を作る
+
+`pnpm new-bit go-errors-join` を実行すると、`src/content/bits/go-errors-join.md` に下書きができます。ファイル名は拡張子を付けず、英小文字と数字をハイフンでつないで指定します。`en` と `index` は予約語です。既存の原稿は上書きしません。
+
+タイトルと公開日時を調整し、必要に応じてタグを追加します。`published` の初期値は UTC です。日本時間で書く場合は `2026-12-23T10:30:00+09:00` のように時差を付けてください。自動生成された `bitId` は、ファイル名を変えても維持してください。
+
+1ファイルが1つのスレッドです。続きがある場合は、本文の間に `<!-- thread -->` だけの行を置きます。
+
+```markdown
+最初のメモです。
+
+<!-- thread -->
+
+ここから続きです。
+```
+
+区切りを本文の先頭や末尾に置いたり、連続させたりすると、公開用のビルドが失敗します。コード例や数式の中の区切りは本文の一部として扱います。
+
+英訳は原文を `src/content/bits/en/` に同名でコピーし、`draft: true` と `lang: en` を設定してからタイトルと本文を訳します。原文の `bitId` をそのまま使います。[日英の原稿の対応規則](docs/languages.md#bits)も参照してください。
+
+原稿が完成したら `draft: false` にします。現時点では原稿の検査と読み込みに対応しており、Bits の一覧・個別ページはまだ生成されません。
+
 ### Markdown の構文を確認する
 
-`pnpm check:markdown` で公開対象の記事と About・Privacy の原稿を検査できます。執筆中の下書きも確認する場合は `pnpm check:markdown --include-drafts` を実行してください。どちらも原稿を書き換えません。
+`pnpm check:markdown` で公開対象の記事、Bits、About・Privacy の原稿を検査できます。執筆中の下書きも確認する場合は `pnpm check:markdown --include-drafts` を実行してください。どちらも原稿を書き換えません。
 
 - GitHub カードは `::github{repo="owner/repo"}` と単独の行に書きます。コロンを3つにすると、後続の本文がカードに取り込まれて表示されないことがあります。
 - 注意書きには `note`、`tip`、`important`、`warning`、`caution` が使えます。`:::note` で始めたら、本文の後に `:::` だけの行を置きます。コードブロックと数式ブロックの閉じ忘れも検査します。

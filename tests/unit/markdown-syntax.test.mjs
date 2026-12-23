@@ -230,6 +230,49 @@ test("an empty blog still checks the standalone pages", async (t) => {
 	assert.match(issues[0].file, /privacy\.md$/);
 });
 
+test("Bits report empty parts at the source lines and ignore literal markers", async () => {
+	const marker = "<!-- thread -->";
+	for (const [body, line] of [
+		["", 1],
+		[`${marker}\nNext`, 1],
+		[`First\n${marker}`, 2],
+		[`First\n${marker}\n${marker}\nNext`, 3],
+		[`First\n${marker}\n[ref]: /only-definition`, 2],
+	]) {
+		const { issues } = await inspectMarkdown(body, { isBit: true });
+		assert.equal(issues.length, 1, body);
+		assert.equal(issues[0].line, line);
+		assert.match(issues[0].message, /本文がありません/);
+	}
+	const literal = await inspectMarkdown(`~~~md\n${marker}\n~~~`, {
+		isBit: true,
+	});
+	assert.deepEqual(literal.issues, []);
+});
+
+test("Bits and posts have separate IDs and translation checks", async (t) => {
+	const source =
+		"---\nbitId: f86f42ba-3c4f-4e21-ad8a-ff66f5d12e66\ntitle: Bit\npublished: 2026-12-23T10:00:00+09:00\n---\n\n";
+	const directory = fixture(t, {
+		"posts/test.md": card,
+		"bits/test.md": `${source}First\n\n<!-- thread -->\n\n${diagram}`,
+		"bits/en/test.md": `${source}A translation`,
+		"bits/invalid.md": `${source}Text\n<!-- thread -->`
+			.replace("f86f", "a86f")
+			.replaceAll("\n", "\r\n"),
+		"bits/draft.md": `${draft}<!-- thread -->`,
+	});
+	const { checked, issues } = await checkMarkdown({ directory });
+	assert.equal(checked, 5);
+	assert.equal(issues.length, 2);
+	const output = issues.map(formatIssue).join("\n").replaceAll("\\", "/");
+	assert.match(
+		output,
+		/bits\/test.md:11: error: .*bits\/en\/test.md.*diagram:/,
+	);
+	assert.match(output, /bits\/invalid.md:8: error: .*本文がありません/);
+});
+
 test("only published pairs must match, regardless of order, labels or card casing", async (t) => {
 	const directory = fixture(t, {
 		"posts/guide/index.md": `${card}\n\n:::note[補足]\n本文\n:::`,

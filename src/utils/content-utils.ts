@@ -4,8 +4,16 @@ import { i18n, type Locale } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
 import { loadPostViews, type PostViews } from "./ga4-post-views";
-import { localizedPosts } from "./localized-posts";
+import { localizedBits, localizedPosts } from "./localized-posts";
 import { relatedPosts } from "./post-discovery";
+
+export async function getSortedBits(locale: Locale) {
+	return localizedBits(
+		await getCollection("bits"),
+		locale,
+		!import.meta.env.PROD,
+	);
+}
 
 async function getRawSortedPosts(locale: Locale) {
 	return localizedPosts(
