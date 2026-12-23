@@ -26,6 +26,7 @@ import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badg
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
+import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
@@ -181,6 +182,7 @@ export default defineConfig({
 		processor: unified({
 			remarkPlugins: [
 				remarkMath,
+				remarkBitThread,
 				remarkReadingTime,
 				remarkExcerpt,
 				[

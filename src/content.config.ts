@@ -1,6 +1,35 @@
 import { defineCollection } from "astro:content";
+import { existsSync } from "node:fs";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { bitEntryId } from "./utils/bit-slug";
+import { bitSchema, validateBitIds } from "./utils/bit-source";
+
+const bitsDirectory = "./src/content/bits";
+const bitFiles = glob({
+	base: bitsDirectory,
+	pattern: "**/*.md",
+	generateId: ({ entry }) => bitEntryId(entry),
+});
+const bitsCollection = defineCollection({
+	loader: {
+		name: "bits",
+		async load(context) {
+			// new-bit creates this directory on demand. In dev, always register
+			// glob's watcher so the first manuscript appears without a restart.
+			if (
+				!context.watcher &&
+				!existsSync(new URL(bitsDirectory, context.config.root))
+			) {
+				context.store.clear();
+				return;
+			}
+			await bitFiles.load(context);
+			validateBitIds(context.store.values());
+		},
+	},
+	schema: bitSchema,
+});
 
 const postsCollection = defineCollection({
 	loader: glob({ base: "./src/content/posts", pattern: "**/*.{md,mdx}" }),
@@ -32,5 +61,6 @@ const specCollection = defineCollection({
 // the schema information (making entry.data `unknown`).
 export const collections = {
 	posts: postsCollection,
+	bits: bitsCollection,
 	spec: specCollection,
 };

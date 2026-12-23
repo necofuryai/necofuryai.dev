@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseMarkdown } from "../../scripts/markdown-source.ts";
+import { splitBitThread } from "../../src/plugins/remark-bit-thread.js";
 
 // An HTML comment left in a published post leaks in three places: the page
 // source (the unified pipeline passes it through), rss.xml (markdown-it runs
@@ -51,10 +52,10 @@ function scanSafeNodes(node, blockLines) {
  * string reports no line.
  *
  * @param {string} source
- * @param {{ isPost: boolean }} options
+ * @param {{ isPost: boolean, isBit?: boolean }} options
  * @returns {Promise<{ found: boolean, lines: number[] }>}
  */
-async function findStrayComments(source, { isPost }) {
+async function findStrayComments(source, { isPost, isBit = false }) {
 	// The syntax check already parses every manuscript. Only parse candidates here.
 	if (!source.includes(COMMENT_OPEN)) return { found: false, lines: [] };
 	const parsed = await parseMarkdown(source, { isPost });
@@ -63,8 +64,12 @@ async function findStrayComments(source, { isPost }) {
 
 	const blockLines = [];
 	const inSafeNodes = scanSafeNodes(tree, blockLines);
-	if (countCommentOpens(body) === inSafeNodes) {
+	const markers = isBit ? splitBitThread(tree).markers : [];
+	if (countCommentOpens(body) === inSafeNodes + markers.length) {
 		return { found: false, lines: [] };
+	}
+	for (const node of markers) {
+		blockLines.push([node.position.start.line, node.position.end.line]);
 	}
 
 	const lines = body.split("\n").flatMap((line, i) => {
@@ -169,13 +174,29 @@ test("reported lines are file lines outside code blocks", async () => {
 	);
 });
 
-test("published posts and spec pages have no HTML comments outside code", async () => {
+test("only Bits may use standalone thread markers", async () => {
+	const source = post("First\n\n<!-- thread -->\n\nSecond");
+	const bit = { isPost: true, isBit: true };
+	assert.equal((await findStrayComments(source, bit)).found, false);
+	assert.equal((await findStrayComments(source, { isPost: true })).found, true);
+	for (const invalid of [
+		"<!-- note -->",
+		"> <!-- thread -->",
+		"text <!-- thread -->",
+	]) {
+		const result = await findStrayComments(`${source}\n${invalid}`, bit);
+		assert.deepEqual(result, { found: true, lines: [12] });
+	}
+});
+
+test("published content has no stray HTML comments outside code", async () => {
 	const collections = [
 		{ dir: "src/content/posts", isPost: true },
+		{ dir: "src/content/bits", isPost: true, isBit: true },
 		{ dir: "src/content/spec", isPost: false },
 	];
 	const problems = [];
-	for (const { dir, isPost } of collections) {
+	for (const { dir, isPost, isBit } of collections) {
 		const files = globSync("**/*.{md,mdx}", { cwd: join(root, dir) });
 		// A blog can have zero posts, but the scan must still find its pages.
 		if (!isPost)
@@ -184,7 +205,7 @@ test("published posts and spec pages have no HTML comments outside code", async 
 			const path = join(root, dir, file);
 			const { found, lines } = await findStrayComments(
 				readFileSync(path, "utf8"),
-				{ isPost },
+				{ isPost, isBit },
 			);
 			if (found) {
 				const at = lines.length > 0 ? lines.join(", ") : "line unknown";

@@ -12,7 +12,7 @@ function diagramNode(node, file) {
 	const lang = file.data.astro.frontmatter.lang;
 	const english = lang
 		? /^en(?:$|[-_])/i.test(lang)
-		: /[/\\](posts|spec)[/\\]en[/\\]/.test(file.path);
+		: /[/\\](posts|spec|bits)[/\\]en[/\\]/.test(file.path);
 	const diagram = getDiagram(id, english ? "en" : "ja");
 	// Keep typos visible in drafts. The published-source check reports them.
 	if (!diagram)

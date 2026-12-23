@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GithubAlertType } from "remark-github-admonitions-to-directives";
 import { visit } from "unist-util-visit";
+import { splitBitThread } from "../src/plugins/remark-bit-thread.js";
+import { bitEntryId } from "../src/utils/bit-slug.ts";
+import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
@@ -165,7 +168,7 @@ function checkText(raw, firstLine, start, body, issues, warned) {
 
 export async function inspectMarkdown(
 	source,
-	{ isPost = true, includeDrafts = false } = {},
+	{ isPost = true, isBit = false, includeDrafts = false } = {},
 ) {
 	const parsed = await parseMarkdown(source, { isPost, includeDrafts });
 	if (!parsed) return null;
@@ -173,6 +176,16 @@ export async function inspectMarkdown(
 	const issues = [];
 	const components = [];
 	const warned = new Set();
+	if (isBit) {
+		const { issue } = splitBitThread(tree);
+		if (issue && (body || frontmatter.draft !== true)) {
+			issues.push({
+				line: issue.line + trimmedLines,
+				severity: "error",
+				message: issue.message,
+			});
+		}
+	}
 	visit(tree, (node) => {
 		const { start, end } = node.position;
 		const line = start.line + trimmedLines;
@@ -226,13 +239,15 @@ export async function checkMarkdown({
 	directory = root,
 	includeDrafts = false,
 } = {}) {
-	const posts = new Map();
 	const issues = [];
 	let checked = 0;
-	for (const collection of ["posts", "spec"]) {
-		const isPost = collection === "posts";
+	for (const collection of ["posts", "bits", "spec"]) {
+		const posts = new Map();
+		const bits = [];
+		const isPost = collection !== "spec";
+		const isBit = collection === "bits";
 		const dir = join("src", "content", collection);
-		const paths = globSync("**/*.{md,mdx}", {
+		const paths = globSync(isBit ? "**/*.md" : "**/*.{md,mdx}", {
 			cwd: join(directory, dir),
 		}).sort();
 		if (!isPost && !paths.length)
@@ -242,7 +257,11 @@ export async function checkMarkdown({
 			const source = readFileSync(join(directory, file), "utf8");
 			let result;
 			try {
-				result = await inspectMarkdown(source, { isPost, includeDrafts });
+				result = await inspectMarkdown(source, {
+					isPost,
+					isBit,
+					includeDrafts,
+				});
 			} catch (error) {
 				if (error.name !== "YAMLParseError")
 					throw new Error(`Cannot parse ${file}`, { cause: error });
@@ -257,8 +276,24 @@ export async function checkMarkdown({
 			}
 			if (!result) continue;
 			const { frontmatter, components } = result;
+			let id;
+			if (isBit) {
+				try {
+					id = bitEntryId(path);
+					bits.push({ id, data: bitSchema.parse(frontmatter) });
+				} catch (error) {
+					issues.push({
+						file,
+						line: 1,
+						severity: "error",
+						message: error.message,
+					});
+					checked++;
+					continue;
+				}
+			}
 			if (isPost && frontmatter.draft !== true) {
-				const id = postId(path, frontmatter);
+				id ??= postId(path, frontmatter);
 				const previous = posts.get(id);
 				if (previous) {
 					issues.push({
@@ -276,7 +311,25 @@ export async function checkMarkdown({
 				for (const issue of result.issues) issues.push({ file, ...issue });
 			}
 		}
+		if (isBit) {
+			try {
+				validateBitIds(bits);
+			} catch (error) {
+				issues.push({
+					file: dir,
+					line: 1,
+					severity: "error",
+					message: error.message,
+				});
+			}
+		}
+		checked += checkPairs(posts, issues, includeDrafts);
 	}
+	return { checked, issues };
+}
+
+function checkPairs(posts, issues, includeDrafts) {
+	let checked = 0;
 	for (const [id, post] of posts) {
 		if (!includeDrafts && id.startsWith("en/") && !posts.has(id.slice(3)))
 			continue;
@@ -296,7 +349,7 @@ export async function checkMarkdown({
 			...unmatchedComponents(translation, post),
 		);
 	}
-	return { checked, issues };
+	return checked;
 }
 
 export function formatIssue({ file, line, severity, message }) {
