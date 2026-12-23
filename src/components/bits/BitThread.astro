@@ -1,0 +1,75 @@
+---
+import Markdown from "@components/misc/Markdown.astro";
+import { bitText } from "@i18n/bits";
+import { getLocale } from "@i18n/translation";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	lang: string;
+	count: number;
+	detail: boolean;
+}
+
+const { lang, count, detail } = Astro.props;
+const locale = getLocale(Astro.url);
+const text = bitText[locale];
+---
+
+<div class="bit-thread">
+	<Markdown lang={lang} class="bit-body">
+		<slot />
+		{!detail && count > 1 && (
+			<details data-thread hidden>
+				<summary lang={locale} class="not-prose btn-plain mt-3 inline-flex! min-h-10 cursor-pointer gap-1 rounded-lg px-2 text-sm font-medium">
+					<Icon name="material-symbols:expand-more-rounded" class="text-xl" aria-hidden="true" />
+					<span class="expand">{text.open(count)}</span>
+					<span class="collapse-label">{text.close}</span>
+				</summary>
+			</details>
+		)}
+	</Markdown>
+</div>
+
+<style>
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary {
+		color: var(--primary-text);
+		margin-inline-start: -0.5rem;
+	}
+	details[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+	details[open] .expand, details:not([open]) .collapse-label {
+		display: none;
+	}
+	.bit-thread :global([data-bit-part] > :first-child) {
+		margin-top: 0;
+	}
+	.bit-thread :global([data-bit-part] > :last-child) {
+		margin-bottom: 0;
+	}
+	.bit-thread :global([data-bit-part]:not([data-bit-part="1"])) {
+		position: relative;
+		margin-top: 1.25rem;
+		border-inline-start: 2px solid var(--line-color);
+		padding-inline-start: 1rem;
+	}
+	.bit-thread :global([data-bit-part]:not([data-bit-part="1"]))::before {
+		content: "";
+		position: absolute;
+		inset-inline-start: -5px;
+		top: 0.6rem;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--primary);
+	}
+	/* The floating language label and copy button share the first row. */
+	@media (width < 40rem) {
+		.bit-thread :global(.expressive-code .frame:not(.has-title):not(.is-terminal) pre[data-language]) {
+			padding-top: 1.75rem;
+		}
+	}
+</style>

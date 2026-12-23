@@ -68,7 +68,9 @@ PLAYLIST_TESTS=full pnpm test:ui --grep playlist
 
 英訳は原文を `src/content/bits/en/` に同名でコピーし、`draft: true` と `lang: en` を設定してからタイトルと本文を訳します。原文の `bitId` をそのまま使います。[日英の原稿の対応規則](docs/languages.md#bits)も参照してください。
 
-原稿が完成したら `draft: false` にします。現時点では原稿の検査と読み込みに対応しており、Bits の一覧・個別ページはまだ生成されません。
+原稿は `pnpm dev` で確認できます。トップページの「Bits」から一覧を開き、タイトルを選ぶとスレッドの全文が表示されます。公開するときは `draft: false` にします。日本語版の URL は `/bits/go-errors-join/`、英語版は `/en/bits/go-errors-join/` です。
+
+一覧ではタグを複数選ぶと「いずれかを含む」と「すべてを含む」を切り替えられます。絞り込みや並び順は URL に残ります。たとえば `/bits/?tag=Go&tag=AWS&match=all&sort=oldest` では、Go と AWS の両方を含む投稿を古い順に表示します。
 
 ### Markdown の構文を確認する
 

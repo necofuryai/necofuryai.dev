@@ -1,4 +1,5 @@
 ---
+import ContentTabs from "@components/ContentTabs.astro";
 import { getLocale } from "@i18n/translation";
 import type { GetStaticPaths } from "astro";
 import Pagination from "../components/control/Pagination.astro";
@@ -32,6 +33,7 @@ const description = locale === "en"
     </Fragment>
     <!-- 記事一覧に視覚的な見出しはないため、スクリーンリーダー向けの h1 のみ置く -->
     <h1 class="sr-only">{siteConfig.title}</h1>
+    <ContentTabs active="posts" />
     {len === 0 ? <EmptyPosts /> : (
         <>
             <PostPage page={page} />

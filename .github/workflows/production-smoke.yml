@@ -80,7 +80,7 @@ jobs:
             sleep 1
           }
           for prefix in '' /en; do
-            for path in / /about/ /archive/ /playlists/ /privacy/; do
+            for path in / /about/ /archive/ /bits/ /playlists/ /privacy/; do
               probe "$prefix$path" text/html
             done
             probe "$prefix/rss.xml" application/xml

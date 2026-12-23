@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { copyFile, readFile } from "node:fs/promises";
-import { unified } from "@astrojs/markdown-remark";
+import { parseFrontmatter, unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
@@ -23,6 +24,7 @@ import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { SPONSORED_LINK_DOMAINS } from "./src/constants/sponsored-domains.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
+import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
@@ -172,6 +174,17 @@ export default defineConfig({
 			i18n: { defaultLocale: siteConfig.lang, locales: { ja: "ja", en: "en" } },
 			filter: (page) => {
 				const { pathname } = new URL(page);
+				// English Bit routes can show the original. Until Bits join RSS,
+				// check the translation directly to exclude those fallback pages.
+				const bit = pathname.match(/^\/en\/bits\/([a-z0-9-]+)\/$/);
+				if (bit) {
+					const path = `src/content/bits/en/${bit[1]}.md`;
+					return (
+						existsSync(path) &&
+						parseFrontmatter(readFileSync(path, "utf8")).frontmatter.draft !==
+							true
+					);
+				}
 				return !pathname.startsWith("/en/posts/") || englishPosts.has(pathname);
 			},
 		}),
@@ -207,6 +220,7 @@ export default defineConfig({
 			rehypePlugins: [
 				rehypeKatex,
 				rehypeSlug,
+				rehypeBitAnchors,
 				[
 					rehypeComponents,
 					{

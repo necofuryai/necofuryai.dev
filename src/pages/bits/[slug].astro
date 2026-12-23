@@ -1,0 +1,28 @@
+---
+import BitCard from "@components/bits/BitCard.astro";
+import { bitText } from "@i18n/bits";
+import { getLocale } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getBitPaths } from "@utils/content-utils";
+import type { LocalizedBit } from "@utils/localized-posts";
+import { localizedPath } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+export const getStaticPaths = () => getBitPaths("ja");
+
+interface Props {
+	entry: LocalizedBit;
+}
+
+const locale = getLocale(Astro.url);
+const { entry } = Astro.props;
+---
+
+<MainGridLayout title={entry.data.title} hasEnglish={entry.hasEnglish} setOGTypeArticle={true}>
+	<a class="btn-card mb-4 inline-flex! min-h-11 gap-1 rounded-xl px-4 font-medium text-[var(--primary-text)]"
+		href={localizedPath("/bits/", locale)}>
+		<Icon name="material-symbols:arrow-back-rounded" class="text-xl" aria-hidden="true" />
+		{bitText[locale].back}
+	</a>
+	<BitCard entry={entry} detail />
+</MainGridLayout>

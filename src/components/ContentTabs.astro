@@ -1,0 +1,47 @@
+---
+import { bitText } from "@i18n/bits";
+import { getLocale } from "@i18n/translation";
+import { localizedPath } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	active: "posts" | "bits";
+}
+
+const { active } = Astro.props;
+const locale = getLocale(Astro.url);
+const text = bitText[locale];
+---
+
+<nav class="content-tabs card-base mb-4 grid grid-cols-2 p-1.5" aria-label={text.browse} data-pagefind-ignore>
+	<a href={localizedPath("/", locale)} aria-current={active === "posts" ? "page" : undefined}
+		class="btn-plain h-11 gap-2 rounded-xl font-bold">
+		<Icon name="material-symbols:article-outline-rounded" class="text-xl" aria-hidden="true" />
+		{text.posts}
+	</a>
+	<a href={localizedPath("/bits/", locale)} aria-current={active === "bits" ? "page" : undefined}
+		class="btn-plain h-11 gap-2 rounded-xl font-bold">
+		<Icon name="material-symbols:bolt-rounded" class="text-[1.4rem]" aria-hidden="true" />
+		Bits
+	</a>
+</nav>
+
+<style>
+	.content-tabs a[aria-current] {
+		color: var(--primary-text);
+		background: var(--btn-regular-bg);
+	}
+	.content-tabs a[aria-current]::after {
+		content: "";
+		position: absolute;
+		bottom: 0;
+		width: 2rem;
+		height: 3px;
+		background: currentColor;
+		border-radius: 3px;
+	}
+	.content-tabs a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 1px;
+	}
+</style>

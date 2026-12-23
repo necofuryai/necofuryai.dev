@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import rehypeSlug from "rehype-slug";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { rehypeBitAnchors } from "../../src/plugins/rehype-bit-anchors.js";
 import { remarkBitThread } from "../../src/plugins/remark-bit-thread.js";
 import { parseDirectiveNode } from "../../src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "../../src/plugins/remark-excerpt.js";
@@ -148,6 +151,11 @@ const processor = await createMarkdownProcessor({
 		remarkSectionize,
 		parseDirectiveNode,
 	],
+	rehypePlugins: [
+		rehypeSlug,
+		rehypeBitAnchors,
+		[rehypeAutolinkHeadings, { behavior: "append" }],
+	],
 });
 
 function render(body, path = "bits/example.md", frontmatter = {}) {
@@ -156,6 +164,23 @@ function render(body, path = "bits/example.md", frontmatter = {}) {
 		frontmatter,
 	});
 }
+
+test("repeated heading and footnote anchors target their own Bit", async () => {
+	const body =
+		"## 補足\n\n[参照](#補足)[^a] [外部](/about/#other)\n\n[^a]: Note.";
+	for (const slug of ["first", "second"]) {
+		const { code } = await render(body, `bits/en/${slug}.md`);
+		const prefix = `bit-${slug}--`;
+		assert.ok(code.includes(`id="${prefix}補足"`));
+		assert.ok(code.includes(`href="#${prefix}${encodeURIComponent("補足")}"`));
+		assert.ok(code.includes(`href="#${prefix}user-content-fn-a"`));
+		assert.ok(code.includes(`href="#${prefix}user-content-fnref-a"`));
+		assert.ok(code.includes(`aria-describedby="${prefix}footnote-label"`));
+		assert.ok(code.includes('href="/about/#other"'));
+	}
+	const { code } = await render(body, "posts/example.md");
+	assert.ok(code.includes('id="補足"'));
+});
 
 test("thread parts stay separate across headings, with no fixed limit or exposed markers", async () => {
 	const body = ["## Start\n\nFirst", "Next", "Three", "Four", "Last"].join(

@@ -78,7 +78,7 @@ function updateLanguageLinks() {
 	for (const link of document.querySelectorAll<HTMLAnchorElement>(".language-switch a")) {
 		const locale = link.hreflang === "en" ? "en" : "ja";
 		const path = localizedPath(missing ? "/404/" : pathname, locale);
-		const filter = path.endsWith("/archive/") ? search : "";
+		const filter = path.endsWith("/archive/") || path.endsWith("/bits/") ? search : "";
 		const section = path.endsWith("/playlists/") ? hash : "";
 		link.href = path + filter + section;
 	}
@@ -87,6 +87,7 @@ function updateLanguageLinks() {
 if (!document.documentElement.hasAttribute("data-language-switch-ready")) {
 	document.documentElement.setAttribute("data-language-switch-ready", "");
 	document.addEventListener("astro:page-load", updateLanguageLinks);
+	document.addEventListener("bits:filter", updateLanguageLinks);
 	window.addEventListener("hashchange", updateLanguageLinks);
 	updateLanguageLinks();
 }

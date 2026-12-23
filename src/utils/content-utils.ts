@@ -1,4 +1,5 @@
 import { type CollectionEntry, getCollection } from "astro:content";
+import { existsSync } from "node:fs";
 import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
@@ -8,11 +9,21 @@ import { localizedBits, localizedPosts } from "./localized-posts";
 import { relatedPosts } from "./post-discovery";
 
 export async function getSortedBits(locale: Locale) {
+	// The directory is created on demand by new-bit. Avoid asking Astro for
+	// an absent collection on sites that have not written their first Bit.
+	if (!existsSync("src/content/bits")) return [];
 	return localizedBits(
 		await getCollection("bits"),
 		locale,
 		!import.meta.env.PROD,
 	);
+}
+
+export async function getBitPaths(locale: Locale) {
+	return (await getSortedBits(locale)).map((entry) => ({
+		params: { slug: entry.slug },
+		props: { entry },
+	}));
 }
 
 async function getRawSortedPosts(locale: Locale) {
