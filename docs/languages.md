@@ -21,6 +21,8 @@ Each thread has a Japanese source in `src/content/bits/<slug>.md` and an optiona
 
 Bits follow the post rules for drafts, fallback, publication order, tags and promotion disclosure. Use a standalone `<!-- thread -->` between parts in each language. The Markdown processor groups each part before sectioning headings. It exposes the part count as `remarkPluginFrontmatter.threadCount` and takes the excerpt from the first part only.
 
+The **Bits** link on the post list opens `/bits/` (あたらしいインターネッツ) or `/en/bits/` (Bits). Both lists show publication times in Japan Standard Time. The language switch keeps filters, sort order and page number. Untranslated details under `/en/bits/<slug>/` point to the original in their canonical link and stay out of the sitemap. Bits do not appear in the regular post archive, feeds or search index.
+
 ## Other pages
 
 - About and Privacy use `src/content/spec/` and `src/content/spec/en/`. About also uses the localized descriptions in `src/data/`. Keep the author’s identity and links consistent.

@@ -111,6 +111,8 @@ test("production probes reject redirects, HTTP errors and HTML served as XML", {
 	}
 	const ok = probe("200 application/xml; charset=utf-8");
 	assert.equal(ok.status, 0, ok.stderr);
+	assert.match(ok.stdout, /Checking \/bits\//);
+	assert.match(ok.stdout, /Checking \/en\/bits\//);
 	for (const feed of [
 		"301 application/xml",
 		"503 text/plain",

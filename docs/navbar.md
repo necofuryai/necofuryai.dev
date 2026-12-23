@@ -22,7 +22,7 @@ The navbar's height (`h-[4.5rem]`) also sets where `#banner-credit` is hidden at
 
 ## Language switch
 
-`LanguageSwitch.astro` renders links for both languages at build time. It updates them after each Swup visit and on hash changes so an archive filter or playlist year follows the visitor across languages. Since Swup keeps the navbar and sidebar, `data-no-swup` on these links and the `ignore` callback in `astro.config.mjs` let the browser load a new document when crossing languages. The URL selects the language without a cookie or automatic redirect.
+`LanguageSwitch.astro` renders links for both languages at build time. It updates them after each Swup visit and on hash changes so archive filters, Bits filters and playlist years follow the visitor across languages. The Bits list also sends `bits:filter` after changing the current history entry in place. Since Swup keeps the navbar and sidebar, `data-no-swup` on these links and the `ignore` callback in `astro.config.mjs` let the browser load a new document when crossing languages. The URL selects the language without a cookie or automatic redirect.
 
 Below `lg`, the link includes the space around the label. Each tap target is 44px high and 44px wide. Width drops to 38px below 375px and 32px below 360px to keep the targets separate from the title and search.
 

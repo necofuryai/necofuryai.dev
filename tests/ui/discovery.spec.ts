@@ -1,7 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import type { Root } from "mdast";
 import sharp from "sharp";
+import { parseMarkdown } from "../../scripts/markdown-source";
 import {
+	bits,
+	bitsDirectory,
+	bitUrl,
 	cases,
 	type Locale,
 	locales,
@@ -107,6 +112,7 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 	expect(listed.size).toBe(locs.length);
 	for (const href of alternates) expect(listed.has(href), href).toBe(true);
 	const articles = [];
+	const bitDetails = [];
 	for (const loc of locs) {
 		expect(loc.startsWith(`${SITE_ORIGIN}/`), loc).toBe(true);
 		expect(loc.endsWith("/"), loc).toBe(true);
@@ -115,6 +121,8 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 		if (/^\/(?:en\/)?posts\//.test(pathname)) {
 			// The per-post tests below check both routes, including unlisted ones.
 			articles.push(loc);
+		} else if (/^\/(?:en\/)?bits\/.+/.test(pathname)) {
+			bitDetails.push(loc);
 		} else {
 			expect(pathname).not.toMatch(/^\/\//);
 			const response = await page.request.get(pathname, { maxRedirects: 0 });
@@ -125,6 +133,12 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 		expect(locs).toContain(`${SITE_ORIGIN}${item.path}`);
 	}
 	expect(articles.sort()).toEqual(locales.flatMap(publishedUrls).sort());
+	const expectedBits = locales.flatMap((locale) =>
+		bits
+			.filter((bit) => bit[locale])
+			.map(({ slug }) => bitUrl(slug, locale).href),
+	);
+	expect(bitDetails.sort()).toEqual(expectedBits.sort());
 });
 
 test("robots.txt keeps build assets crawlable and advertises the sitemap", async ({
@@ -238,6 +252,153 @@ test("archive HTML lists published posts with UTC dates", async ({
 		expect(links, locale).toEqual(expect.arrayContaining(expected));
 	}
 });
+
+test("Bits indexes link to all published originals in the current locale", async ({
+	page,
+}) => {
+	for (const locale of locales) {
+		const path = locale === "en" ? "/en/bits/" : "/bits/";
+		const response = await page.request.get(path, { maxRedirects: 0 });
+		expect(response.status(), path).toBe(200);
+		const { title, links } = await page.evaluate(
+			(html) => {
+				const doc = new DOMParser().parseFromString(html, "text/html");
+				const hrefs = Array.from(
+					doc.querySelectorAll("main article[data-bit] > header h2 a[href]"),
+					(a) => a.getAttribute("href") ?? "",
+				).filter((href) => /^\/(?:en\/)?bits\/.+/.test(href));
+				return {
+					title: doc.querySelector("main h1")?.textContent?.trim(),
+					links: [...new Set(hrefs)],
+				};
+			},
+			await response.text(),
+		);
+		expect(title, path).toBe(
+			locale === "en" ? "Bits" : "あたらしいインターネッツ",
+		);
+		const expected = bits
+			.filter((bit) => bit.ja)
+			.map(({ slug }) => bitUrl(slug, locale).pathname);
+		expect(links.sort(), path).toEqual(expected.sort());
+	}
+});
+
+// Only standalone markers in the Markdown root split a thread. A marker
+// inside a code example or a blockquote is part of the manuscript.
+async function bitPartCount(slug: string, locale: Locale) {
+	const file = new URL(
+		`${locale === "en" ? "en/" : ""}${slug}.md`,
+		bitsDirectory,
+	);
+	const parsed = await parseMarkdown(readFileSync(file, "utf8"), {
+		isPost: true,
+	});
+	if (!parsed) throw new Error(`Expected a published Bit at ${file}`);
+	const tree: Root = parsed.tree;
+	return (
+		1 +
+		tree.children.filter(
+			(node) => node.type === "html" && node.value.trim() === "<!-- thread -->",
+		).length
+	);
+}
+
+function readBit(html: string) {
+	const doc = new DOMParser().parseFromString(html, "text/html");
+	const main = doc.querySelector("main");
+	const article = main?.querySelector("article[data-bit]");
+	const title = article?.querySelector("h1");
+	const body = article?.querySelector(".custom-md");
+	for (const node of main?.querySelectorAll("script, style") ?? [])
+		node.remove();
+	const parts = Array.from(
+		body?.querySelectorAll("[data-bit-part]") ?? [],
+		(part) => ({
+			index: part.getAttribute("data-bit-part"),
+			present: part.hasChildNodes() && !part.closest("[hidden]"),
+			text: part.textContent?.trim(),
+		}),
+	);
+	const details = {
+		locale: doc.documentElement.lang,
+		title: title?.textContent?.trim(),
+		titleLang: title?.closest("[lang]")?.getAttribute("lang"),
+		bodyLang: body?.closest("[lang]")?.getAttribute("lang"),
+		searchable: !!main?.querySelector("[data-pagefind-body]"),
+		canonical: Array.from(
+			doc.querySelectorAll('head link[rel="canonical"]'),
+			(link) => link.getAttribute("href"),
+		),
+		alternates: Array.from(
+			doc.querySelectorAll("head link[hreflang]"),
+			(link) => [link.getAttribute("hreflang"), link.getAttribute("href")],
+		).sort(),
+	};
+	// The manuscript itself may mention the fallback label.
+	title?.remove();
+	body?.remove();
+	return {
+		...details,
+		parts,
+		notice: main?.textContent?.includes("Japanese only"),
+	};
+}
+
+for (const bit of bits) {
+	test(`Bits publication, translation and static thread: ${bit.slug}`, async ({
+		page,
+	}) => {
+		const ja = bitUrl(bit.slug, "ja").href;
+		const en = bitUrl(bit.slug, "en").href;
+		let original: ReturnType<typeof readBit>["parts"] | undefined;
+		for (const locale of locales) {
+			const { pathname, href } = bitUrl(bit.slug, locale);
+			const response = await page.request.get(pathname, { maxRedirects: 0 });
+			expect(response.status(), pathname).toBe(bit.ja ? 200 : 404);
+			if (!bit.ja) continue;
+
+			const { parts, ...actual } = await page.evaluate(
+				readBit,
+				await response.text(),
+			);
+			const fallback = locale === "en" && !bit.en;
+			const source = bit[locale] ?? bit.ja;
+			expect(actual, pathname).toEqual({
+				locale,
+				title: source.title.trim(),
+				titleLang: source.lang,
+				bodyLang: source.lang,
+				notice: fallback,
+				searchable: false,
+				canonical: [fallback ? ja : href],
+				alternates: bit.en
+					? [
+							["en", en],
+							["ja", ja],
+							["x-default", ja],
+						]
+					: [],
+			});
+			if (fallback) {
+				expect(parts, pathname).toEqual(original);
+			} else {
+				const count = await bitPartCount(bit.slug, locale);
+				expect(
+					parts.every((part) => part.present),
+					pathname,
+				).toBe(true);
+				expect(
+					parts.map((part) => part.index),
+					pathname,
+				).toEqual(
+					Array.from({ length: count }, (_, index) => String(index + 1)),
+				);
+				if (locale === "ja") original = parts;
+			}
+		}
+	});
+}
 
 function readArticle(html: string) {
 	const doc = new DOMParser().parseFromString(html, "text/html");

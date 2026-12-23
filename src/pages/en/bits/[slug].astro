@@ -1,0 +1,7 @@
+---
+import { getBitPaths } from "@utils/content-utils";
+import Bit from "../../bits/[slug].astro";
+
+export const getStaticPaths = () => getBitPaths("en");
+---
+<Bit entry={Astro.props.entry} />
