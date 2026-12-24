@@ -27,5 +27,42 @@
 		"directory": "./dist/",
 		"not_found_handling": "404-page",
 		"html_handling": "force-trailing-slash"
+	},
+	// Keep Workers Builds on static assets until a production D1 is explicitly
+	// provisioned and migrated. Never deploy the local environment.
+	"env": {
+		"local": {
+			"main": "./worker/index.ts",
+			"routes": [],
+			"workers_dev": false,
+			"preview_urls": false,
+			"assets": {
+				"directory": "./dist/",
+				"binding": "ASSETS",
+				"run_worker_first": ["/api/bits", "/api/bits/*"],
+				"not_found_handling": "404-page",
+				"html_handling": "force-trailing-slash"
+			},
+			"d1_databases": [
+				{
+					"binding": "REACTIONS_DB",
+					"database_name": "bits-reactions-local",
+					"database_id": "00000000-0000-0000-0000-000000000000",
+					"migrations_dir": "./migrations"
+				}
+			],
+			"ratelimits": [
+				{
+					"name": "REACTION_WRITES",
+					"namespace_id": "4101",
+					"simple": { "limit": 30, "period": 60 }
+				},
+				{
+					"name": "REACTION_READS",
+					"namespace_id": "4102",
+					"simple": { "limit": 120, "period": 60 }
+				}
+			]
+		}
 	}
 }

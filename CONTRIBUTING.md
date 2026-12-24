@@ -76,6 +76,14 @@ PLAYLIST_TESTS=full pnpm test:ui --grep playlist
 
 公開したスレッドは、全文が1件の項目として通常記事と同じ RSS に入ります。検索では個別ページのタイトルと本文が対象です。英語の RSS と検索結果には、英訳を公開した投稿だけが含まれます。検索の動作は `pnpm build` の後に `pnpm preview` で確認してください。
 
+### Bits のリアクション API を検証する
+
+`pnpm check:worker` で Wrangler の設定から型を生成し、Worker の型を検査します。`pnpm test:worker` は一時ディレクトリの D1 とテスト用の投稿データを使うため、公開原稿がなくても実行できます。
+
+手元の原稿で動作を確認するときは、プレースホルダー画像で `pnpm build` を実行してから `pnpm dev:worker` を起動します。Wrangler がローカル D1 にマイグレーションを適用し、自己署名証明書を使って HTTPS で配信します。起動時に表示された URL の `/api/bits/ranking` で公開分のランキングを確認できます。原稿を変更したらビルドと Worker の起動をやり直してください。
+
+通常の `pnpm preview` は静的ページの確認用です。API の仕様、Cookie の扱い、本番で有効にする前の確認事項は [Bits reactions](docs/bits-reactions.md) を参照してください。
+
 ### Markdown の構文を確認する
 
 `pnpm check:markdown` で公開対象の記事、Bits、About・Privacy の原稿を検査できます。執筆中の下書きも確認する場合は `pnpm check:markdown --include-drafts` を実行してください。どちらも原稿を書き換えません。

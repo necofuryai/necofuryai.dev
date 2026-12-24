@@ -55,6 +55,11 @@ jobs:
       - name: Run Type Check
         run: pnpm type-check
 
+      - name: Check the Bits Worker and test its local D1 database
+        run: |
+          pnpm check:worker
+          pnpm test:worker
+
       - name: Run CI script unit tests
         run: node --test scripts/ci/*.test.mjs
 

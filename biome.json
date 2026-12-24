@@ -12,6 +12,7 @@
 			"!src/**/*.css",
 			"!!dist",
 			"!!node_modules",
+			"!!.wrangler",
 			"!.astro/**/*",
 			"!!playwright-report",
 			"!!test-results",

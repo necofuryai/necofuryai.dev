@@ -36,7 +36,7 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 });
 ---
 
-<article data-bit={entry.slug} data-tags={JSON.stringify(tags)}
+<article data-bit={entry.slug} data-bit-id={entry.data.draft ? undefined : entry.data.bitId} data-tags={JSON.stringify(tags)}
 	class="card-base relative px-5 py-6 [overflow-wrap:anywhere] sm:px-9 sm:py-7">
 	<header class="mb-4">
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-75">

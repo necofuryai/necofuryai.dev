@@ -1,6 +1,8 @@
 allowBuilds:
   esbuild: true
   swup: false
+  # The published JS launcher resolves the platform binary from the lockfile.
+  workerd: false
 
 # Keep pnpm-lock.yaml a single YAML document. With a pnpm 12 packageManager
 # pin, pnpm otherwise prepends an env lockfile document, and GitHub's

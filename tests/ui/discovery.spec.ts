@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { parseFrontmatter } from "@astrojs/markdown-remark";
 import { expect, type Page, test } from "@playwright/test";
 import type { Root } from "mdast";
 import sharp from "sharp";
@@ -298,6 +299,36 @@ test("archive HTML lists published posts with UTC dates", async ({
 	}
 });
 
+function originalBitId(slug: string): string {
+	const file = new URL(`${slug}.md`, bitsDirectory);
+	const { frontmatter } = parseFrontmatter(readFileSync(file, "utf8"));
+	return frontmatter.bitId.toLowerCase();
+}
+
+test("Bits reaction catalog lists only published originals and their unique tags", async ({
+	request,
+}) => {
+	const response = await request.get("/api/bits/catalog.json", {
+		maxRedirects: 0,
+	});
+	expect(response.status()).toBe(200);
+	expect(response.headers()["content-type"]).toMatch(/^application\/json\b/);
+	const expected = bits.flatMap(({ slug, ja }) => {
+		if (!ja) return [];
+		return [
+			{
+				id: originalBitId(slug),
+				published: ja.published.getTime(),
+				tags: [...new Set(ja.tags.map((tag) => tag.trim()))],
+			},
+		];
+	});
+	const catalog = await response.json();
+	expect(catalog).toBeInstanceOf(Array);
+	expect(catalog).toHaveLength(expected.length);
+	expect(catalog).toEqual(expect.arrayContaining(expected));
+});
+
 test("Bits indexes link to all published originals in the current locale", async ({
 	page,
 }) => {
@@ -305,7 +336,7 @@ test("Bits indexes link to all published originals in the current locale", async
 		const path = locale === "en" ? "/en/bits/" : "/bits/";
 		const response = await page.request.get(path, { maxRedirects: 0 });
 		expect(response.status(), path).toBe(200);
-		const { title, links, shareUrls, searchable } = await page.evaluate(
+		const { title, links, shareUrls, searchable, bitIds } = await page.evaluate(
 			(html) => {
 				const doc = new DOMParser().parseFromString(html, "text/html");
 				const hrefs = Array.from(
@@ -315,6 +346,10 @@ test("Bits indexes link to all published originals in the current locale", async
 				return {
 					title: doc.querySelector("main h1")?.textContent?.trim(),
 					links: [...new Set(hrefs)],
+					bitIds: Array.from(
+						doc.querySelectorAll<HTMLElement>("main article[data-bit]"),
+						(card) => [card.dataset.bit, card.dataset.bitId],
+					),
 					shareUrls: Array.from(
 						doc.querySelectorAll<HTMLButtonElement>(
 							"main article[data-bit] button[data-share-url]",
@@ -330,6 +365,11 @@ test("Bits indexes link to all published originals in the current locale", async
 			locale === "en" ? "Bits" : "あたらしいインターネッツ",
 		);
 		expect(searchable, path).toBe(false);
+		expect(bitIds.sort(), path).toEqual(
+			bits
+				.flatMap(({ slug, ja }) => (ja ? [[slug, originalBitId(slug)]] : []))
+				.sort(),
+		);
 		const expected = bits
 			.filter((bit) => bit.ja)
 			.map(({ slug }) => bitUrl(slug, locale).pathname);
@@ -398,6 +438,7 @@ function readBit(html: string) {
 	);
 	const details = {
 		locale: doc.documentElement.lang,
+		bitId: article?.getAttribute("data-bit-id"),
 		title: title?.textContent?.trim(),
 		titleLang: title?.closest("[lang]")?.getAttribute("lang"),
 		bodyLang: body?.closest("[lang]")?.getAttribute("lang"),
@@ -457,6 +498,7 @@ for (const bit of bits) {
 			const source = bit[locale] ?? bit.ja;
 			expect(actual, pathname).toEqual({
 				locale,
+				bitId: originalBitId(bit.slug),
 				title: source.title.trim(),
 				titleLang: source.lang,
 				bodyLang: source.lang,

@@ -1,0 +1,232 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { migrate, serve } from "../../scripts/local-worker.mjs";
+import { PAGE_SIZE } from "../../src/constants/constants.ts";
+import { REACTIONS } from "../../src/constants/reactions.ts";
+
+const home = mkdtempSync(join(tmpdir(), "bits-worker-"));
+const assets = join(home, "assets");
+const id = (n) => `11111111-1111-4111-8111-${String(n).padStart(12, "0")}`;
+const route = (n, emoji) => `/api/bits/${id(n)}/reactions/${emoji}`;
+const list = (ids) => `/api/bits/reactions?ids=${ids.join(",")}`;
+const ranking = "/api/bits/ranking";
+let server;
+let origin;
+
+before(async () => {
+	// A dedicated site leaves the author's manuscripts and local database alone.
+	for (const dir of ["api/bits", "bits", "en"]) {
+		mkdirSync(join(assets, dir), { recursive: true });
+	}
+	writeFileSync(join(assets, "bits/index.html"), "Bits");
+	writeFileSync(join(assets, "404.html"), "Japanese 404");
+	writeFileSync(join(assets, "en/404.html"), "English 404");
+	const bits = Array.from({ length: 120 }, (_, i) => ({
+		id: id(i),
+		published: 1_750_000_000_000 - Math.floor(i / 2),
+		tags: i === 119 ? ["Go", "C++"] : i % 2 === 0 ? ["Go"] : ["AWS"],
+	}));
+	writeFileSync(join(assets, "api/bits/catalog.json"), JSON.stringify(bits));
+	await migrate(home);
+	server = serve(home, assets);
+	// Wrangler reports its actual port over IPC, avoiding fixed ports and sleeps.
+	const signal = AbortSignal.timeout(30_000);
+	const [event] = await Promise.race([
+		once(server, "message", { signal }),
+		once(server, "exit", { signal }).then(([code]) => {
+			throw new Error(`Local Worker exited before startup (${code})`);
+		}),
+	]);
+	const { event: name, ip, port } = JSON.parse(event);
+	assert.equal(name, "DEV_SERVER_READY");
+	assert.equal(ip, "127.0.0.1");
+	assert.ok(Number.isInteger(port) && port > 0);
+	origin = `http://${ip}:${port}`;
+});
+
+after(async () => {
+	try {
+		if (server && server.exitCode === null && server.signalCode === null) {
+			const exited = once(server, "exit", {
+				signal: AbortSignal.timeout(10_000),
+			});
+			server.kill("SIGINT");
+			await exited;
+		}
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+});
+
+async function call(
+	path,
+	{ method = "GET", cookie, status = 200, headers, body } = {},
+) {
+	const response = await fetch(origin + path, {
+		method,
+		redirect: "manual",
+		body,
+		headers: { Origin: origin, ...(cookie && { Cookie: cookie }), ...headers },
+	});
+	assert.equal(
+		response.status,
+		status,
+		`${method} ${path}: ${response.status}`,
+	);
+	assert.match(response.headers.get("content-type"), /^application\/json/);
+	assert.match(response.headers.get("cache-control"), /private, no-store/);
+	assert.equal(response.headers.get("access-control-allow-origin"), null);
+	assert.match(
+		response.headers.get("strict-transport-security"),
+		/includeSubDomains/,
+	);
+	const set = response.headers.get("set-cookie");
+	if (status !== 428) assert.ok(!set);
+	return { data: await response.json(), set, headers: response.headers };
+}
+
+test("the Worker preserves asset redirects and both 404 pages", async () => {
+	const redirect = await fetch(`${origin}/bits`, { redirect: "manual" });
+	assert.ok([301, 307, 308].includes(redirect.status));
+	assert.equal(
+		new URL(redirect.headers.get("location"), origin).pathname,
+		"/bits/",
+	);
+	assert.equal(await (await fetch(`${origin}/bits/`)).text(), "Bits");
+	for (const [path, body] of [
+		["/missing/", "Japanese 404"],
+		["/en/missing/", "English 404"],
+	]) {
+		const response = await fetch(origin + path);
+		assert.equal(response.status, 404);
+		assert.equal(await response.text(), body);
+	}
+	await call("/api/bits/catalog.json", { status: 404 });
+});
+
+test("a first PUT issues a private identity and keeps retries, visitors and Bits independent", async () => {
+	const path = route(4, "thumbs_up");
+	const before = await call(list([id(4)]));
+	const empty = Object.fromEntries(
+		Object.keys(REACTIONS).map((key) => [key, 0]),
+	);
+	assert.deepEqual(before.data.items, [{ id: id(4), counts: empty, mine: [] }]);
+	const bootstrap = await call(path, { method: "PUT", status: 428 });
+	assert.deepEqual(bootstrap.data, { error: "cookie_required" });
+	assert.ok(bootstrap.set?.startsWith("__Host-bits-visitor="));
+	for (const attribute of [
+		"Path=/",
+		"Secure",
+		"HttpOnly",
+		"SameSite=Strict",
+		"Max-Age=31536000",
+	]) {
+		assert.ok(bootstrap.set.split("; ").includes(attribute));
+	}
+	// A retry with no cookie must still leave the original counts intact.
+	await call(path, { method: "PUT", status: 428 });
+	assert.deepEqual((await call(list([id(4)]))).data, before.data);
+	const cookie = bootstrap.set.split(";")[0];
+	const first = await call(path, { method: "PUT", cookie });
+	assert.deepEqual(first.data, {
+		id: id(4),
+		counts: { ...empty, thumbs_up: 1 },
+		mine: ["thumbs_up"],
+	});
+	const responses = await Promise.all(
+		Array.from({ length: 3 }, () => call(path, { method: "PUT", cookie })),
+	);
+	for (const item of responses) assert.deepEqual(item.data, first.data);
+	const another = await call(path, { method: "PUT", status: 428 });
+	assert.ok(another.set && another.set !== bootstrap.set);
+	const second = await call(path, {
+		method: "PUT",
+		cookie: another.set.split(";")[0],
+	});
+	assert.equal(second.data.counts.thumbs_up, 2);
+	await call(route(4, "heart"), { method: "PUT", cookie });
+	await call(route(5, "thumbs_down"), { method: "PUT", cookie });
+	const batch = list([id(5), id(4), id(5)]);
+	const own = await call(batch, { cookie: `other=1; ${cookie}` });
+	assert.deepEqual(
+		own.data.items.map((row) => [row.id, row.mine]),
+		[
+			[id(5), ["thumbs_down"]],
+			[id(4), ["thumbs_up", "heart"]],
+		],
+	);
+	assert.deepEqual(
+		(await call(batch)).data.items.map((row) => row.mine),
+		[[], []],
+	);
+	const anonymous = await call(path, { method: "DELETE" });
+	assert.equal(anonymous.data.counts.thumbs_up, 2);
+	for (let i = 0; i < 2; i++) {
+		const removed = await call(path, { method: "DELETE", cookie });
+		assert.equal(removed.data.counts.thumbs_up, 1);
+		assert.deepEqual(removed.data.mine, ["heart"]);
+	}
+	const other = await call(batch, { cookie: another.set.split(";")[0] });
+	assert.deepEqual(
+		other.data.items.map((row) => row.mine),
+		[[], ["thumbs_up"]],
+	);
+});
+
+test("rank all published matches before pagination, including ties and zeroes", async () => {
+	const first = await call(route(119, "thumbs_up"), {
+		method: "PUT",
+		status: 428,
+	});
+	const cookie = first.set.split(";")[0];
+	for (const emoji of Object.keys(REACTIONS)) {
+		await call(route(119, emoji), { method: "PUT", cookie });
+	}
+	const all = (await call(ranking)).data;
+	assert.equal(all.total, 120);
+	assert.equal(all.pageSize, PAGE_SIZE);
+	assert.equal(all.items.length, PAGE_SIZE);
+	assert.deepEqual(all.items[0], { id: id(119), count: 7 });
+	const match = (await call(`${ranking}?tag=Go&tag=C%2B%2B&match=all`)).data;
+	assert.deepEqual(match.items, [{ id: id(119), count: 7 }]);
+	assert.equal(match.total, 1);
+	const either = (await call(`${ranking}?tag=AWS&tag=C%2B%2B`)).data;
+	assert.equal(either.total, 60);
+	assert.deepEqual(either.items[0], { id: id(119), count: 7 });
+	const last = (await call(`${ranking}?page=15`)).data;
+	assert.equal(last.page, 15);
+	assert.deepEqual(last.items.at(-1), { id: id(118), count: 0 });
+	assert.deepEqual((await call(`${ranking}?tag=missing`)).data.items, []);
+});
+
+test("reject cross-site changes, unknown Bits, malformed queries and unsupported methods", async () => {
+	const path = route(0, "eyes");
+	for (const headers of [
+		{ Origin: "https://other.example" },
+		{ Origin: "null" },
+		{ "Sec-Fetch-Site": "cross-site" },
+	]) {
+		await call(path, { method: "PUT", headers, status: 403 });
+	}
+	assert.equal((await fetch(origin + path, { method: "DELETE" })).status, 403);
+	await call(path, { method: "PUT", body: "not allowed", status: 400 });
+	await call(route(900, "heart"), { method: "PUT", status: 404 });
+	await call(route(0, "constructor"), { method: "PUT", status: 400 });
+	await call(list([id(0), id(900)]), { status: 404 });
+	for (const bad of [
+		list([]),
+		list(["no-id"]),
+		list(Array(51).fill(id(0))),
+		`${ranking}?match=none`,
+		`${ranking}?page=0`,
+	]) {
+		await call(bad, { status: 400 });
+	}
+	const unsupported = await call(path, { method: "POST", status: 405 });
+	assert.equal(unsupported.headers.get("allow"), "PUT, DELETE");
+	assert.equal((await call(list([id(0)]))).data.items[0].counts.eyes, 0);
+});
