@@ -1,7 +1,7 @@
 export type BitFilters = {
 	tags: string[];
 	match: "any" | "all";
-	sort: "newest" | "oldest";
+	sort: "newest" | "oldest" | "popular";
 	tagSort: "name" | "count";
 	page: number;
 };
@@ -14,10 +14,11 @@ export function parseBitFilters(search: string): BitFilters {
 	const params = new URLSearchParams(search);
 	const rawPage = params.get("page") ?? "";
 	const page = /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
+	const sort = params.get("sort");
 	return {
 		tags: uniqueTags(params.getAll("tag")),
 		match: params.get("match") === "all" ? "all" : "any",
-		sort: params.get("sort") === "oldest" ? "oldest" : "newest",
+		sort: sort === "oldest" || sort === "popular" ? sort : "newest",
 		tagSort: params.get("tagSort") === "count" ? "count" : "name",
 		page: Number.isSafeInteger(page) && page > 0 ? page : 1,
 	};
@@ -27,7 +28,7 @@ export function bitSearch(filters: BitFilters): string {
 	const params = new URLSearchParams();
 	for (const tag of uniqueTags(filters.tags)) params.append("tag", tag);
 	if (filters.match === "all") params.set("match", "all");
-	if (filters.sort === "oldest") params.set("sort", "oldest");
+	if (filters.sort !== "newest") params.set("sort", filters.sort);
 	if (filters.tagSort === "count") params.set("tagSort", "count");
 	if (Number.isSafeInteger(filters.page) && filters.page > 1) {
 		params.set("page", String(filters.page));
@@ -69,6 +70,8 @@ export function filterBits<
 			? tags.every((tag) => item.tags.includes(tag))
 			: tags.some((tag) => item.tags.includes(tag));
 	});
+	// The Worker ranks the entire filtered set for popular. Until that page
+	// arrives, keep a readable date-ordered fallback.
 	return matches.sort((a, b) =>
 		sort === "oldest" ? a.published - b.published : b.published - a.published,
 	);

@@ -13,3 +13,9 @@ export const shareIcons = {
 	done: resolveIconData(symbols, "check-rounded"),
 	share: resolveIconData(symbols, "ios-share-rounded"),
 };
+
+export const reactionIcons = {
+	add: resolveIconData(symbols, "add-reaction-outline-rounded"),
+	close: shareIcons.close,
+	done: shareIcons.done,
+};

@@ -6,7 +6,7 @@ import ContentTabs from "@components/ContentTabs.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { shareIcons } from "@utils/bit-share-icons";
+import { reactionIcons, shareIcons } from "@utils/bit-share-icons";
 import { getSortedBits } from "@utils/content-utils";
 import { Icon } from "astro-icon/components";
 
@@ -17,7 +17,7 @@ const bits = await getSortedBits(locale);
 
 <MainGridLayout title={text.title}>
 	<ContentTabs active="bits" />
-	<BitFilters client:load locale={locale}>
+	<BitFilters client:load locale={locale} icons={reactionIcons}>
 		{bits.length ? bits.map((entry) => <BitCard entry={entry} />) : (
 			<div data-empty-bits class="card-base flex flex-col items-center gap-4 px-5 py-12 text-center">
 				<Icon name="material-symbols:forum-outline-rounded" class="text-4xl text-[var(--primary-text)]" aria-hidden="true" />

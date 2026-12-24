@@ -1,6 +1,6 @@
 # Bits reactions
 
-The [Worker](../worker/index.ts) serves the reaction API in the `local` environment of [wrangler.jsonc](../wrangler.jsonc). The default Workers Builds target still serves static assets only. There is no production D1 binding or reaction UI in this change.
+The [Worker](../worker/index.ts) serves the reaction API in the `local` environment of [wrangler.jsonc](../wrangler.jsonc). The default Workers Builds target serves static assets only and has no production D1 binding. The UI is opt-in at build time. Leave `PUBLIC_BITS_REACTIONS` unset on static deployments.
 
 ## Local development
 
@@ -10,7 +10,7 @@ Use the repository's pinned pnpm and Wrangler versions.
 pnpm install --frozen-lockfile
 pnpm check:worker
 pnpm test:worker
-pnpm build
+PUBLIC_BITS_REACTIONS=true pnpm build
 pnpm dev:worker
 ```
 
@@ -19,6 +19,16 @@ pnpm dev:worker
 - `dev:worker` applies pending migrations to `.wrangler/local/state` and serves the current placeholder build over local HTTPS. The development certificate is self-signed. Rebuild and restart after editing manuscripts. The [launcher](../scripts/local-worker.mjs) uses local bindings, an isolated Wrangler home and an empty environment file. Run the site's usual build checks for changes to Astro.
 
 The [catalog](../src/pages/api/bits/catalog.json.ts) contains the public originals' IDs, publication timestamps in milliseconds and tags. It is ordinary public build output. The Worker reads it through `ASSETS` and returns a 404 for direct API requests to that internal path. An unpublished Bit disappears from reads, writes and rankings. Republishing it with the same `bitId` restores its counts. The Worker never reads Markdown files or queries GitHub.
+
+## Reader experience
+
+Open `/bits/` or `/en/bits/` on the local HTTPS server with at least one published original. The list and detail pages use the same [reaction bar](../src/components/bits/ReactionBar.svelte). Select an existing emoji or open the picker to choose any of the seven. A check mark identifies your reactions. Select one again to remove it. The picker supports the left and right arrow keys, Home, End and Escape.
+
+The [list](../src/components/bits/BitFilters.svelte) fetches one batch for the visible page. With `?sort=popular`, it requests a ranked page first, then loads the matching counts and selections. A change to a reaction refreshes that ranking. Switching the tag display order alone does not change the ranking. Ordinary posts, drafts and builds without `PUBLIC_BITS_REACTIONS=true` make no reaction requests.
+
+If the API fails or the returned IDs disagree with the static page, the list removes the controls and offers a retry. It keeps the tags and page, falling back from reaction order to newest first. A retry reloads reactions without changing the current date order. Reading, expanding threads and sharing remain available. The [client](../src/utils/bit-reactions.ts) never fills missing counts with zeros.
+
+The browser tests in [bit-reactions.spec.ts](../tests/ui/bit-reactions.spec.ts) and [bit-ranking.spec.ts](../tests/ui/bit-ranking.spec.ts) supply local fixtures on the static preview, even when no Bits have been published. Use `pnpm dev:worker` to check the real cookie exchange and database.
 
 ## HTTP contract
 
@@ -54,4 +64,4 @@ The local configuration budgets 30 write requests and 120 reads per minute per s
 1. Confirm the target account, [Workers plan](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 usage and storage allowances](https://developers.cloudflare.com/d1/platform/pricing/). Rankings aggregate matching rows on demand. Check actual rows read and written as usage grows.
 2. With explicit authorization, provision a dedicated production D1 and apply the migration before enabling the API. Record the real binding ID through the project's configuration process. Do not deploy `env.local` or omit the production database ID. Wrangler can [automatically provision missing resources](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
 3. Enable the Worker entry point and `ASSETS` binding on the production target. Use the same API-only routing patterns, the migrated `REACTIONS_DB` and two rate limit namespaces verified to be unused by other applications. Keep preview writes separate from production. Preserve the custom domain, trailing slash and localized 404 options. Check the bilingual privacy notices before enabling writes.
-4. Release through Workers Builds. Verify static routes and the API on the deployed revision before connecting the UI. Never deploy a local placeholder build. To disable the API, restore the static-only configuration via Workers Builds. Retain the database and its data for recovery.
+4. Release through Workers Builds. Verify static routes and the API on the deployed revision before enabling `PUBLIC_BITS_REACTIONS=true` for the next build. Never deploy a local placeholder build. To roll back, unset the flag and restore the static-only configuration via Workers Builds. Retain the database and its data for recovery.

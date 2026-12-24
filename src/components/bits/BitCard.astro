@@ -4,11 +4,13 @@ import ButtonTag from "@components/control/ButtonTag.astro";
 import PromotionNotice from "@components/PromotionNotice.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
+import { reactionIcons } from "@utils/bit-share-icons";
 import type { LocalizedBit } from "@utils/localized-posts";
 import { bitPermalink, getBitUrlBySlug, localizedPath } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "../../config";
 import BitThread from "./BitThread.astro";
+import ReactionBar from "./ReactionBar.svelte";
 
 interface Props {
 	entry: LocalizedBit;
@@ -23,6 +25,7 @@ const { Content, remarkPluginFrontmatter } = Astro.props.rendered ?? await rende
 const { title, published, lang, promotion } = entry.data;
 const fallback = locale === "en" && !entry.hasEnglish;
 const searchable = detail && !fallback && !entry.data.draft;
+const reactions = !entry.data.draft && import.meta.env.PUBLIC_BITS_REACTIONS === "true";
 const tags = [...new Set(entry.data.tags)];
 const list = localizedPath("/bits/", locale);
 const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
@@ -67,11 +70,21 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 	</BitThread>
 	{(tags.length > 0 || !entry.data.draft) && (
 		<footer class="mt-4 flex flex-wrap items-center gap-2" data-pagefind-ignore>
-			{tags.map((tag) => (
-				<ButtonTag href={`${list}?tag=${encodeURIComponent(tag)}`} label={text.tag(tag)}>
-					#{tag}
-				</ButtonTag>
-			))}
+			{tags.length > 0 && (
+				<div class="bit-tags flex min-w-0 flex-wrap gap-2">
+					{tags.map((tag) => (
+						<ButtonTag href={`${list}?tag=${encodeURIComponent(tag)}`} label={text.tag(tag)}>
+							#{tag}
+						</ButtonTag>
+					))}
+				</div>
+			)}
+			{reactions && (
+				<div data-bit-reactions class="min-w-0 max-w-full empty:hidden">
+					{detail && <ReactionBar client:load locale={locale} icons={reactionIcons}
+						id={entry.data.bitId} title={title} />}
+				</div>
+			)}
 			{!entry.data.draft && (
 				<button type="button" hidden data-share-url={bitPermalink(entry, locale, Astro.site)}
 					data-share-title={title} aria-label={text.shareBit(title)} aria-haspopup="dialog"
@@ -105,5 +118,9 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 		max-width: 100%;
 		height: auto;
 		min-height: 2rem;
+	}
+	/* Once the API responds, give reactions and sharing their own action row. */
+	footer:has([data-bit-reactions] button) .bit-tags {
+		flex-basis: 100%;
 	}
 </style>
