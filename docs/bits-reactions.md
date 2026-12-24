@@ -1,6 +1,6 @@
 # Bits reactions
 
-The [Worker](../worker/index.ts) serves the reaction API in the `local` environment of [wrangler.jsonc](../wrangler.jsonc). The default Workers Builds target serves static assets only and has no production D1 binding. The UI is opt-in at build time. Leave `PUBLIC_BITS_REACTIONS` unset on static deployments.
+The [Worker](../worker/index.ts) handles `/api/bits` and `/api/bits/*` before static assets. Other paths keep the site's asset-first routing. The [production configuration](../wrangler.jsonc) binds `REACTIONS_DB` to `necofuryai-dev-bits-reactions` on `necofuryai.dev`. Local development and CI use a separate database and separate rate limit namespaces. The UI is opt-in at build time. Leave `PUBLIC_BITS_REACTIONS` unset on static deployments.
 
 ## Local development
 
@@ -57,11 +57,13 @@ The cookie is host-only, Secure, HttpOnly, SameSite=Strict and expires after 365
 
 Invalid input returns 400, disallowed origins 403, unknown posts or routes 404, unsupported methods 405. A mixed batch containing any unknown ID fails as a whole. Rate limiting returns 429 with `Retry-After: 60`. A missing or invalid catalog, rate limiter failure or D1 error returns 503. Error responses contain no stack traces or identifiers.
 
-The local configuration budgets 30 write requests and 120 reads per minute per source address. The first PUT and its retry each use a request. The edge address is used only for throttling. It is never written to D1. [Rate limits are local to a Cloudflare location and approximate](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). Visitors on a shared network can affect each other. These limits reduce abuse but cannot cap charges or guarantee one vote per person.
+Both environments allow 30 write requests and 120 reads per minute per source address. The first PUT and its retry each use a request. The Worker uses the edge-provided address only for throttling and never writes it to D1. [Invocation logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#invocation-logs) are disabled because the write URL includes the selected emoji and Bit ID. [Rate limits are local to a Cloudflare location and approximate](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). Visitors on a shared network can affect each other. These limits reduce abuse but cannot cap charges or guarantee one vote per person.
 
-## Production activation
+## Production releases
 
-1. Confirm the target account, [Workers plan](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 usage and storage allowances](https://developers.cloudflare.com/d1/platform/pricing/). Rankings aggregate matching rows on demand. Check actual rows read and written as usage grows.
-2. With explicit authorization, provision a dedicated production D1 and apply the migration before enabling the API. Record the real binding ID through the project's configuration process. Do not deploy `env.local` or omit the production database ID. Wrangler can [automatically provision missing resources](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
-3. Enable the Worker entry point and `ASSETS` binding on the production target. Use the same API-only routing patterns, the migrated `REACTIONS_DB` and two rate limit namespaces verified to be unused by other applications. Keep preview writes separate from production. Preserve the custom domain, trailing slash and localized 404 options. Check the bilingual privacy notices before enabling writes.
-4. Release through Workers Builds. Verify static routes and the API on the deployed revision before enabling `PUBLIC_BITS_REACTIONS=true` for the next build. Never deploy a local placeholder build. To roll back, unset the flag and restore the static-only configuration via Workers Builds. Retain the database and its data for recovery.
+1. Check the deployed binding and the migration history in `d1_migrations` before applying new [migrations](../migrations/). The initial migration creates a single application table, `reactions`. Do not deploy `env.local` or point previews at production. Keep the explicit production database ID to avoid [automatic provisioning](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
+2. Release through Workers Builds on `main`. Keep preview URLs and `workers.dev` disabled. Never deploy a local placeholder build.
+3. [Production smoke](../.github/workflows/production-smoke.yml) checks public pages and expects HTTP 200 and JSON for `HEAD /api/bits/ranking`. With no published Bits the ranking is empty and skips D1. Verify the binding and database independently in that case.
+4. To activate the UI after verifying the API, set the non-secret build variable `PUBLIC_BITS_REACTIONS=true` on the production trigger and rebuild the same revision. Changing the variable alone does not update static pages. To hide the UI, remove the variable and rebuild. To disable the API as well, restore the static-only configuration and its smoke checks through Workers Builds. Retain the database for recovery.
+
+Rankings aggregate matching rows on demand. Monitor rows read and written against the account's [D1 allowances](https://developers.cloudflare.com/d1/platform/pricing/) and [Workers plan](https://developers.cloudflare.com/workers/platform/pricing/).

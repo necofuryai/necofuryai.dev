@@ -71,24 +71,60 @@ test("wrangler.jsonc disables workers.dev and aligns static asset routing with c
 	);
 });
 
-test("local Bits bindings stay isolated from Workers Builds and custom domains", () => {
+test("production routes the Bits API through the Worker only on the custom domain", () => {
+	const config = readWranglerConfig();
+	assert.equal(config.main, "./worker/index.ts");
+	assert.equal(config.preview_urls, false);
+	assert.deepEqual(config.routes, [
+		{ pattern: "necofuryai.dev", custom_domain: true },
+	]);
+	assert.equal(config.assets.binding, "ASSETS");
+	assert.deepEqual(config.assets.run_worker_first, [
+		"/api/bits",
+		"/api/bits/*",
+	]);
+	assert.equal(config.observability.logs.invocation_logs, false);
+});
+
+test("local and production Bits use the same API with isolated databases and rate limits", () => {
 	const config = readWranglerConfig();
 	const local = config.env.local;
-	assert.equal(config.main, undefined);
-	assert.equal(config.d1_databases, undefined);
-	assert.equal(config.ratelimits, undefined);
+	assert.equal(local.main, config.main);
 	assert.deepEqual(local.routes, []);
 	assert.equal(local.workers_dev, false);
 	assert.equal(local.preview_urls, false);
-	assert.deepEqual(local.assets, {
-		...config.assets,
-		binding: "ASSETS",
-		run_worker_first: ["/api/bits", "/api/bits/*"],
-	});
-	assert.equal(local.d1_databases.length, 1);
-	assert.equal(local.d1_databases[0].binding, "REACTIONS_DB");
-	assert.equal(local.d1_databases[0].remote ?? false, false);
-	assert.equal(new Set(local.ratelimits.map((r) => r.namespace_id)).size, 2);
+	assert.deepEqual(local.assets, config.assets);
+	const namespaces = new Set();
+	for (const env of [config, local]) {
+		assert.equal(env.d1_databases.length, 1);
+		const [db] = env.d1_databases;
+		assert.equal(db.binding, "REACTIONS_DB");
+		assert.equal(db.migrations_dir, "./migrations");
+		assert.equal(db.remote ?? false, false);
+		assert.deepEqual(
+			env.ratelimits.map(({ name, simple }) => ({ name, simple })),
+			[
+				{ name: "REACTION_WRITES", simple: { limit: 30, period: 60 } },
+				{ name: "REACTION_READS", simple: { limit: 120, period: 60 } },
+			],
+		);
+		for (const rate of env.ratelimits) {
+			assert.match(rate.namespace_id, /^\d+$/);
+			namespaces.add(rate.namespace_id);
+		}
+	}
+	assert.equal(namespaces.size, 4);
+	const [productionDb] = config.d1_databases;
+	const [localDb] = local.d1_databases;
+	assert.equal(productionDb.database_name, "necofuryai-dev-bits-reactions");
+	assert.match(
+		productionDb.database_id,
+		/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/,
+	);
+	assert.notEqual(productionDb.database_id, localDb.database_id);
+	assert.notEqual(productionDb.preview_database_id, productionDb.database_id);
+	assert.equal(localDb.database_name, "bits-reactions-local");
+	assert.equal(localDb.database_id, "00000000-0000-0000-0000-000000000000");
 });
 
 test("public/_headers sets HSTS site-wide and emits no X-Robots-Tag", () => {

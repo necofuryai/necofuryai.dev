@@ -1,7 +1,9 @@
 {
 	"name": "necofuryai-dev",
+	"main": "./worker/index.ts",
 	"compatibility_date": "2026-07-22",
 	"workers_dev": false,
+	"preview_urls": false,
 	"routes": [
 		{
 			"pattern": "necofuryai.dev",
@@ -15,7 +17,8 @@
 			"enabled": true,
 			"head_sampling_rate": 1,
 			"persist": true,
-			"invocation_logs": true
+			// Write URLs include the Bit ID and the selected emoji.
+			"invocation_logs": false
 		},
 		"traces": {
 			"enabled": false,
@@ -25,11 +28,32 @@
 	},
 	"assets": {
 		"directory": "./dist/",
+		"binding": "ASSETS",
+		"run_worker_first": ["/api/bits", "/api/bits/*"],
 		"not_found_handling": "404-page",
 		"html_handling": "force-trailing-slash"
 	},
-	// Keep Workers Builds on static assets until a production D1 is explicitly
-	// provisioned and migrated. Never deploy the local environment.
+	"d1_databases": [
+		{
+			"binding": "REACTIONS_DB",
+			"database_name": "necofuryai-dev-bits-reactions",
+			"database_id": "dbb8d767-0e35-46bc-9b0e-215f2c957f2a",
+			"migrations_dir": "./migrations"
+		}
+	],
+	"ratelimits": [
+		{
+			"name": "REACTION_WRITES",
+			"namespace_id": "4201",
+			"simple": { "limit": 30, "period": 60 }
+		},
+		{
+			"name": "REACTION_READS",
+			"namespace_id": "4202",
+			"simple": { "limit": 120, "period": 60 }
+		}
+	],
+	// Local development and CI use separate bindings and no public routes.
 	"env": {
 		"local": {
 			"main": "./worker/index.ts",
