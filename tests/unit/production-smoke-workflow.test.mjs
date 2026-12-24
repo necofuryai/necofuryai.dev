@@ -85,10 +85,10 @@ test("only the latest successful Workers Build on the current main can trigger p
 	);
 });
 
-test("production probes reject redirects, HTTP errors and HTML served as XML", {
+test("production probes reject redirects, HTTP errors and HTML in place of XML or JSON", {
 	skip,
 }, () => {
-	function probe(feed) {
+	function probe(feed, ranking = "200 application/json") {
 		return execute(
 			"Check public routes",
 			`
@@ -97,6 +97,7 @@ test("production probes reject redirects, HTTP errors and HTML served as XML", {
 				[[ "$*" == *--head* && "$*" != *--location* ]] || exit 99
 				case "\${!#}" in
 					https://necofuryai.dev/en/rss.xml) echo "$FEED" ;;
+					https://necofuryai.dev/api/bits/ranking) echo "$RANKING" ;;
 					https://necofuryai.dev/*.xml) echo '200 application/xml' ;;
 					https://necofuryai.dev/robots.txt) echo '200 text/plain' ;;
 					https://necofuryai.dev/pagefind/pagefind.js) echo '200 text/javascript' ;;
@@ -106,13 +107,19 @@ test("production probes reject redirects, HTTP errors and HTML served as XML", {
 				esac
 			}
 		`,
-			{ FEED: feed },
+			{ FEED: feed, RANKING: ranking },
 		);
 	}
 	const ok = probe("200 application/xml; charset=utf-8");
 	assert.equal(ok.status, 0, ok.stderr);
 	assert.match(ok.stdout, /Checking \/bits\//);
 	assert.match(ok.stdout, /Checking \/en\/bits\//);
+	assert.match(ok.stdout, /Checking \/api\/bits\/ranking/);
+	for (const ranking of ["200 text/html", "503 application/json"]) {
+		const result = probe("200 application/xml", ranking);
+		assert.equal(result.status, 1);
+		assert.match(result.stdout, /::error::.*\/api\/bits\/ranking/);
+	}
 	for (const feed of [
 		"301 application/xml",
 		"503 text/plain",

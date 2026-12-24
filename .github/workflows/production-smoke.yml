@@ -88,3 +88,4 @@ jobs:
           probe /sitemap-index.xml application/xml
           probe /robots.txt text/plain
           probe /pagefind/pagefind.js text/javascript
+          probe /api/bits/ranking application/json

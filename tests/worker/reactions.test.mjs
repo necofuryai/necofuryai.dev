@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { get } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -106,6 +107,33 @@ test("the Worker preserves asset redirects and both 404 pages", async () => {
 		assert.equal(await response.text(), body);
 	}
 	await call("/api/bits/catalog.json", { status: 404 });
+});
+
+test("Bits API routes take precedence over static assets on navigations and HEAD probes", async () => {
+	// Node's fetch sets Sec-Fetch-Mode itself. Use HTTP to simulate a browser
+	// navigation to a path that also has an actual file in the assets bundle.
+	for (const [path, status, type] of [
+		["/api/bits", 404, "application/json"],
+		["/api/bits/catalog.json", 404, "application/json"],
+		[ranking, 200, "application/json"],
+		["/en/missing/", 404, "text/html"],
+	]) {
+		const response = await new Promise((resolve, reject) => {
+			const headers = { "Sec-Fetch-Mode": "navigate", Accept: "text/html" };
+			get(origin + path, { headers }, resolve).on("error", reject);
+		});
+		response.resume();
+		assert.equal(response.statusCode, status, path);
+		assert.equal(response.headers["content-type"]?.split(";")[0], type, path);
+	}
+	const head = await fetch(origin + ranking, {
+		method: "HEAD",
+		redirect: "manual",
+	});
+	assert.equal(head.status, 200);
+	assert.match(head.headers.get("content-type"), /^application\/json/);
+	assert.equal(head.headers.get("cache-control"), "private, no-store");
+	assert.equal(head.headers.has("set-cookie"), false);
 });
 
 test("a first PUT issues a private identity and keeps retries, visitors and Bits independent", async () => {
