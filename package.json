@@ -8,6 +8,9 @@
 		"dev": "node scripts/prepare-site-assets.mjs && astro dev",
 		"start": "node scripts/prepare-site-assets.mjs && astro dev",
 		"check": "astro check",
+		"check:worker": "node scripts/local-worker.mjs types && tsc -p worker/tsconfig.json",
+		"dev:worker": "node scripts/local-worker.mjs dev",
+		"test:worker": "node --test tests/worker/*.test.mjs",
 		"check:markdown": "node scripts/check-markdown.mjs",
 		"build": "node scripts/prepare-site-assets.mjs && astro build && node scripts/check-published-assets.mjs && pagefind --site dist --silent",
 		"site-assets": "node scripts/prepare-site-assets.mjs",
@@ -81,7 +84,8 @@
 		"@types/markdown-it": "^14.1.2",
 		"@types/mdast": "^4.0.4",
 		"@types/sanitize-html": "^2.16.0",
-		"github-slugger": "2.0.0"
+		"github-slugger": "2.0.0",
+		"wrangler": "4.177.0"
 	},
 	"packageManager": "pnpm@12.9.1",
 	"engines": {

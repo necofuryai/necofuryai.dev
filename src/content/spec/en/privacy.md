@@ -32,6 +32,14 @@ Blocking or deleting cookies alone does not disable analytics.
 - Blocking cookies limits the ability to identify your browser. Your browser may still send information to Google.
 - Deleting this site’s cookies removes the stored identifier. If you allow cookies, your browser will receive a new cookie on your next visit.
 
+## Reactions to Bits
+
+When reactions are available, the first time you add a reaction the site assigns your browser a random identifier and stores it in a cookie for up to one year. Reading a Bit alone does not set this cookie.
+
+To prevent duplicates and let you undo reactions, the site stores the Bit ID, a hash specific to that Bit and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
+
+Removing a reaction deletes its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
+
 ## Display preferences
 
 This site saves your theme preference (light, dark, or system) and theme color in your browser’s local storage. It does not send these settings to external servers.
@@ -65,4 +73,4 @@ You can also use [GitHub Issues](https://github.com/necofuryai/necofuryai.dev/is
 
 Effective July 19, 2026
 
-Last revised December 19, 2026
+Last revised December 24, 2026

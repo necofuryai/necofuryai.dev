@@ -71,6 +71,26 @@ test("wrangler.jsonc disables workers.dev and aligns static asset routing with c
 	);
 });
 
+test("local Bits bindings stay isolated from Workers Builds and custom domains", () => {
+	const config = readWranglerConfig();
+	const local = config.env.local;
+	assert.equal(config.main, undefined);
+	assert.equal(config.d1_databases, undefined);
+	assert.equal(config.ratelimits, undefined);
+	assert.deepEqual(local.routes, []);
+	assert.equal(local.workers_dev, false);
+	assert.equal(local.preview_urls, false);
+	assert.deepEqual(local.assets, {
+		...config.assets,
+		binding: "ASSETS",
+		run_worker_first: ["/api/bits", "/api/bits/*"],
+	});
+	assert.equal(local.d1_databases.length, 1);
+	assert.equal(local.d1_databases[0].binding, "REACTIONS_DB");
+	assert.equal(local.d1_databases[0].remote ?? false, false);
+	assert.equal(new Set(local.ratelimits.map((r) => r.namespace_id)).size, 2);
+});
+
 test("public/_headers sets HSTS site-wide and emits no X-Robots-Tag", () => {
 	const rules = parseHeadersFile(read("public/_headers"));
 	const rootHeaders = rules.get("/*") ?? [];
