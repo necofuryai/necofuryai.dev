@@ -56,6 +56,18 @@ test("Bits page numbers must be positive safe decimal integers", () => {
 	}
 });
 
+test("reaction order survives tag, language and pagination links", () => {
+	const query = "?tag=Go&tag=AWS&match=all&sort=popular&tagSort=count&page=2";
+	const filters = parseBitFilters(query);
+	assert.equal(filters.sort, "popular");
+	assert.equal(bitSearch(filters), query);
+	assert.equal(
+		bitSearch({ ...filters, sort: "newest" }),
+		query.replace("&sort=popular", ""),
+	);
+	assert.deepEqual(ids("?tag=Go&sort=popular"), ids("?tag=Go"));
+});
+
 const bits = Object.freeze([
 	{ id: "go", tags: ["Go", "Go"], published: 1000 },
 	{ id: "both", tags: ["Go", "AWS"], published: 3000 },

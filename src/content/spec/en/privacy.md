@@ -38,7 +38,7 @@ When reactions are available, the first time you add a reaction the site assigns
 
 To prevent duplicates and let you undo reactions, the site stores the Bit ID, a hash specific to that Bit and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
 
-Removing a reaction deletes its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
+Select an emoji with a check mark again to remove your reaction and delete its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
 
 ## Display preferences
 

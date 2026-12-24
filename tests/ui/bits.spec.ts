@@ -1,21 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { PAGE_SIZE } from "../../src/constants/constants";
+import { reactionItem, sampleList, test } from "./bit-fixture";
 import { bits, bitUrl, locales, SITE_ORIGIN } from "./routes";
-
-test.beforeEach(async ({ page }) => {
-	await page.route("**/*", async (route) => {
-		const url = new URL(route.request().url());
-		if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost")
-			return route.abort();
-		return route.continue();
-	});
-});
-
-test.afterEach(async ({ page }) => {
-	// Swup can still be preloading the list when the last assertion passes.
-	// Let sampleList finish reading the response before the context closes.
-	await page.unrouteAll({ behavior: "wait" });
-});
 
 test("the content links switch between posts and Bits without replacing the document", async ({
 	page,
@@ -45,33 +31,25 @@ test("the content links switch between posts and Bits without replacing the docu
 	await expect(page.locator("html")).toHaveAttribute("data-bits-test", "");
 });
 
-// Exercise the production island before the first Bit is published. Only the
-// static Markdown slot is replaced. The actual manuscripts, links and fallback
-// metadata are checked independently in discovery.spec.ts.
-async function sampleList(page: Page) {
-	const cards = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => {
-		const tags =
-			[["Go", "AWS"], ["AWS"], ["C++", "Go"], ["日本語 & #1"]][index] ?? [];
-		const date = new Date(Date.UTC(2026, 11, 20 - index)).toISOString();
-		return `<article class="card-base" data-bit="b${index}" data-tags='${JSON.stringify(tags)}'>
-			<time datetime="${date}">${date.slice(0, 10)}</time>
-			<div class="bit-body"><div data-bit-part="1">First ${index} <a href="#note-${index}">脚注</a></div>
-			<div data-bit-part="2">Next ${index}</div>
-			<section data-footnotes id="note-${index}">Note ${index}</section>
-			<details data-thread hidden><summary>続きを表示</summary></details></div>
-			<button hidden type="button" data-share-title="Bit ${index}" data-share-url="${SITE_ORIGIN}/bits/b${index}/">Share ${index}</button>
-		</article>`;
-	}).join("");
-	await page.route(/\/bits\/(?:\?[^/]*)?$/, async (route) => {
-		const response = await route.fetch();
-		const html = await response.text();
-		const body = html.replace(
-			/(class="bit-list [^"]*"[^>]*>[\s\S]*?<astro-slot>)[\s\S]*?(<\/astro-slot>)/,
-			(_, start, end) => start + cards + end,
-		);
-		await route.fulfill({ response, body });
+test("a static deployment makes no API requests even for a shared ranking URL", async ({
+	page,
+}) => {
+	await sampleList(page);
+	const apiCalls: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().includes("/api/bits/")) apiCalls.push(request.method());
 	});
-}
+	await page.goto("/bits/?tag=Go&sort=popular");
+	await expect(page.getByLabel("投稿の並び順")).toHaveValue("newest");
+	await expect(page).toHaveURL("/bits/?tag=Go");
+	await expect(page.locator('option[value="popular"]')).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: /リアクションを追加/ }),
+	).toHaveCount(0);
+	await expect(page.locator("article[data-bit-id]:visible")).toHaveCount(2);
+	await expect(page.getByRole("button", { name: "Share 0" })).toBeVisible();
+	expect(apiCalls).toEqual([]);
+});
 
 test("sharing a filtered Bit uses its own URL and resets when another card is opened", async ({
 	page,
@@ -320,6 +298,68 @@ const first = bits
 			(b.ja?.published.getTime() ?? 0) - (a.ja?.published.getTime() ?? 0),
 	)[0];
 if (first) {
+	test("published Bits share the same reaction identity across list, detail and languages", async ({
+		page,
+	}) => {
+		// This also exercises a normal static build when the Worker is disabled.
+		const batches: string[][] = [];
+		let offline = false;
+		await page.route("**/api/bits/reactions?*", async (route) => {
+			const ids =
+				new URL(route.request().url()).searchParams.get("ids")?.split(",") ??
+				[];
+			batches.push(ids);
+			if (offline)
+				return route.fulfill({ status: 503, json: { error: "unavailable" } });
+			return route.fulfill({
+				json: {
+					items: ids.map((id) => ({
+						...reactionItem(0, { heart: 1 }, ["heart"]),
+						id,
+					})),
+				},
+			});
+		});
+		await page.goto("/bits/");
+		const thread = page.locator(`article[data-bit="${first.slug}"]`);
+		const id = await thread.getAttribute("data-bit-id");
+		const host = thread.locator("[data-bit-reactions]");
+		const enabled = (await host.count()) === 1;
+		if (enabled) {
+			await expect(
+				thread.getByRole("button", { name: "好き、1件", pressed: true }),
+			).toBeVisible();
+			expect(batches[0]).toContain(id);
+			offline = true;
+		}
+		await thread.locator("header h2 a").click();
+		await expect(thread.locator("header h1")).toBeVisible();
+		await expect(host).toHaveCount(Number(enabled));
+		if (enabled) {
+			await expect(host.getByRole("status")).toContainText("利用できません");
+			await expect(host.getByRole("group")).toHaveCount(0);
+			await expect(thread.locator("button[data-share-url]")).toBeVisible();
+			offline = false;
+			await host.getByRole("button", { name: "再読み込み" }).click();
+			await expect(
+				host.getByRole("button", { name: "好き、1件", pressed: true }),
+			).toBeVisible();
+		}
+		await page.locator('.language-switch a[hreflang="en"]').click();
+		await expect(page).toHaveURL(bitUrl(first.slug, "en").pathname);
+		await expect(thread.locator("header h1")).toBeVisible();
+		await expect(host).toHaveCount(Number(enabled));
+		if (enabled) {
+			await expect(
+				host.getByRole("button", { name: "Love, 1 reaction", pressed: true }),
+			).toBeVisible();
+			expect(batches.slice(1)).toEqual([[id], [id], [id]]);
+		} else {
+			await expect(thread.locator("button[data-share-url]")).toBeVisible();
+			expect(batches).toEqual([]);
+		}
+	});
+
 	for (const locale of locales) {
 		test(`a published Bit shares the same canonical link on both views after Swup visits: ${locale}`, async ({
 			page,
@@ -371,9 +411,11 @@ if (first) {
 			expect(count).toBeGreaterThan(0);
 			await expect(card.locator("[data-bit-part]:visible")).toHaveCount(count);
 			await expect(card.locator("details[data-thread]")).not.toBeVisible();
+			await expect(card.locator("[data-bit-reactions] button")).toHaveCount(0);
 			await card.locator("header h2 a").click();
 			await expect(page).toHaveURL(bitUrl(first.slug, "en").pathname);
 			await expect(card.locator("[data-bit-part]:visible")).toHaveCount(count);
+			await expect(card.locator("[data-bit-reactions] button")).toHaveCount(0);
 		});
 	});
 
