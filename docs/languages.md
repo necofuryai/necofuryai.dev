@@ -13,7 +13,7 @@ The original controls the publication date, tags and category. These shared valu
 
 A missing or draft original hides both versions in production. Until an English translation is published, the English route labels the article as Japanese only, displays the original, and points its canonical URL to the Japanese page. Only translated pairs have alternate language links in the page head. English search excludes fallback pages.
 
-The feeds at `/rss.xml` and `/en/rss.xml` each contain the complete set of published posts in their own language. The sitemap uses the English feed’s permalinks to exclude untranslated articles. If you limit feed length, change the sitemap filter at the same time.
+The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits in their own language, newest first. The sitemap uses the English feed’s permalinks to exclude untranslated detail pages. If you limit feed length, change the sitemap filter at the same time.
 
 ## Bits
 
@@ -21,7 +21,9 @@ Each thread has a Japanese source in `src/content/bits/<slug>.md` and an optiona
 
 Bits follow the post rules for drafts, fallback, publication order, tags and promotion disclosure. Use a standalone `<!-- thread -->` between parts in each language. The Markdown processor groups each part before sectioning headings. It exposes the part count as `remarkPluginFrontmatter.threadCount` and takes the excerpt from the first part only.
 
-The **Bits** link on the post list opens `/bits/` (あたらしいインターネッツ) or `/en/bits/` (Bits). Both lists show publication times in Japan Standard Time. The language switch keeps filters, sort order and page number. Untranslated details under `/en/bits/<slug>/` point to the original in their canonical link and stay out of the sitemap. Bits do not appear in the regular post archive, feeds or search index.
+The **Bits** link on the post list opens `/bits/` (あたらしいインターネッツ) or `/en/bits/` (Bits). Both lists show publication times in Japan Standard Time. The language switch keeps filters, sort order and page number. The regular post archive remains separate.
+
+Each thread has one permalink and one feed item per published language. RSS renders all parts with horizontal rules at the boundaries identified by the Markdown processor. Pagefind indexes the title and full body of each published detail page. List cards, controls and untranslated English pages stay out of search. An English fallback displays the Japanese original and uses its canonical URL, share links and [social image](site-assets.md#article-cards).
 
 ## Other pages
 

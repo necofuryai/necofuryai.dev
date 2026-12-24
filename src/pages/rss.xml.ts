@@ -1,18 +1,14 @@
+import { render } from "astro:content";
 import rss from "@astrojs/rss";
 import { getLocale } from "@i18n/translation";
-import { getSortedPosts } from "@utils/content-utils";
-import { renderFeedContent } from "@utils/rss-content.mjs";
-import { getPostUrlBySlug } from "@utils/url-utils";
+import { getSortedBits, getSortedPosts } from "@utils/content-utils";
+import {
+	renderFeedContent,
+	stripInvalidXmlChars,
+} from "@utils/rss-content.mjs";
+import { getBitUrlBySlug, getPostUrlBySlug } from "@utils/url-utils";
 import type { APIContext } from "astro";
 import { siteConfig } from "@/config";
-
-function stripInvalidXmlChars(str: string): string {
-	return str.replace(
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: https://www.w3.org/TR/xml/#charsets
-		/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\uFDD0-\uFDEF\uFFFE\uFFFF]/g,
-		"",
-	);
-}
 
 export async function GET(context: APIContext): Promise<Response> {
 	const locale = getLocale(context.url);
@@ -20,8 +16,37 @@ export async function GET(context: APIContext): Promise<Response> {
 		locale === "en" ? "/en/" : "/",
 		context.site ?? "https://necofuryai.dev",
 	);
-	const blog = (await getSortedPosts(locale)).filter(
-		(post) => locale === "ja" || post.hasEnglish,
+	const [posts, bits] = await Promise.all([
+		getSortedPosts(locale, false),
+		getSortedBits(locale, false),
+	]);
+	const entries = [...posts, ...bits]
+		.filter((entry) => locale === "ja" || entry.hasEnglish)
+		.sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
+	const items = await Promise.all(
+		entries.map(async (entry) => {
+			const isBit = entry.collection === "bits";
+			const link = isBit
+				? getBitUrlBySlug(entry.slug, locale)
+				: getPostUrlBySlug(entry.slug, locale);
+			const metadata = isBit
+				? (await render(entry)).remarkPluginFrontmatter
+				: undefined;
+			return {
+				title: stripInvalidXmlChars(entry.data.title),
+				pubDate: entry.data.published,
+				description: stripInvalidXmlChars(
+					isBit ? metadata?.excerpt || "" : entry.data.description,
+				),
+				link,
+				content: renderFeedContent(entry.body ?? "", {
+					promotion: entry.data.promotion,
+					locale,
+					postUrl: new URL(link, site),
+					threadMarkerLines: metadata?.threadMarkerLines,
+				}),
+			};
+		}),
 	);
 
 	return rss({
@@ -29,23 +54,7 @@ export async function GET(context: APIContext): Promise<Response> {
 		description:
 			locale === "en" ? "necofuryai’s tech blog" : siteConfig.subtitle,
 		site,
-		items: blog.map((post) => {
-			const content =
-				typeof post.body === "string" ? post.body : String(post.body || "");
-			const cleanedContent = stripInvalidXmlChars(content);
-			const link = getPostUrlBySlug(post.slug, locale);
-			return {
-				title: post.data.title,
-				pubDate: post.data.published,
-				description: post.data.description || "",
-				link,
-				content: renderFeedContent(cleanedContent, {
-					promotion: post.data.promotion,
-					locale,
-					postUrl: new URL(link, site),
-				}),
-			};
-		}),
+		items,
 		customData: `<language>${locale}</language>`,
 	});
 }

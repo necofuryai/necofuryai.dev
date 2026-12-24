@@ -1,6 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
 import { copyFile, readFile } from "node:fs/promises";
-import { parseFrontmatter, unified } from "@astrojs/markdown-remark";
+import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
@@ -174,18 +173,11 @@ export default defineConfig({
 			i18n: { defaultLocale: siteConfig.lang, locales: { ja: "ja", en: "en" } },
 			filter: (page) => {
 				const { pathname } = new URL(page);
-				// English Bit routes can show the original. Until Bits join RSS,
-				// check the translation directly to exclude those fallback pages.
-				const bit = pathname.match(/^\/en\/bits\/([a-z0-9-]+)\/$/);
-				if (bit) {
-					const path = `src/content/bits/en/${bit[1]}.md`;
-					return (
-						existsSync(path) &&
-						parseFrontmatter(readFileSync(path, "utf8")).frontmatter.draft !==
-							true
-					);
-				}
-				return !pathname.startsWith("/en/posts/") || englishPosts.has(pathname);
+				// Keep the Bits index even when there are no translations yet.
+				return (
+					!/^\/en\/(posts|bits)\/.+/.test(pathname) ||
+					englishPosts.has(pathname)
+				);
 			},
 		}),
 	],

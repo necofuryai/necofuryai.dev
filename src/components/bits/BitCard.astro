@@ -5,7 +5,7 @@ import PromotionNotice from "@components/PromotionNotice.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
 import type { LocalizedBit } from "@utils/localized-posts";
-import { localizedPath } from "@utils/url-utils";
+import { bitPermalink, getBitUrlBySlug, localizedPath } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "../../config";
 import BitThread from "./BitThread.astro";
@@ -13,13 +13,16 @@ import BitThread from "./BitThread.astro";
 interface Props {
 	entry: LocalizedBit;
 	detail?: boolean;
+	rendered?: Awaited<ReturnType<typeof render>>;
 }
 
 const { entry, detail = false } = Astro.props;
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
-const { Content, remarkPluginFrontmatter } = await render(entry);
+const { Content, remarkPluginFrontmatter } = Astro.props.rendered ?? await render(entry);
 const { title, published, lang, promotion } = entry.data;
+const fallback = locale === "en" && !entry.hasEnglish;
+const searchable = detail && !fallback && !entry.data.draft;
 const tags = [...new Set(entry.data.tags)];
 const list = localizedPath("/bits/", locale);
 const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
@@ -44,28 +47,39 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 			<time datetime={published.toISOString()} class="tabular-nums">{date} JST</time>
 		</div>
 		{detail ? (
-			<h1 lang={lang} class="bit-title text-2xl font-bold text-90 sm:text-3xl">{title}</h1>
+			<h1 lang={lang} data-pagefind-body={searchable ? "" : undefined}
+				data-pagefind-meta={searchable ? "title" : undefined}
+				data-pagefind-weight={searchable ? "10" : undefined}
+				class="bit-title text-2xl font-bold text-90 sm:text-3xl">{title}</h1>
 		) : (
 			<h2 class="bit-title text-xl font-bold text-90 sm:text-2xl">
-				<a href={localizedPath(`/bits/${entry.slug}/`, locale)} class="group inline-flex items-center gap-1.5 transition hover:text-[var(--primary-text)]">
+				<a href={getBitUrlBySlug(entry.slug, locale)} class="group inline-flex items-center gap-1.5 transition hover:text-[var(--primary-text)]">
 					<span lang={lang}>{title}</span>
 					<Icon name="material-symbols:chevron-right-rounded" class="shrink-0 text-[var(--primary-text)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
 				</a>
 			</h2>
 		)}
-		{locale === "en" && !entry.hasEnglish && <p class="static-label mt-2">Japanese only</p>}
+		{fallback && <p class="static-label mt-2">Japanese only</p>}
 	</header>
 	{promotion && <PromotionNotice class="mb-4" />}
-	<BitThread lang={lang} count={remarkPluginFrontmatter.threadCount} detail={detail}>
+	<BitThread lang={lang} count={remarkPluginFrontmatter.threadCount} detail={detail} searchable={searchable}>
 		<Content />
 	</BitThread>
-	{tags.length > 0 && (
-		<footer class="mt-4 flex flex-wrap gap-2" data-pagefind-ignore>
+	{(tags.length > 0 || !entry.data.draft) && (
+		<footer class="mt-4 flex flex-wrap items-center gap-2" data-pagefind-ignore>
 			{tags.map((tag) => (
 				<ButtonTag href={`${list}?tag=${encodeURIComponent(tag)}`} label={text.tag(tag)}>
 					#{tag}
 				</ButtonTag>
 			))}
+			{!entry.data.draft && (
+				<button type="button" hidden data-share-url={bitPermalink(entry, locale, Astro.site)}
+					data-share-title={title} aria-label={text.shareBit(title)} aria-haspopup="dialog"
+					class="btn-plain ms-auto min-h-11 gap-1.5 rounded-lg px-3 text-sm font-medium">
+					<Icon name="material-symbols:share-outline-rounded" class="text-xl" aria-hidden="true" />
+					{text.share}
+				</button>
+			)}
 		</footer>
 	)}
 </article>

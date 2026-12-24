@@ -31,7 +31,7 @@ export function splitBitThread(tree) {
 export function remarkBitThread() {
 	return (tree, file) => {
 		if (!/[/\\]src[/\\]content[/\\]bits[/\\]/.test(file.path)) return;
-		const { parts, issue } = splitBitThread(tree);
+		const { parts, markers, issue } = splitBitThread(tree);
 		const { frontmatter } = file.data.astro;
 		if (issue && frontmatter.draft !== true) {
 			file.fail(issue.message, { line: issue.line, column: 1 });
@@ -39,6 +39,10 @@ export function remarkBitThread() {
 
 		// Group before remark-sectionize so a heading cannot absorb the next part.
 		frontmatter.threadCount = parts.length;
+		// Let RSS reuse the parsed boundaries, including exclusions for code and math.
+		frontmatter.threadMarkerLines = markers.map(
+			(node) => node.position.start.line,
+		);
 		tree.children = parts.map((children, index) => ({
 			type: "bitPart",
 			data: { hName: "div", hProperties: { dataBitPart: index + 1 } },

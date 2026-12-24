@@ -559,9 +559,9 @@ test("mobile search clears results without closing its input panel", async ({
 async function recordSearchQueries(page: Page) {
 	await page.waitForFunction(() => "pagefind" in window);
 	return page.evaluateHandle(() => {
-		const calls: string[] = [];
+		const calls: (string | null)[] = [];
 		window.pagefind = {
-			search: async (query: string) => {
+			search: async (query) => {
 				calls.push(query);
 				return { results: [] };
 			},
@@ -1690,7 +1690,6 @@ test("about lists open source contributions without dates or review history", as
 			await expect(release).toHaveCount(0);
 		}
 		// Astro keeps line breaks around inline elements, including release links.
-		// biome-ignore lint/performance/useDomNodeTextContent: Playwright's Locator.innerText() returns the rendered text this check inspects; textContent() keeps the raw markup whitespace
 		expect(await entry.innerText()).not.toMatch(/\s[.,;:](\s|$)/);
 	}
 	const action = entries.filter({ hasText: "Claude Code Action" });

@@ -2,7 +2,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import type { Root } from "mdast";
 import sharp from "sharp";
+import { visit } from "unist-util-visit";
 import { parseMarkdown } from "../../scripts/markdown-source";
+import { renderFeedContent } from "../../src/utils/rss-content.mjs";
 import {
 	bits,
 	bitsDirectory,
@@ -21,6 +23,12 @@ function publishedUrls(locale: Locale) {
 	return posts
 		.filter((post) => post[locale])
 		.map(({ slug }) => postUrl(slug, locale).href);
+}
+
+function publishedBitUrls(locale: Locale) {
+	return bits
+		.filter((bit) => bit[locale])
+		.map(({ slug }) => bitUrl(slug, locale).href);
 }
 
 async function readXml(page: Page, path: string, root: string) {
@@ -42,7 +50,9 @@ async function readXml(page: Page, path: string, root: string) {
 }
 
 for (const locale of locales) {
-	test(`RSS lists exactly the published posts: ${locale}`, async ({ page }) => {
+	test(`RSS lists published posts and complete Bits threads newest first: ${locale}`, async ({
+		page,
+	}) => {
 		const path = locale === "en" ? "/en/rss.xml" : "/rss.xml";
 		const feed = await readXml(page, path, "rss");
 		const { language, items } = await feed.evaluate((doc) => ({
@@ -51,19 +61,26 @@ for (const locale of locales) {
 				const html =
 					item.getElementsByTagNameNS("*", "encoded")[0]?.textContent ?? "";
 				const body = new DOMParser().parseFromString(html, "text/html");
+				const link = item.querySelector("link")?.textContent;
 				return {
-					link: item.querySelector("link")?.textContent,
+					link,
 					title: item.querySelector("title")?.textContent,
 					date: item.querySelector("pubDate")?.textContent,
 					heading: body.querySelector("h1,h2,h3,h4,h5,h6")?.textContent,
+					bitBody: link?.includes("/bits/") ? html : undefined,
+					examples: Array.from(body.querySelectorAll("code"), (code) =>
+						code.textContent?.trim(),
+					).filter((text) => text?.includes("<!-- thread -->")),
 				};
 			}),
 		}));
 		expect(language).toBe(locale);
 		// Compare arrays so a duplicated item cannot disappear into a Set.
 		expect(items.map((item) => item.link).sort()).toEqual(
-			publishedUrls(locale).sort(),
+			[...publishedUrls(locale), ...publishedBitUrls(locale)].sort(),
 		);
+		const dates = items.map((item) => Date.parse(item.date ?? ""));
+		expect(dates).toEqual([...dates].sort((a, b) => b - a));
 		const byLink = new Map(items.map((item) => [item.link, item]));
 		for (const post of posts) {
 			const source = post[locale];
@@ -74,7 +91,40 @@ for (const locale of locales) {
 			expect(item?.date, url).toBe(post.ja.published.toUTCString());
 			if (source.heading) expect(item?.heading, url).toBe(source.heading);
 		}
+		for (const bit of bits) {
+			const source = bit[locale];
+			if (!source || !bit.ja) continue;
+			const url = bitUrl(bit.slug, locale);
+			const item = byLink.get(url.href);
+			expect(item?.title, url.href).toBe(source.title.trim());
+			expect(item?.date, url.href).toBe(bit.ja.published.toUTCString());
+			const original = await bitManuscript(bit.slug, "ja");
+			const manuscript =
+				locale === "en" ? await bitManuscript(bit.slug, locale) : original;
+			expect(item?.examples, url.href).toEqual(manuscript.examples);
+			const expected = [];
+			if (original.promotion || manuscript.promotion) {
+				if (locale === "en")
+					expected.push(
+						"<p>This post contains promotional referral links.</p>",
+					);
+				expected.push("<p>本記事はプロモーション (紹介リンク) を含みます</p>");
+			}
+			expected.push(
+				renderFeedContent(manuscript.markdown, { locale, postUrl: url }),
+			);
+			expect(feedMarkup(item?.bitBody ?? ""), url.href).toBe(
+				feedMarkup(expected.join("\n")),
+			);
+		}
 	});
+}
+
+function feedMarkup(html: string) {
+	return html
+		.trim()
+		.replace(/<hr\s*\/?>/g, "<hr>")
+		.replace(/>\s+</g, "><");
 }
 
 test("sitemap lists all indexable trailing-slash pages and excludes 404 and drafts", async ({
@@ -133,12 +183,7 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 		expect(locs).toContain(`${SITE_ORIGIN}${item.path}`);
 	}
 	expect(articles.sort()).toEqual(locales.flatMap(publishedUrls).sort());
-	const expectedBits = locales.flatMap((locale) =>
-		bits
-			.filter((bit) => bit[locale])
-			.map(({ slug }) => bitUrl(slug, locale).href),
-	);
-	expect(bitDetails.sort()).toEqual(expectedBits.sort());
+	expect(bitDetails.sort()).toEqual(locales.flatMap(publishedBitUrls).sort());
 });
 
 test("robots.txt keeps build assets crawlable and advertises the sitemap", async ({
@@ -260,7 +305,7 @@ test("Bits indexes link to all published originals in the current locale", async
 		const path = locale === "en" ? "/en/bits/" : "/bits/";
 		const response = await page.request.get(path, { maxRedirects: 0 });
 		expect(response.status(), path).toBe(200);
-		const { title, links } = await page.evaluate(
+		const { title, links, shareUrls, searchable } = await page.evaluate(
 			(html) => {
 				const doc = new DOMParser().parseFromString(html, "text/html");
 				const hrefs = Array.from(
@@ -270,6 +315,13 @@ test("Bits indexes link to all published originals in the current locale", async
 				return {
 					title: doc.querySelector("main h1")?.textContent?.trim(),
 					links: [...new Set(hrefs)],
+					shareUrls: Array.from(
+						doc.querySelectorAll<HTMLButtonElement>(
+							"main article[data-bit] button[data-share-url]",
+						),
+						(button) => button.dataset.shareUrl,
+					),
+					searchable: !!doc.querySelector("[data-pagefind-body]"),
 				};
 			},
 			await response.text(),
@@ -277,16 +329,21 @@ test("Bits indexes link to all published originals in the current locale", async
 		expect(title, path).toBe(
 			locale === "en" ? "Bits" : "あたらしいインターネッツ",
 		);
+		expect(searchable, path).toBe(false);
 		const expected = bits
 			.filter((bit) => bit.ja)
 			.map(({ slug }) => bitUrl(slug, locale).pathname);
 		expect(links.sort(), path).toEqual(expected.sort());
+		const permalinks = bits.flatMap((bit) =>
+			bit.ja ? [bitUrl(bit.slug, bit[locale] ? locale : "ja").href] : [],
+		);
+		expect(shareUrls.sort(), path).toEqual(permalinks.sort());
 	}
 });
 
 // Only standalone markers in the Markdown root split a thread. A marker
 // inside a code example or a blockquote is part of the manuscript.
-async function bitPartCount(slug: string, locale: Locale) {
+async function bitManuscript(slug: string, locale: Locale) {
 	const file = new URL(
 		`${locale === "en" ? "en/" : ""}${slug}.md`,
 		bitsDirectory,
@@ -296,12 +353,31 @@ async function bitPartCount(slug: string, locale: Locale) {
 	});
 	if (!parsed) throw new Error(`Expected a published Bit at ${file}`);
 	const tree: Root = parsed.tree;
-	return (
-		1 +
-		tree.children.filter(
-			(node) => node.type === "html" && node.value.trim() === "<!-- thread -->",
-		).length
+	const markers = tree.children.filter(
+		(node) => node.type === "html" && node.value.trim() === "<!-- thread -->",
 	);
+	const examples: string[] = [];
+	visit(tree, (node) => {
+		if (
+			(node.type === "code" || node.type === "inlineCode") &&
+			node.value.includes("<!-- thread -->")
+		) {
+			examples.push(node.value.trim());
+		}
+	});
+	// Render the entire manuscript as a normal post with thematic breaks.
+	// This preserves literal marker examples and references across parts.
+	const lines = parsed.body.split(/\r\n?|\n/);
+	for (const marker of markers) {
+		if (!marker.position) throw new Error(`Missing marker position in ${file}`);
+		lines[marker.position.start.line - 1] = "\n---\n";
+	}
+	return {
+		count: markers.length + 1,
+		examples,
+		promotion: parsed.frontmatter.promotion === true,
+		markdown: lines.join("\n"),
+	};
 }
 
 function readBit(html: string) {
@@ -325,7 +401,22 @@ function readBit(html: string) {
 		title: title?.textContent?.trim(),
 		titleLang: title?.closest("[lang]")?.getAttribute("lang"),
 		bodyLang: body?.closest("[lang]")?.getAttribute("lang"),
-		searchable: !!main?.querySelector("[data-pagefind-body]"),
+		shareUrl: article
+			?.querySelector("button[data-share-url]")
+			?.getAttribute("data-share-url"),
+		filter: main?.getAttribute("data-pagefind-filter"),
+		searchable: Array.from(
+			doc.querySelectorAll("[data-pagefind-body]"),
+			(node) => {
+				if (node.closest("[data-pagefind-ignore]")) return "ignored";
+				if (
+					node === title &&
+					node.getAttribute("data-pagefind-meta") === "title"
+				)
+					return "title";
+				return node === body ? "body" : node.tagName;
+			},
+		),
 		canonical: Array.from(
 			doc.querySelectorAll('head link[rel="canonical"]'),
 			(link) => link.getAttribute("href"),
@@ -369,8 +460,10 @@ for (const bit of bits) {
 				title: source.title.trim(),
 				titleLang: source.lang,
 				bodyLang: source.lang,
+				shareUrl: fallback ? ja : href,
 				notice: fallback,
-				searchable: false,
+				filter: `language:${locale}`,
+				searchable: fallback ? [] : ["title", "body"],
 				canonical: [fallback ? ja : href],
 				alternates: bit.en
 					? [
@@ -383,7 +476,7 @@ for (const bit of bits) {
 			if (fallback) {
 				expect(parts, pathname).toEqual(original);
 			} else {
-				const count = await bitPartCount(bit.slug, locale);
+				const { count } = await bitManuscript(bit.slug, locale);
 				expect(
 					parts.every((part) => part.present),
 					pathname,
@@ -510,7 +603,7 @@ for (const post of posts) {
 	});
 }
 
-async function readPostImages(page: Page, path: string) {
+async function readSocialMetadata(page: Page, path: string) {
 	const response = await page.request.get(path, { maxRedirects: 0 });
 	expect(response.status(), path).toBe(200);
 	// Social crawlers read the initial HTML. Keep duplicates visible in the arrays.
@@ -518,27 +611,37 @@ async function readPostImages(page: Page, path: string) {
 		(html) => {
 			const { head } = new DOMParser().parseFromString(html, "text/html");
 			const meta = (key: string) => {
-				const attr = key.startsWith("og:") ? "property" : "name";
+				const attr =
+					key.startsWith("og:") || key === "twitter:url" ? "property" : "name";
 				return Array.from(
 					head.querySelectorAll<HTMLMetaElement>(`meta[${attr}="${key}"]`),
 					(tag) => tag.content,
 				);
 			};
 			return {
-				og: meta("og:image"),
-				twitter: meta("twitter:image"),
-				card: meta("twitter:card"),
-				type: meta("og:image:type"),
-				width: meta("og:image:width"),
-				height: meta("og:image:height"),
-				alt: meta("og:image:alt"),
-				twitterAlt: meta("twitter:image:alt"),
+				images: {
+					og: meta("og:image"),
+					twitter: meta("twitter:image"),
+					card: meta("twitter:card"),
+					type: meta("og:image:type"),
+					width: meta("og:image:width"),
+					height: meta("og:image:height"),
+					alt: meta("og:image:alt"),
+					twitterAlt: meta("twitter:image:alt"),
+				},
+				article: {
+					type: meta("og:type"),
+					title: meta("og:title"),
+					twitterTitle: meta("twitter:title"),
+					url: meta("og:url"),
+					twitterUrl: meta("twitter:url"),
+					description: meta("description"),
+					ogDescription: meta("og:description"),
+					twitterDescription: meta("twitter:description"),
+				},
 				jsonLd: Array.from(
 					head.querySelectorAll('script[type="application/ld+json"]'),
-					(script) => {
-						const data = JSON.parse(script.textContent ?? "");
-						return { type: data["@type"], image: data.image };
-					},
+					(script) => JSON.parse(script.textContent ?? ""),
 				),
 			};
 		},
@@ -546,72 +649,119 @@ async function readPostImages(page: Page, path: string) {
 	);
 }
 
-test("published posts share their social image across metadata and generate only the required cards", async ({
-	page,
-}) => {
-	const cards: string[] = [];
-	for (const post of posts) {
-		if (!post.ja) continue;
-		let originalImage: string | undefined;
-		for (const locale of locales) {
-			const { pathname } = postUrl(post.slug, locale);
-			const images = await readPostImages(page, pathname);
-			const source = post[locale] ?? post.ja;
-			const cover = /^https?:\/\//.test(source.image)
-				? source.image
-				: source.image.startsWith("/")
-					? new URL(source.image, SITE_ORIGIN).href
-					: undefined;
-			const image = cover ?? images.og[0] ?? "";
-			const title =
-				source.title.trim() ||
-				(locale === "en" && post.en ? "Untitled" : "無題");
-			const alt = cover ? [] : [`${title} — necofuryai.dev`];
-			expect(images, pathname).toEqual({
-				og: [image],
-				twitter: [image],
-				card: ["summary_large_image"],
-				type: cover ? [] : ["image/png"],
-				width: cover ? [] : ["1200"],
-				height: cover ? [] : ["630"],
-				alt,
-				twitterAlt: alt,
-				jsonLd: [{ type: "BlogPosting", image }],
-			});
-			if (locale === "ja") originalImage = image;
-			if (!post[locale]) {
-				expect(image, pathname).toBe(originalImage);
-			} else if (!cover) {
-				const file = image.slice(image.lastIndexOf("/") + 1);
-				expect(file, pathname).toMatch(
-					new RegExp(`^${locale}-[0-9a-f]{20}\\.png$`),
+function publicCover(image: string) {
+	if (/^https?:\/\//.test(image)) return image;
+	return image.startsWith("/") ? new URL(image, SITE_ORIGIN).href : undefined;
+}
+
+for (const { kind, entries, urlFor } of [
+	{ kind: "post", entries: posts, urlFor: postUrl },
+	{ kind: "bit", entries: bits, urlFor: bitUrl },
+] as const) {
+	test(`published ${kind}s share their social image across metadata and generate only the required cards`, async ({
+		page,
+	}) => {
+		const cards: string[] = [];
+		for (const post of entries) {
+			if (!post.ja) continue;
+			let originalImage: string | undefined;
+			let originalDescription: string | undefined;
+			for (const locale of locales) {
+				const { pathname, href } = urlFor(post.slug, locale);
+				const { images, article, jsonLd } = await readSocialMetadata(
+					page,
+					pathname,
 				);
-				expect(image, pathname).toBe(`${SITE_ORIGIN}/post-cards/${file}`);
-				cards.push(file);
+				const source = post[locale] ?? post.ja;
+				const cover = kind === "post" ? publicCover(source.image) : undefined;
+				const image = cover ?? images.og[0] ?? "";
+				const title =
+					source.title.trim() ||
+					(locale === "en" && post.en ? "Untitled" : "無題");
+				const alt = cover ? [] : [`${title} — necofuryai.dev`];
+				expect(images, pathname).toEqual({
+					og: [image],
+					twitter: [image],
+					card: ["summary_large_image"],
+					type: cover ? [] : ["image/png"],
+					width: cover ? [] : ["1200"],
+					height: cover ? [] : ["630"],
+					alt,
+					twitterAlt: alt,
+				});
+				expect(jsonLd, pathname).toMatchObject([
+					{ "@type": "BlogPosting", image },
+				]);
+				if (kind === "bit") {
+					const canonical = post[locale] ? href : bitUrl(post.slug, "ja").href;
+					const pageTitle = `${title} - necofuryai.dev`;
+					const description = article.description[0];
+					expect(description, pathname).toMatch(/\S/);
+					if (locale === "ja") originalDescription = description;
+					if (!post[locale])
+						expect(description, pathname).toBe(originalDescription);
+					expect(article, pathname).toEqual({
+						type: ["article"],
+						title: [pageTitle],
+						twitterTitle: [pageTitle],
+						url: [canonical],
+						twitterUrl: [canonical],
+						description: [description],
+						ogDescription: [description],
+						twitterDescription: [description],
+					});
+					expect(jsonLd, pathname).toMatchObject([
+						{
+							"@context": "https://schema.org",
+							url: canonical,
+							headline: title,
+							description,
+							inLanguage: source.lang,
+							datePublished: post.ja.published.toISOString(),
+							keywords: post.ja.tags.map((tag) => tag.trim()),
+							author: {
+								"@type": "Person",
+								"@id": `${SITE_ORIGIN}/about/#person`,
+								name: "necofuryai",
+							},
+						},
+					]);
+				}
+				if (locale === "ja") originalImage = image;
+				if (!post[locale]) {
+					expect(image, pathname).toBe(originalImage);
+				} else if (!cover) {
+					const file = image.slice(image.lastIndexOf("/") + 1);
+					expect(file, pathname).toMatch(
+						new RegExp(`^${locale}-[0-9a-f]{20}\\.png$`),
+					);
+					expect(image, pathname).toBe(`${SITE_ORIGIN}/${kind}-cards/${file}`);
+					cards.push(file);
+				}
 			}
 		}
-	}
 
-	// A draft, fallback or orphan must not leave an unreferenced file behind.
-	// Comparing arrays also catches two posts accidentally sharing one filename.
-	const directory = new URL("../../dist/post-cards/", import.meta.url);
-	const files = existsSync(directory) ? readdirSync(directory) : [];
-	expect(files.sort()).toEqual(cards.sort());
-	for (const file of cards) {
-		// Only fetch validated filenames from the local preview, never a cover URL.
-		const response = await page.request.get(`/post-cards/${file}`, {
-			maxRedirects: 0,
-		});
-		expect(response.status(), file).toBe(200);
-		expect(response.headers()["content-type"], file).toMatch(/^image\/png\b/);
-		const body = await response.body();
-		expect(body.equals(readFileSync(new URL(file, directory))), file).toBe(
-			true,
-		);
-		expect(await sharp(body).metadata(), file).toMatchObject({
-			format: "png",
-			width: 1200,
-			height: 630,
-		});
-	}
-});
+		// A draft, fallback or orphan must not leave an unreferenced file behind.
+		// Comparing arrays also catches two posts accidentally sharing one filename.
+		const directory = new URL(`../../dist/${kind}-cards/`, import.meta.url);
+		const files = existsSync(directory) ? readdirSync(directory) : [];
+		expect(files.sort()).toEqual(cards.sort());
+		for (const file of cards) {
+			// Only fetch validated filenames from the local preview, never a cover URL.
+			const response = await page.request.get(`/${kind}-cards/${file}`, {
+				maxRedirects: 0,
+			});
+			expect(response.status(), file).toBe(200);
+			expect(response.headers()["content-type"], file).toMatch(/^image\/png\b/);
+			const body = await response.body();
+			expect(body.equals(readFileSync(new URL(file, directory))), file).toBe(
+				true,
+			);
+			expect(await sharp(body).metadata(), file).toMatchObject({
+				format: "png",
+				width: 1200,
+				height: 630,
+			});
+		}
+	});
+}

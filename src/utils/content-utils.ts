@@ -8,15 +8,14 @@ import { loadPostViews, type PostViews } from "./ga4-post-views";
 import { localizedBits, localizedPosts } from "./localized-posts";
 import { relatedPosts } from "./post-discovery";
 
-export async function getSortedBits(locale: Locale) {
+export async function getSortedBits(
+	locale: Locale,
+	includeDrafts = !import.meta.env.PROD,
+) {
 	// The directory is created on demand by new-bit. Avoid asking Astro for
 	// an absent collection on sites that have not written their first Bit.
 	if (!existsSync("src/content/bits")) return [];
-	return localizedBits(
-		await getCollection("bits"),
-		locale,
-		!import.meta.env.PROD,
-	);
+	return localizedBits(await getCollection("bits"), locale, includeDrafts);
 }
 
 export async function getBitPaths(locale: Locale) {
@@ -26,27 +25,29 @@ export async function getBitPaths(locale: Locale) {
 	}));
 }
 
-async function getRawSortedPosts(locale: Locale) {
-	return localizedPosts(
-		await getCollection("posts"),
-		locale,
-		!import.meta.env.PROD,
-	);
+async function getRawSortedPosts(
+	locale: Locale,
+	includeDrafts = !import.meta.env.PROD,
+) {
+	return localizedPosts(await getCollection("posts"), locale, includeDrafts);
 }
 
 export async function getPostPaths(locale: Locale) {
 	const entries = await getSortedPosts(locale);
 	const published = import.meta.env.PROD
 		? entries
-		: localizedPosts(await getCollection("posts"), locale, false);
+		: await getRawSortedPosts(locale, false);
 	return entries.map((entry) => ({
 		params: { slug: entry.slug },
 		props: { entry, related: relatedPosts(entry, published) },
 	}));
 }
 
-export async function getSortedPosts(locale: Locale) {
-	const sorted = await getRawSortedPosts(locale);
+export async function getSortedPosts(
+	locale: Locale,
+	includeDrafts = !import.meta.env.PROD,
+) {
+	const sorted = await getRawSortedPosts(locale, includeDrafts);
 
 	for (let i = 1; i < sorted.length; i++) {
 		sorted[i].data.nextSlug = sorted[i - 1].slug;

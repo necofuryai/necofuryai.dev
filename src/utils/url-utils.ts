@@ -1,5 +1,6 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
+import type { LocalizedBit } from "./localized-posts";
 import {
 	DEFAULT_OG_IMAGE,
 	resolveOgImage as resolveOgImageWith,
@@ -27,6 +28,21 @@ export function localizedPath(path: string, locale: Locale): string {
 
 export function getPostUrlBySlug(slug: string, locale: Locale): string {
 	return localizedPath(`/posts/${slug}/`, locale);
+}
+
+export function getBitUrlBySlug(slug: string, locale: Locale): string {
+	return localizedPath(`/bits/${slug}/`, locale);
+}
+
+export function bitPermalink(
+	entry: Pick<LocalizedBit, "slug" | "hasEnglish">,
+	locale: Locale,
+	site: URL | undefined,
+) {
+	return new URL(
+		getBitUrlBySlug(entry.slug, entry.hasEnglish ? locale : "ja"),
+		site,
+	).href;
 }
 
 export function getTagUrl(tag: string, locale: Locale): string {

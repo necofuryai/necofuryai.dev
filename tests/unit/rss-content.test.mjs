@@ -1,7 +1,77 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import remarkDirective from "remark-directive";
+import remarkMath from "remark-math";
+import { remarkBitThread } from "../../src/plugins/remark-bit-thread.js";
 import { getDiagram } from "../../src/utils/diagrams/registry.ts";
-import { renderFeedContent } from "../../src/utils/rss-content.mjs";
+import {
+	renderFeedContent,
+	stripInvalidXmlChars,
+} from "../../src/utils/rss-content.mjs";
+
+const bitProcessor = await createMarkdownProcessor({
+	syntaxHighlight: false,
+	remarkPlugins: [remarkMath, remarkBitThread, remarkDirective],
+});
+
+test("feed descriptions and content strip terminal controls but preserve line breaks", () => {
+	const excerpt = "ログ\u001b[0m\n次の行\t✓";
+	assert.equal(stripInvalidXmlChars(excerpt), "ログ[0m\n次の行\t✓");
+	assert.equal(renderFeedContent(excerpt).includes("\u001b"), false);
+});
+
+async function renderBit(markdown, options) {
+	const { metadata } = await bitProcessor.render(markdown.trim(), {
+		fileURL: new URL("../../src/content/bits/thread.md", import.meta.url),
+	});
+	return renderFeedContent(markdown, {
+		...options,
+		threadMarkerLines: metadata.frontmatter.threadMarkerLines,
+	});
+}
+
+test("a Bit keeps all parts and resolves references across thread boundaries", async () => {
+	const markdown = [
+		"",
+		"First [link][ref]",
+		"<!-- thread -->",
+		"## Second",
+		"",
+		"  <!-- thread -->  ",
+		"",
+		"Last",
+		"",
+		"[ref]: https://example.com/",
+	].join("\r\n");
+	const html = await renderBit(markdown);
+	assert.match(html, /First <a href="https:\/\/example\.com\/">link<\/a>/);
+	assert.match(
+		html,
+		/<\/p>\s*<hr\s*\/?>\s*<h2>Second<\/h2>\s*<hr\s*\/?>\s*<p>Last<\/p>/,
+	);
+	assert.doesNotMatch(html, /thread/);
+	assert.doesNotMatch(renderFeedContent(markdown), /<hr/);
+});
+
+test("only top-level Bit markers become rules, including next to code and math", async () => {
+	const marker = "<!-- thread -->";
+	const html = await renderBit(
+		[
+			`~~~md\n${marker}\n~~~`,
+			`    ${marker}`,
+			`$$\n${marker}\n$$`,
+			marker,
+			`See \`${marker}\` and $${marker}$`,
+			`> ${marker}`,
+			`:::note\n${marker}\n:::`,
+		].join("\n\n"),
+	);
+	assert.equal(html.match(/<hr\b/g)?.length, 1);
+	assert.equal(html.match(/&lt;!-- thread --&gt;/g)?.length, 7);
+	assert.match(html, /\$\$\n&lt;!-- thread --&gt;\n\$\$<\/p>\s*<hr/);
+	assert.match(html, /<code>&lt;!-- thread --&gt;<\/code>/);
+});
 
 test("adds sponsored rel and target to sponsored-domain links", () => {
 	const html = renderFeedContent(
@@ -27,6 +97,21 @@ test("renders admonition directives as blockquotes without raw markers", () => {
 });
 
 const diagram = '::diagram{id="pipeline-timeline"}';
+
+test("a promoted Bit includes one disclosure and keeps diagrams and sponsored links", async () => {
+	const postUrl = new URL("https://necofuryai.dev/en/bits/thread/");
+	const html = await renderBit(
+		`${diagram}\n\n<!-- thread -->\n\n[invite](https://app.usespeak.com/)`,
+		{ locale: "en", promotion: true, postUrl },
+	);
+	assert.equal(html.match(/This post contains promotional/g)?.length, 1);
+	assert.equal(html.match(/本記事はプロモーション/g)?.length, 1);
+	assert.ok(html.includes(`href="${postUrl.href}"`));
+	assert.match(
+		html,
+		/<hr[^>]*>\s*<p><a [^>]*rel="sponsored nofollow noopener"/,
+	);
+});
 
 test("diagrams render a localized summary and an absolute link to the post", () => {
 	for (const [locale, prefix, label] of [

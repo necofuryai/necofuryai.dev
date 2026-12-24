@@ -6,7 +6,7 @@ declare global {
 		swup: AstroIntegration;
 		pagefind?: {
 			search: (
-				query: string,
+				query: string | null,
 				options: { filters: { language: string } },
 			) => Promise<{
 				results: Array<{

@@ -133,15 +133,36 @@ function markSponsoredLink(tagName, attribs) {
 	return { tagName, attribs };
 }
 
+// An excerpt may contain the same terminal control characters as the body.
+export function stripInvalidXmlChars(str) {
+	return str.replace(
+		// biome-ignore lint/suspicious/noControlCharactersInRegex: https://www.w3.org/TR/xml/#charsets
+		/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\uFDD0-\uFDEF\uFFFE\uFFFF]/g,
+		"",
+	);
+}
+
+function replaceThreadMarkers(markdown, markerLines) {
+	if (!markerLines?.length) return markdown;
+	// Astro trims the body before remark runs. Keep a single Markdown
+	// document so reference links still resolve across parts.
+	const lines = markdown.trim().split(/\r\n?|\n/);
+	for (const line of markerLines) lines[line - 1] = "\n***\n";
+	return lines.join("\n");
+}
+
 /**
- * Renders a post's markdown body to sanitized feed HTML.
+ * Renders a post or a complete Bit thread to sanitized feed HTML.
  *
  * @param {string} markdown
- * @param {{ promotion?: boolean, locale?: "ja" | "en", postUrl?: URL }} [options]
+ * @param {{ promotion?: boolean, locale?: "ja" | "en", postUrl?: URL, threadMarkerLines?: number[] }} [options]
  * @returns {string}
  */
 export function renderFeedContent(markdown, options = {}) {
-	const body = parser.render(markdown, {
+	const source = stripInvalidXmlChars(
+		replaceThreadMarkers(markdown, options.threadMarkerLines),
+	);
+	const body = parser.render(source, {
 		locale: options.locale ?? "ja",
 		postUrl: options.postUrl,
 	});
