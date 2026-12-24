@@ -8,15 +8,16 @@ interface Props {
 	lang: string;
 	count: number;
 	detail: boolean;
+	searchable: boolean;
 }
 
-const { lang, count, detail } = Astro.props;
+const { lang, count, detail, searchable } = Astro.props;
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
 ---
 
 <div class="bit-thread">
-	<Markdown lang={lang} class="bit-body">
+	<Markdown lang={lang} searchable={searchable} class="bit-body">
 		<slot />
 		{!detail && count > 1 && (
 			<details data-thread hidden>

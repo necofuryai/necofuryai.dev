@@ -1,12 +1,19 @@
 ---
+import { render } from "astro:content";
 import BitCard from "@components/bits/BitCard.astro";
+import ShareMenu from "@components/bits/ShareMenu.svelte";
+import JsonLd from "@components/misc/JsonLd.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { shareIcons } from "@utils/bit-share-icons";
 import { getBitPaths } from "@utils/content-utils";
 import type { LocalizedBit } from "@utils/localized-posts";
-import { localizedPath } from "@utils/url-utils";
+import { getBitCard } from "@utils/post-card";
+import { author } from "@utils/structured-data";
+import { bitPermalink, localizedPath, resolveOgImageUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
 
 export const getStaticPaths = () => getBitPaths("ja");
 
@@ -16,13 +23,29 @@ interface Props {
 
 const locale = getLocale(Astro.url);
 const { entry } = Astro.props;
+const rendered = await render(entry);
+const description = rendered.remarkPluginFrontmatter.excerpt || entry.data.title;
+const image = entry.data.draft ? undefined : getBitCard(entry, siteConfig.title).image;
+const jsonLd = {
+	"@type": "BlogPosting",
+	headline: entry.data.title,
+	description,
+	url: bitPermalink(entry, locale, Astro.site),
+	image: resolveOgImageUrl(image, Astro.site),
+	datePublished: entry.data.published.toISOString(),
+	inLanguage: entry.data.lang,
+	keywords: entry.data.tags,
+	author,
+};
 ---
 
-<MainGridLayout title={entry.data.title} hasEnglish={entry.hasEnglish} setOGTypeArticle={true}>
+<MainGridLayout title={entry.data.title} description={description} image={image} hasEnglish={entry.hasEnglish} setOGTypeArticle={true}>
+	<JsonLd slot="head" data={jsonLd} />
 	<a class="btn-card mb-4 inline-flex! min-h-11 gap-1 rounded-xl px-4 font-medium text-[var(--primary-text)]"
 		href={localizedPath("/bits/", locale)}>
 		<Icon name="material-symbols:arrow-back-rounded" class="text-xl" aria-hidden="true" />
 		{bitText[locale].back}
 	</a>
-	<BitCard entry={entry} detail />
+	<BitCard entry={entry} rendered={rendered} detail />
+	{!entry.data.draft && <ShareMenu client:load locale={locale} icons={shareIcons} />}
 </MainGridLayout>

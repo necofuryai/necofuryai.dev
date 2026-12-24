@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PAGE_SIZE } from "../../src/constants/constants";
-import { bits, bitUrl } from "./routes";
+import { bits, bitUrl, locales, SITE_ORIGIN } from "./routes";
 
 test.beforeEach(async ({ page }) => {
 	await page.route("**/*", async (route) => {
@@ -53,6 +53,7 @@ async function sampleList(page: Page) {
 			<div data-bit-part="2">Next ${index}</div>
 			<section data-footnotes id="note-${index}">Note ${index}</section>
 			<details data-thread hidden><summary>続きを表示</summary></details></div>
+			<button hidden type="button" data-share-title="Bit ${index}" data-share-url="${SITE_ORIGIN}/bits/b${index}/">Share ${index}</button>
 		</article>`;
 	}).join("");
 	await page.route(/\/bits\/(?:\?[^/]*)?$/, async (route) => {
@@ -65,6 +66,159 @@ async function sampleList(page: Page) {
 		await route.fulfill({ response, body });
 	});
 }
+
+test("sharing a filtered Bit uses its own URL and resets when another card is opened", async ({
+	page,
+}) => {
+	await sampleList(page);
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "share", { value: undefined });
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (url: string) => {
+					document.documentElement.dataset.copied = url;
+				},
+			},
+		});
+	});
+	await page.goto("/bits/?tag=Go&sort=oldest");
+	const trigger = page.getByRole("button", { name: "Share 2" });
+	await trigger.press("Enter");
+	const dialog = page.getByRole("dialog", { name: "投稿を共有" });
+	const url = `${SITE_ORIGIN}/bits/b2/`;
+	await expect(dialog.getByLabel("投稿のURL")).toHaveValue(url);
+	await expect(dialog.getByRole("link")).toHaveCount(4);
+	await expect(
+		dialog.getByRole("button", { name: "ほかのアプリで共有" }),
+	).toHaveCount(0);
+	const targets = await dialog.getByRole("link").evaluateAll((links) =>
+		links.map((link) => {
+			const a = link as HTMLAnchorElement;
+			const href = new URL(a.href);
+			return {
+				host: href.hostname,
+				url:
+					href.searchParams.get("url") ??
+					href.searchParams.get("text")?.split("\n").at(-1),
+				blank:
+					a.target === "_blank" &&
+					a.relList.contains("noopener") &&
+					a.relList.contains("noreferrer"),
+			};
+		}),
+	);
+	expect(targets).toEqual(
+		["x.com", "bsky.app", "social-plugins.line.me", "b.hatena.ne.jp"].map(
+			(host) => ({ host, url, blank: true }),
+		),
+	);
+	await dialog.getByRole("button", { name: "コピー" }).click();
+	await expect(dialog.getByRole("status")).toHaveText("コピーしました");
+	await expect(page.locator("html")).toHaveAttribute("data-copied", url);
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	await expect(trigger).toBeFocused();
+	await page.getByRole("button", { name: "Share 0" }).click();
+	await expect(dialog.getByLabel("投稿のURL")).toHaveValue(
+		`${SITE_ORIGIN}/bits/b0/`,
+	);
+	await expect(dialog.getByRole("status")).toBeEmpty();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await expect(dialog).toHaveCount(0);
+});
+
+test("native sharing handles cancellation and a blocked clipboard on a narrow screen", async ({
+	page,
+}) => {
+	await sampleList(page);
+	await page.setViewportSize({ width: 320, height: 560 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async () => {
+					throw new DOMException("Blocked", "NotAllowedError");
+				},
+			},
+		});
+		Object.defineProperty(navigator, "canShare", { value: () => true });
+		let calls = 0;
+		Object.defineProperty(navigator, "share", {
+			value: async (data: ShareData) => {
+				document.documentElement.dataset.shared = JSON.stringify(data);
+				if (++calls === 1) throw new DOMException("Cancelled", "AbortError");
+				if (calls === 2) throw new DOMException("Failed", "NotAllowedError");
+			},
+		});
+	});
+	await page.goto("/en/bits/");
+	await page.getByRole("button", { name: "Share 0" }).click();
+	const dialog = page.getByRole("dialog", { name: "Share this bit" });
+	const native = dialog.getByRole("button", { name: "Share with other apps" });
+	await expect(native).toBeVisible();
+	expect(
+		await dialog.evaluate(
+			(el) =>
+				el.scrollWidth <= el.clientWidth &&
+				el.getBoundingClientRect().right <= innerWidth,
+		),
+	).toBe(true);
+	await native.click();
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole("status")).toBeEmpty();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-shared",
+		JSON.stringify({ title: "Bit 0", url: `${SITE_ORIGIN}/bits/b0/` }),
+	);
+	await native.click();
+	await expect(dialog.getByRole("status")).toContainText("Couldn’t share");
+	await dialog.getByRole("button", { name: "Copy" }).click();
+	await expect(dialog.getByRole("status")).toContainText("manually");
+	await expect(dialog.getByLabel("Permalink")).toBeFocused();
+	await page.setViewportSize({ width: 568, height: 320 });
+	await expect
+		.poll(() =>
+			dialog.evaluate((el) => {
+				const box = el.getBoundingClientRect();
+				return box.top >= 0 && box.bottom <= innerHeight;
+			}),
+		)
+		.toBe(true);
+	await dialog.getByRole("status").scrollIntoViewIfNeeded();
+	await expect(dialog.getByRole("status")).toBeInViewport();
+	await native.click();
+	await expect(dialog).toHaveCount(0);
+});
+
+test("Pagefind indexes only Bit permalinks available in the selected language", async ({
+	page,
+}) => {
+	await page.goto("/bits/");
+	await page.waitForFunction(() => !!window.pagefind);
+	for (const locale of locales) {
+		const indexed = await page.evaluate(async (language) => {
+			if (!window.pagefind) throw new Error("Missing Pagefind index");
+			const { results } = await window.pagefind.search(null, {
+				filters: { language },
+			});
+			const data = await Promise.all(results.map((item) => item.data()));
+			return data
+				.filter((item) => /^\/(?:en\/)?bits\//.test(item.url))
+				.map((item) => [item.url, item.meta.title])
+				.sort();
+		}, locale);
+		expect(indexed).toEqual(
+			bits
+				.flatMap(({ slug, ...versions }) => {
+					const version = versions[locale];
+					return version
+						? [[bitUrl(slug, locale).pathname, version.title.trim()]]
+						: [];
+				})
+				.sort(),
+		);
+	}
+});
 
 test("tag combinations, date order and locale links follow the Bits URL across visits", async ({
 	page,
@@ -160,6 +314,41 @@ const first = bits
 			(b.ja?.published.getTime() ?? 0) - (a.ja?.published.getTime() ?? 0),
 	)[0];
 if (first) {
+	for (const locale of locales) {
+		test(`a published Bit shares the same canonical link on both views after Swup visits: ${locale}`, async ({
+			page,
+		}) => {
+			const pathname = bitUrl(first.slug, locale).pathname;
+			const canonical = bitUrl(first.slug, first[locale] ? locale : "ja").href;
+			await page.goto(locale === "en" ? "/en/" : "/");
+			await expect(page.locator("html")).toHaveClass(/\bswup-enabled\b/);
+			await page
+				.locator(".content-tabs")
+				.getByRole("link", { name: "Bits" })
+				.click();
+			const card = page.locator(`article[data-bit="${first.slug}"]`);
+			for (const view of ["list", "detail", "revisit"]) {
+				if (view === "detail") {
+					await card.locator("header h2 a").click();
+					await expect(page).toHaveURL(pathname);
+					await expect(card.locator("header h1")).toBeVisible();
+				}
+				if (view === "revisit") {
+					await page.goBack();
+					await expect(card.locator("header h2")).toBeVisible();
+				}
+				await card.locator("button[data-share-url]").click();
+				const dialog = page.getByRole("dialog");
+				await expect(dialog.getByRole("textbox")).toHaveValue(canonical);
+				await expect(
+					dialog.getByRole("link", { name: "X", exact: true }),
+				).toHaveAttribute("href", /x\.com\/intent\/tweet\?/);
+				await page.keyboard.press("Escape");
+				await expect(dialog).toHaveCount(0);
+			}
+		});
+	}
+
 	test.describe("static Bits pages", () => {
 		test.use({ javaScriptEnabled: false });
 		test("the entire thread remains readable without JavaScript", async ({

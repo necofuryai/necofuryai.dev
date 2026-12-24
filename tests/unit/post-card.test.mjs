@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import sharp from "sharp";
-import { localizedPosts } from "../../src/utils/localized-posts.ts";
-import { getPostCard } from "../../src/utils/post-card.ts";
+import {
+	localizedBits,
+	localizedPosts,
+} from "../../src/utils/localized-posts.ts";
+import { getBitCard, getPostCard } from "../../src/utils/post-card.ts";
 import {
 	cardText,
 	layoutPostCard,
@@ -17,6 +20,16 @@ const post = (id, data = {}) => ({
 		title: "Hello World",
 		published: new Date("2026-07-18T00:00:00Z"),
 		category: "General",
+		...data,
+	},
+});
+
+const bit = (id, data = {}) => ({
+	id,
+	data: {
+		bitId: "86381af5-e197-48f1-a678-dae13b507d09",
+		title: "新年の投稿",
+		published: new Date("2026-12-31T15:00:00Z"),
 		...data,
 	},
 });
@@ -75,6 +88,68 @@ test("only published translations get separate cards, even with identical titles
 		false,
 	);
 	assert.deepEqual(getPostCard(fallback, site), ja);
+});
+
+test("Bits use the original JST day and localized labels while post cards keep UTC", () => {
+	const original = bit("new-year");
+	const translation = bit("en/new-year", {
+		title: "New Year",
+		published: new Date("2027-02-03"),
+	});
+	const ja = getBitCard(original, site);
+	assert.match(ja.key, /^ja-[0-9a-f]{20}$/);
+	assert.deepEqual(ja.image, {
+		path: `/bit-cards/${ja.key}.png`,
+		width: 1200,
+		height: 630,
+		type: "image/png",
+		alt: `新年の投稿 — ${site}`,
+	});
+	assert.deepEqual(ja.card, {
+		title: "新年の投稿",
+		category: "あたらしいインターネッツ",
+		date: "2027-01-01",
+		locale: "ja",
+		siteName: site,
+	});
+	const [english] = localizedBits([original, translation], "en", false);
+	const en = getBitCard(english, site);
+	assert.match(en.image.path, /^\/bit-cards\/en-[0-9a-f]{20}\.png$/);
+	assert.deepEqual(en.card, {
+		...ja.card,
+		title: "New Year",
+		category: "Bits",
+		locale: "en",
+	});
+	const published = original.data.published;
+	const earlier = bit("new-year", {
+		published: new Date(published.getTime() - 1),
+	});
+	assert.equal(getBitCard(earlier, site).card.date, "2026-12-31");
+	assert.equal(
+		getPostCard(post("new-year", { published }), site).card.date,
+		"2026-12-31",
+	);
+});
+
+test("Bits share fallback cards and retain their URLs across slug changes", () => {
+	const original = bit("new-year");
+	const ja = getBitCard(original, site);
+	for (const entries of [
+		[original],
+		[original, bit("en/new-year", { draft: true, title: "Draft" })],
+	]) {
+		const [fallback] = localizedBits(entries, "en", false);
+		assert.deepEqual(getBitCard(fallback, site), ja);
+	}
+	assert.deepEqual(getBitCard(bit("renamed"), site), ja);
+	for (const data of [
+		{ bitId: "20e1c810-9682-4730-a3b8-ecf77f2ba08d" },
+		{ title: "改題" },
+		{ published: new Date("2027-01-02") },
+	]) {
+		assert.notEqual(getBitCard(bit("new-year", data), site).key, ja.key);
+	}
 });
 
 test("display text preserves grapheme clusters and keeps the full title in alt text", () => {

@@ -26,6 +26,7 @@ function localizedEntries<T extends Post | Bit>(
 				data: {
 					...entry.data,
 					...sharedFields(original),
+					draft: original.data.draft || entry.data.draft,
 					published: original.data.published,
 					// Archive query parameters are shared across locales.
 					tags: original.data.tags,
