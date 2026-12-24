@@ -11,6 +11,12 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
+test.afterEach(async ({ page }) => {
+	// Swup can still be preloading the list when the last assertion passes.
+	// Let sampleList finish reading the response before the context closes.
+	await page.unrouteAll({ behavior: "wait" });
+});
+
 test("the content links switch between posts and Bits without replacing the document", async ({
 	page,
 }) => {
