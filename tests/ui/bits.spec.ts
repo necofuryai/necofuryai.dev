@@ -361,13 +361,17 @@ if (first) {
 	});
 
 	for (const locale of locales) {
-		test(`a published Bit shares the same canonical link on both views after Swup visits: ${locale}`, async ({
+		test(`a published Bit keeps its profile avatar and canonical share link after Swup visits: ${locale}`, async ({
 			page,
 		}) => {
 			const pathname = bitUrl(first.slug, locale).pathname;
 			const canonical = bitUrl(first.slug, first[locale] ? locale : "ja").href;
 			await page.goto(locale === "en" ? "/en/" : "/");
 			await expect(page.locator("html")).toHaveClass(/\bswup-enabled\b/);
+			const profileSrc = await page
+				.locator('#sidebar a[href$="/about/"] img')
+				.getAttribute("src");
+			if (!profileSrc) throw new Error("Missing profile avatar");
 			await page
 				.locator(".content-tabs")
 				.getByRole("link", { name: "Bits" })
@@ -383,6 +387,12 @@ if (first) {
 					await page.goBack();
 					await expect(card.locator("header h2")).toBeVisible();
 				}
+				const author = card.locator("header .bit-author");
+				await expect(author).toHaveText("necofuryai");
+				const avatar = author.locator("img");
+				await expect(avatar).toBeVisible();
+				await expect(avatar).toHaveAttribute("src", profileSrc);
+				await expect(avatar).toHaveAttribute("alt", "");
 				await card.locator("button[data-share-url]").click();
 				const dialog = page.getByRole("dialog");
 				await expect(dialog.getByRole("textbox")).toHaveValue(canonical);

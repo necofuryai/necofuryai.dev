@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import ButtonTag from "@components/control/ButtonTag.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import PromotionNotice from "@components/PromotionNotice.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
@@ -43,10 +44,12 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 	class="card-base relative px-5 py-6 [overflow-wrap:anywhere] sm:px-9 sm:py-7">
 	<header class="mb-4">
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-75">
-			<span class="flex items-center gap-2 font-medium">
-				<Icon name="material-symbols:account-circle-outline-rounded" aria-hidden="true" class="text-xl text-[var(--primary-text)]" />
+			<div class="bit-author flex items-center gap-2 font-medium">
+				{profileConfig.avatar && (
+					<ImageWrapper src={profileConfig.avatar} alt="" class="size-7 shrink-0 rounded-full" />
+				)}
 				{profileConfig.name}
-			</span>
+			</div>
 			<time datetime={published.toISOString()} class="tabular-nums">{date} JST</time>
 		</div>
 		{detail ? (
