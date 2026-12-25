@@ -25,6 +25,31 @@ async function counts(page: Page, first: () => ReactionItem) {
 const card = 'article[data-bit="b0"]';
 const trigger = "「Bit 0」にリアクションを追加";
 
+test("a reaction picker can reopen before its previous close event arrives", async ({
+	page,
+}) => {
+	await counts(page, () => reactionItem(0));
+	await page.goto("/bits/");
+	const add = page.locator(card).getByRole("button", { name: trigger });
+	await add.press("Enter");
+	const dialog = page.getByRole("dialog", { name: "リアクションを追加" });
+	const first = dialog.getByRole("button", { name: "いいね", exact: true });
+	await expect(first).toBeFocused();
+	// Focus returns immediately, but the browser queues the close event.
+	// Reactivate the trigger in the same task to exercise that interval.
+	await dialog.evaluate(async (picker: HTMLDialogElement) => {
+		const closed = new Promise<void>((resolve) =>
+			picker.addEventListener("close", () => resolve(), { once: true }),
+		);
+		picker.close();
+		(document.activeElement as HTMLButtonElement).click();
+		await closed;
+	});
+	await expect(first).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(add).toBeFocused();
+});
+
 test("a Bit supports multiple stamps, keyboard toggling and one first-cookie retry", async ({
 	page,
 }) => {

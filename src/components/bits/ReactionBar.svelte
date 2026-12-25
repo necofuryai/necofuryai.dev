@@ -27,6 +27,7 @@ const item = $derived(batch ?? detail);
 let busy = $state(false);
 const pending = $derived(busy || refreshing);
 let picking = $state(false);
+let picker: ReturnType<typeof ReactionPicker> | undefined;
 let failed = $state(false);
 let notice = $state("");
 let feedback = $state("");
@@ -52,6 +53,13 @@ function fail(error: unknown) {
 function apply(result: ReactionItem) {
 	if (changed) changed(result);
 	else detail = result;
+}
+
+function openPicker() {
+	if (pending) return;
+	// Focus can return to the trigger before the previous close event.
+	if (picker) picker.open();
+	else picking = true;
 }
 
 async function reload(recover = false) {
@@ -119,7 +127,7 @@ async function toggle(code: Reaction, source?: HTMLButtonElement) {
 		{/each}
 		<button type="button" bind:this={trigger} class="btn-plain gap-1.5 rounded-full px-2 text-sm font-medium"
 			aria-haspopup="dialog" aria-label={text.reactTo(title)} title={text.react}
-			aria-disabled={pending} onclick={() => { if (!pending) picking = true; }}>
+			aria-disabled={pending} onclick={openPicker}>
 			<Icon icon={icons.add} class="text-[1.375rem]" aria-hidden="true" />
 			{#if !codes.some((code) => item?.counts[code])}
 				{text.react}
@@ -127,7 +135,7 @@ async function toggle(code: Reaction, source?: HTMLButtonElement) {
 		</button>
 	</fieldset>
 	{#if picking}
-		<ReactionPicker {locale} {icons} {title} mine={item.mine} choose={toggle}
+		<ReactionPicker bind:this={picker} {locale} {icons} {title} mine={item.mine} choose={toggle}
 			dismiss={() => { picking = false; }} />
 	{/if}
 {/if}

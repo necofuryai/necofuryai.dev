@@ -20,10 +20,12 @@ const codes = Object.keys(REACTIONS) as Reaction[];
 let dialog: HTMLDialogElement;
 const choices: HTMLButtonElement[] = [];
 
-onMount(() => {
-	dialog.showModal();
+export function open() {
+	if (!dialog.open) dialog.showModal();
 	choices[0].focus();
-});
+}
+
+onMount(open);
 
 function move(event: KeyboardEvent, index: number) {
 	if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -39,7 +41,8 @@ function move(event: KeyboardEvent, index: number) {
 }
 </script>
 
-<dialog bind:this={dialog} aria-label={text.react} closedby="any" onclose={dismiss}
+<dialog bind:this={dialog} aria-label={text.react} closedby="any"
+	onclose={() => { if (!dialog.open) dismiss(); }}
 	class="float-panel m-auto text-90">
 	<div class="flex items-center justify-between gap-2">
 		<h2 class="text-lg font-bold">{text.react}</h2>
