@@ -75,8 +75,9 @@ Cloudflare は、IP アドレスなどの通信情報を処理します。
 本サイトは necofuryai（[About](/about/)、[GitHub](https://github.com/necofuryai)）が運営しています。
 
 本ポリシーや利用者情報の取り扱いについては、[X（@necofuryai）](https://x.com/necofuryai)からお問い合わせください。
-記事の誤りやサイトの不具合など、公開しても差し支えない内容は[GitHub Issues](https://github.com/necofuryai/necofuryai.dev/issues)でも受け付けています。
+記事の誤りに気づいたら、記事末尾の「GitHub で修正を提案する」から原稿を編集できます。
+サイトの不具合は[GitHub の不具合報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml)からお知らせください。GitHub には公開しても差し支えない内容だけを記載してください。
 
 制定日: 2026年7月19日
 
-改定日: 2026年12月24日
+改定日: 2026年12月25日

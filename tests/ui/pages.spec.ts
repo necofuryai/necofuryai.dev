@@ -404,6 +404,25 @@ test("the skip link preserves the selected playlist in dark mode @playlist-detai
 test.describe("static navigation", () => {
 	test.use({ javaScriptEnabled: false });
 
+	test("post actions still offer sharing links without JavaScript", async ({
+		page,
+	}) => {
+		test.skip(!hasPosts, "No published post to share.");
+		await page.goto(articlePath);
+		const footer = page.locator("#post-container .post-actions");
+		await expect(footer.getByRole("button")).toHaveCount(0);
+		for (const name of ["X で共有", "はてなブックマーク"]) {
+			const link = footer.getByRole("link", { name });
+			await expect(link).toBeVisible();
+			const url = new URL(
+				await link.evaluate((el: HTMLAnchorElement) => el.href),
+			);
+			expect(url.searchParams.get("url")).toBe(
+				new URL(articlePath, SITE_ORIGIN).href,
+			);
+		}
+	});
+
 	test("the first Tab reaches the skip link without JavaScript", async ({
 		page,
 	}) => {
@@ -1494,6 +1513,142 @@ test("post page renders a single title, links its author and emits no empty hash
 	});
 	// #post-container と前後記事ページャの両方を含む main 全体で空の href="#" を出さない
 	await expect(page.locator('main a[href="#"]')).toHaveCount(0);
+});
+
+test("post actions invoke native sharing directly after Swup navigation", async ({
+	page,
+}) => {
+	test.skip(!hasPosts, "No published post to share.");
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "canShare", { value: undefined });
+		let calls = 0;
+		Object.defineProperty(navigator, "share", {
+			value: async (data: ShareData) => {
+				document.documentElement.dataset.shared = JSON.stringify({
+					calls: ++calls,
+					data,
+				});
+			},
+		});
+	});
+	await page.goto("/");
+	await waitForSwup(page);
+	await markDocument(page);
+	const article = page.locator('main a[href^="/posts/"]').first();
+	const canonical = new URL(
+		(await article.getAttribute("href")) ?? "",
+		SITE_ORIGIN,
+	).href;
+	await article.click();
+	const actions = page.locator("#post-container .post-actions");
+	const edit = actions.getByRole("link", { name: "GitHub で修正を提案する" });
+	await expect(edit).toHaveAccessibleDescription(/日本語の原稿 .*\.mdx?$/);
+	await expect(edit).toHaveAttribute("target", "_blank");
+	await expect(edit).toHaveAttribute("rel", "noopener noreferrer");
+	await expect(
+		actions.getByRole("link", { name: /Google で.*お気に入りに追加/ }),
+	).toBeVisible();
+	const title = await page.locator("#post-container h1").innerText();
+	const trigger = actions.getByRole("button", { name: "Share" });
+	await expect(trigger).not.toHaveAttribute("aria-haspopup");
+	await trigger.press("Enter");
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-shared",
+		JSON.stringify({
+			calls: 1,
+			data: { title, text: `${title}\n${canonical}` },
+		}),
+	);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-test-swup",
+		"active",
+	);
+});
+
+test("post actions keep Share on cancellation and offer direct links on failure", async ({
+	page,
+}) => {
+	if (!firstPost?.ja) return test.skip(true, "No published post to share.");
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.addInitScript(() => {
+		let calls = 0;
+		Object.defineProperty(navigator, "canShare", { value: () => true });
+		Object.defineProperty(navigator, "share", {
+			value: async (data: ShareData) => {
+				document.documentElement.dataset.shared = JSON.stringify(data);
+				if (++calls === 1) throw new DOMException("Cancelled", "AbortError");
+				if (calls === 2) throw new DOMException("Blocked", "NotAllowedError");
+			},
+		});
+	});
+	await page.goto(`/en${articlePath}?ref=test#section`);
+	const actions = page.locator("#post-container .post-actions");
+	const share = actions.getByRole("button", { name: "Share" });
+	await expect(share).toBeVisible();
+	await expect(
+		actions.getByRole("link", { name: "Suggest an edit on GitHub" }),
+	).toBeVisible();
+	await expect(
+		actions.getByRole("link", { name: "Add to favorites on Google" }),
+	).toBeVisible();
+	const [edit, trigger, favorites] = await actions
+		.locator("a:visible, button:visible")
+		.evaluateAll((elements) =>
+			elements.map((element) => element.getBoundingClientRect().toJSON()),
+		);
+	expect(edit.bottom).toBeLessThan(trigger.top);
+	expect(trigger.top).toBe(favorites.top);
+	expect(trigger.right).toBeLessThan(favorites.left);
+	expect(favorites.right).toBeLessThanOrEqual(edit.right);
+	for (const box of [edit, trigger, favorites])
+		expect(box.height).toBeGreaterThanOrEqual(44);
+
+	const title = (firstPost.en ?? firstPost.ja).title;
+	const url = postUrl(firstPost.slug, firstPost.en ? "en" : "ja").href;
+	await share.click();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-shared",
+		JSON.stringify({ title, text: `${title}\n${url}` }),
+	);
+	await expect(share).toBeVisible();
+	await expect(actions.getByRole("link")).toHaveCount(2);
+	await share.press("Enter");
+	await expect(share).toBeFocused();
+	await expect(actions.getByRole("link", { name: "Share on X" })).toBeVisible();
+	await expect(
+		actions.getByRole("link", { name: "Hatena Bookmark" }),
+	).toBeVisible();
+	await share.press("Enter");
+	await expect(actions.getByRole("link")).toHaveCount(2);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("post actions offer direct links when the device cannot share", async ({
+	page,
+}) => {
+	test.skip(!hasPosts, "No published post to share.");
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "canShare", { value: () => false });
+		Object.defineProperty(navigator, "share", {
+			value: async () => {
+				document.documentElement.dataset.shared = "unexpected";
+			},
+		});
+	});
+	await page.goto(articlePath);
+	const actions = page.locator("#post-container .post-actions");
+	await expect(actions.getByRole("link", { name: "X で共有" })).toBeVisible();
+	await expect(
+		actions.getByRole("link", { name: "はてなブックマーク" }),
+	).toBeVisible();
+	await expect(actions.getByRole("button")).toHaveCount(0);
+	await expect(page.locator("html")).not.toHaveAttribute("data-shared");
+	expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+		true,
+	);
 });
 
 test("archive filters posts by tag after hydration", async ({ page }) => {

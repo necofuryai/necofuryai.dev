@@ -1,0 +1,123 @@
+---
+import { Image } from "astro:assets";
+import googleLogo from "@assets/google-favorites.svg";
+import { getLocale } from "@i18n/translation";
+import type { LocalizedPost } from "@utils/localized-posts";
+import { shareLinks } from "@utils/share";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+import { repositoryUrl } from "@/config";
+
+interface Props {
+	entry: LocalizedPost;
+}
+
+const { entry } = Astro.props;
+const locale = getLocale(Astro.url);
+const japanese = locale === "ja";
+const sourceLanguage = entry.hasEnglish ? locale : "ja";
+const permalink = new URL(
+	getPostUrlBySlug(entry.slug, sourceLanguage),
+	Astro.site,
+);
+// A custom slug or a directory index need not match the manuscript's path.
+const postsRoot = "src/content/posts/";
+const source = entry.filePath?.startsWith(postsRoot) && {
+	path: entry.filePath.slice(postsRoot.length),
+	url: `${repositoryUrl}/edit/main/${entry.filePath.split("/").map(encodeURIComponent).join("/")}`,
+	label: japanese ? "日本語の原稿" : sourceLanguage === "en" ? "English translation" : "Japanese original",
+};
+const favoritesUrl = `https://www.google.com/preferences/favorites?q=${encodeURIComponent(permalink.hostname)}`;
+const links = shareLinks(entry.data.title, permalink.href);
+---
+
+<footer class="post-actions mb-2 flex flex-col gap-4 onload-animation" data-pagefind-ignore>
+	{source && (
+		<a href={source.url} target="_blank" rel="noopener noreferrer" data-no-swup
+			aria-describedby="post-edit-source" aria-labelledby="post-edit-label"
+			class="btn-plain gap-3 rounded-xl border border-black/15 p-3 text-start dark:border-white/20 sm:px-4">
+			<Icon name="fa6-brands:github" class="shrink-0 text-2xl" aria-hidden="true" />
+			<span class="min-w-0 grow">
+				<span id="post-edit-label" class="block font-bold">
+					{japanese ? "GitHub で修正を提案する" : "Suggest an edit on GitHub"}
+				</span>
+				<span id="post-edit-source" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-75">
+					<span class="rounded-md bg-[var(--btn-regular-bg)] px-1.5 py-0.5 text-[var(--btn-content)]">{source.label}</span>
+					<bdi class="min-w-0 font-mono [overflow-wrap:anywhere]">{source.path}</bdi>
+				</span>
+			</span>
+			<Icon name="material-symbols:arrow-outward-rounded" aria-hidden="true"
+				class="shrink-0 text-xl text-[var(--primary-text)]" />
+		</a>
+	)}
+	<div class="flex flex-wrap items-center gap-2 sm:gap-3">
+		<post-share class="flex flex-wrap items-center gap-1">
+			<button type="button" lang="en" hidden data-share-title={entry.data.title} data-share-url={permalink.href}
+				class="btn-regular min-h-[44px] gap-2 rounded-lg px-4 text-[14px] font-medium">
+				<Icon name="material-symbols:share-outline-rounded" class="text-xl" aria-hidden="true" />
+				Share
+			</button>
+			<span class="text-sm font-medium text-75">{japanese ? "共有" : "Share"}</span>
+			<div class="flex items-center gap-1">
+				<a href={links.x} target="_blank" rel="noopener noreferrer" data-no-swup
+					class="btn-regular size-[44px] rounded-lg">
+					<Icon name="fa6-brands:x-twitter" class="text-xl" aria-hidden="true" />
+					<span class="sr-only">{japanese ? "X で共有" : "Share on X"}</span>
+				</a>
+				<a href={links.hatena} target="_blank" rel="noopener noreferrer" data-no-swup
+					class="btn-regular size-[44px] rounded-lg">
+					<Icon name="simple-icons:hatenabookmark" class="text-xl" aria-hidden="true" />
+					<span class="sr-only">{japanese ? "はてなブックマーク" : "Hatena Bookmark"}</span>
+				</a>
+			</div>
+		</post-share>
+		<a href={favoritesUrl} target="_blank" rel="noopener noreferrer" data-no-swup
+			class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-black/25 bg-white px-2 text-[12px] font-medium text-black/90 hover:opacity-80 dark:border-white/30 dark:bg-black dark:text-white">
+			<Image src={googleLogo} alt="" width={24} height={24} class="shrink-0" />
+			<span class="text-center">
+				{japanese ? "Google で" : "Add to favorites"}<br />
+				{japanese ? "お気に入りに追加" : "on Google"}
+			</span>
+		</a>
+	</div>
+</footer>
+
+<script>
+class PostShare extends HTMLElement {
+	connectedCallback() {
+		const button = this.querySelector("button");
+		const links = this.querySelector("div");
+		if (!button || !links || typeof navigator.share !== "function") return;
+		const { shareTitle: title, shareUrl: url } = button.dataset;
+		if (!title || !url) return;
+
+		// Some apps drop the title if the URL is passed separately.
+		const data = { title, text: `${title}\n${url}` };
+		if (navigator.canShare?.(data) === false) return;
+		this.querySelector(":scope > span")?.setAttribute("hidden", "");
+		links.hidden = true;
+		button.hidden = false;
+		button.onclick = async () => {
+			try {
+				await navigator.share(data);
+				links.hidden = true;
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") return;
+				// A temporary denial should not prevent another native attempt.
+				links.hidden = false;
+			}
+		};
+	}
+}
+
+if (!customElements.get("post-share")) {
+	customElements.define("post-share", PostShare);
+}
+</script>
+
+<style>
+	.post-actions :is(a, button):focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
+</style>

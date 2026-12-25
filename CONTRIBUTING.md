@@ -1,16 +1,20 @@
-# 記事の誤り報告と修正提案
+# 記事の修正とサイトの不具合報告
 
-記事の誤りに気づいたら、[記事の誤り報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=01-article-correction.yml)から記事の URL、該当箇所、誤りの内容をお知らせください。修正案や出典は任意です。
+## 記事の修正を提案する
 
-ページの表示が崩れたり、ボタンが反応しなかったりする場合は、[サイトの不具合報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml)をご利用ください。
+記事の修正は GitHub 上で完結します。事前に Issue を立てる必要はありません。
 
-## Pull Request を送る
-
-小さな修正なら、Issue を立てずに Pull Request（PR）を送れます。[記事の原稿](src/content/posts/)は GitHub 上で直接編集できます。
+1. 記事末尾で原稿の言語とファイル名を確認し、「GitHub で修正を提案する」を選びます。英訳を公開していない記事では、英語ページからも日本語の原稿が開きます。
+2. GitHub にサインインし、[記事の原稿](src/content/posts/)を編集します。フォークを求められた場合は、画面の案内に従ってください。
+3. 変更をコミットし、Pull Request（PR）を送ります。技術的な誤りの修正には、根拠となる公式ドキュメントや仕様書などへのリンクがあると助かります。
 
 誤字脱字やリンク切れなど、**記事の軽微な修正だけならローカルでの確認は不要です。** PR を送った後に GitHub Actions（CI）の結果を確認してください。
 
 マージには、最新の `main` を取り込んで必須チェックをすべて通過する必要があります。マージ後は Cloudflare のデプロイが成功すると、[本番環境のスモークテスト](.github/workflows/production-smoke.yml)で主要な URL の応答を確認します。
+
+## サイトの不具合を報告する
+
+ページの表示が崩れたり、ボタンが反応しなかったりする場合は、[サイトの不具合報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml)をご利用ください。
 
 機能追加やデザイン変更など、大きな変更を提案する場合は、作業を始める前に [Issue](https://github.com/necofuryai/necofuryai.dev/issues) でご相談ください。
 

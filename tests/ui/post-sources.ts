@@ -6,6 +6,7 @@ import MarkdownIt from "markdown-it";
 import { postId } from "../../scripts/markdown-source.ts";
 
 type Source = {
+	file: string;
 	title: string;
 	image: string;
 	published: Date;
@@ -50,6 +51,7 @@ export function readPostSources(
 		slugs.add(id.replace(/^en\//, ""));
 		if (frontmatter.draft === true) continue;
 		published.set(id, {
+			file,
 			title: frontmatter.title,
 			image: frontmatter.image ?? "",
 			published: frontmatter.published,

@@ -539,12 +539,30 @@ function readArticle(html: string) {
 	const doc = new DOMParser().parseFromString(html, "text/html");
 	const title = doc.querySelector("#post-container h1");
 	const body = doc.querySelector("#post-container .custom-md");
+	const actions = doc.querySelector("#post-container .post-actions");
+	const share = actions?.querySelector<HTMLButtonElement>(
+		"button[data-share-url]",
+	);
 	for (const node of body?.querySelectorAll("script, style") ?? [])
 		node.remove();
 	const related = doc.querySelector(
 		'section[aria-labelledby="related-heading"]',
 	);
 	return {
+		actions: {
+			ignored: actions?.hasAttribute("data-pagefind-ignore"),
+			sourceLanguage: actions?.querySelector("#post-edit-source span")
+				?.textContent,
+			sourcePath: actions?.querySelector("#post-edit-source bdi")?.textContent,
+			edit: actions
+				?.querySelector('a[href^="https://github.com/"]')
+				?.getAttribute("href"),
+			favorites: actions
+				?.querySelector('a[href^="https://www.google.com/"]')
+				?.getAttribute("href"),
+			shareUrl: share?.dataset.shareUrl,
+			shareTitle: share?.dataset.shareTitle,
+		},
 		related: {
 			headings: doc.querySelectorAll("#related-heading").length,
 			ignored: related?.hasAttribute("data-pagefind-ignore"),
@@ -606,6 +624,21 @@ for (const post of posts) {
 			const source = post[locale] ?? post.ja;
 			bodies[locale] = text;
 			expect(actual, pathname).toEqual({
+				actions: {
+					ignored: true,
+					sourceLanguage:
+						locale === "ja"
+							? "日本語の原稿"
+							: fallback
+								? "Japanese original"
+								: "English translation",
+					sourcePath: source.file,
+					edit: `https://github.com/necofuryai/necofuryai.dev/edit/main/src/content/posts/${source.file.split("/").map(encodeURIComponent).join("/")}`,
+					favorites:
+						"https://www.google.com/preferences/favorites?q=necofuryai.dev",
+					shareUrl: fallback ? ja : href,
+					shareTitle: source.title,
+				},
 				hasViewCount: false,
 				locale,
 				title: source.title,
