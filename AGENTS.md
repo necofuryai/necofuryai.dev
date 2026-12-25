@@ -1,69 +1,92 @@
 # AGENTS.md
 
-necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. See [README.md](README.md) for licenses and Fuwari credits.
+necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. The [Bits API](worker/index.ts) stores reactions in D1. See [README.md](README.md) for licenses and Fuwari credits.
 
 ## Non-negotiable guardrails
 
 - **Commissioned artwork.** The banner (`siteConfig.banner`) and avatar (`profileConfig.avatar`) by こでびる are outside the repository licenses. Their terms forbid input to generative AI.
-  - Never read, screenshot, attach, upload or pass originals or derivatives to any subagent, tool or service. This includes `src/assets/images/witch-banner.webp` and `witch-avatar.webp`, `public/og/`, `public/favicon/`, `dist/_astro/witch-*`, `dist/og/`, `dist/favicon/`, `node_modules/.astro/assets/witch-*`, crops, Playwright artifacts and pages rendered with the artwork.
-  - Never set `SITE_ASSETS_SOURCE` to `local` or `r2`. Before `pnpm preview`, `pnpm test:ui` or any browser inspection, run `pnpm build` yourself with placeholders (the default) in the same session. Use only that build and a server you start yourself.
-  - For real artwork, check only file metadata, hashes and dimensions. Ask the user to inspect it visually.
-- **Live `.env*` files.** Astro/Vite (`dev`, `start`, `check`, `type-check`, `build`, `preview`, `test:ui`) and `pnpm fetch-playlists` load these files when present. Require user authorization for the exact file and purpose. Without it, run only non-Astro/Vite checks.
-  - For a requested playlist refresh with credentials already exported, run `node scripts/fetch-playlists.mjs` directly to avoid loading `.env`.
-- **Production.** Deploy only through Workers Builds. Never run `wrangler deploy` on a local build, which would ship placeholders.
+  - Never read, screenshot, attach, upload or pass originals or derivatives to any subagent, tool or service. This includes `.site-assets/`, `src/assets/images/witch-banner.webp`, `src/assets/images/witch-avatar.webp`, `public/og/`, `public/favicon/`, `dist/_astro/witch-*`, `dist/og/`, `dist/favicon/`, `node_modules/.astro/assets/witch-*`, crops, Playwright artifacts and pages rendered with the artwork.
+  - Never set `SITE_ASSETS_SOURCE` to `local` or `r2`. Before `pnpm preview`, `pnpm dev:worker`, `pnpm test:ui` or any browser inspection, run `pnpm build` yourself with placeholders (the local default) in the same session. Use only that build and a server you start yourself.
+  - For real artwork, check only metadata, hashes and dimensions. Ask the user to inspect it visually.
+- **Live `.env*` and `.dev.vars*` files.** Require user authorization for each file and purpose, including indirect access.
+  - Astro/Vite (`dev`, `start`, `check`, `type-check`, `build`, `preview`, `test:ui`) loads `.env*` files when present. In that case, skip the Astro/Vite commands unless authorized.
+  - `pnpm fetch-playlists` loads `.env` if present. For a requested refresh with credentials already exported, run `node scripts/fetch-playlists.mjs` directly.
+  - The [local launcher](scripts/local-worker.mjs) for `check:worker`, `test:worker` and `dev:worker` isolates Wrangler with an empty env file and local bindings. Direct Wrangler commands can load live files.
+- **Production.** Deploy only through Workers Builds. Never run `wrangler deploy` on a local build, which would ship placeholders. Never use production D1 for local development or previews.
 - **Playlist PRs.** Approve refresh workflows only on explicit request. Never close or reopen the PR.
-- **Dependabot PRs.** Never repair or push a lockfile manually on the bot's branch. Extra commits stop rebases. Post `@dependabot recreate` as a human user only with explicit authorization.
+- **Dependabot PRs.** Never repair or push a lockfile manually on the bot's branch. Extra manual commits stop rebases. Post `@dependabot recreate` as a human user only with explicit authorization.
 
 ## Commands
 
-- Use Node.js `>=22.23.4` and the pnpm version pinned by `packageManager` in [package.json](package.json). `pmOnFail: ignore` keeps the lockfile readable by GitHub but disables automatic version switching.
-- `pnpm dev` serves drafts. `pnpm new-post <slug>` creates a draft in `src/content/posts/`.
+Use Node.js `>=22.23.4` and the pnpm version pinned by `packageManager` in [package.json](package.json). `pmOnFail: ignore` keeps the lockfile readable by GitHub but disables automatic version switching.
+
+- Create drafts with `pnpm new-post <slug>` or `pnpm new-bit <slug>`. Preview drafts with `pnpm dev`.
+- Run `pnpm check:markdown` on published content. Add `--include-drafts` while writing.
 - Verify search with `pnpm build && pnpm preview`. Pagefind indexes `dist/` only at build time.
 
 ## Pre-release checks
 
-Before declaring work complete or opening a PR, pass every check allowed by the [guardrails](#non-negotiable-guardrails). Report command results and explain any skips.
+Before declaring work complete or opening a PR, pass every check allowed by the [guardrails](#non-negotiable-guardrails). Report results and explain skips.
 
-| Checks | Commands |
+| Scope | Commands |
 | --- | --- |
-| Without Astro/Vite | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs`, `pnpm exec biome ci .` |
-| With Astro/Vite | `pnpm check`, `pnpm type-check`, `pnpm build`, `pnpm test:ui` |
+| Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
+| Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
+| Code quality | `pnpm exec biome ci .` (avoid `pnpm lint`, which rewrites files) |
+| Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `pnpm build`, `pnpm test:ui` |
 
-- Do not substitute `pnpm lint` for the Biome check. It rewrites files.
-- CI runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
-- PRs must be up to date with `main` and pass `CI OK`, `quality`, `Dependency Review` and `Dependabot Auto-merge Policy`. Branch protection also applies to administrators.
-- **Use separate tool calls for CI verification and merging**, even when scripting. Wait for a read-only call to confirm that CI passed for the current PR head SHA. Then merge in a new call with that SHA as the expected head. If the head changes, verify CI again.
-- `Build and Check` and `Code quality` run on PRs only. After Workers Builds succeeds for the current `main`, [Production smoke](.github/workflows/production-smoke.yml) checks HTTP status and content type without downloading pages or artwork. It can also be run manually on `main` after a successful deployment. It is not a PR requirement.
+[CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 
-### UI smoke tests
+### UI tests
 
-- In `tests/ui/routes.ts`, cover new routes in both languages via `cases` (`japanesePages` for paired routes). Test non-HTML and error routes separately.
-- Preserve coverage. Assert against the DOM, geometry, served files and responses. No pixel diffs or committed baseline images.
-- For layout changes, inspect desktop, mobile and dark mode and add semantic assertions for important behavior. No saved screenshots needed.
-- Playwright starts `pnpm preview`. Run both projects with `pnpm test:ui`. Use `--project=desktop` (Chromium), `--project=webkit` (WebKit) or `--grep <pattern>` to narrow a diagnostic run. CI builds once and runs UI interactions and layout checks in both browsers. Keep checks of raw HTTP responses in `tests/ui/discovery.spec.ts`. They run once in the desktop project.
-- Playlists smoke tests run in both browsers. Use `@playlist-chromium` for the extra Chromium flows and `@playlist-detail` for on-demand coverage. After playlist changes, run `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` against the placeholder build to include both groups in both browsers.
-
-### Feeds
-
-For feed changes, validate `dist/rss.xml` and `dist/en/rss.xml` as XML. Verify promotion disclosure in `tests/unit/rss-content.test.mjs` and in `dist/rss.xml` when a published post has `promotion: true`.
+- Cover new routes in both languages in [routes.ts](tests/ui/routes.ts) via `cases` (`japanesePages` for paired pages). Test errors and non-HTML routes separately.
+- Preserve coverage. Assert on the DOM, geometry, files and responses. For layout changes, inspect desktop, mobile and dark mode and add semantic assertions. No saved screenshots needed. No pixel diffs or committed baseline images.
+- Playwright starts `pnpm preview` for Chromium (`desktop`) and WebKit (`webkit`). Use `--project=desktop`, `--project=webkit` or `--grep <pattern>` for diagnosis. Keep raw HTTP checks in [discovery.spec.ts](tests/ui/discovery.spec.ts), which runs once in `desktop`.
+- Both projects cover basic playlist playback. Use `@playlist-chromium` for extra Chromium flows and `@playlist-detail` for on-demand tests. After playlist changes, run `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` for all scenarios in both browsers.
 
 ## Commit messages and pull requests
 
-Write commit subjects and PR titles in English using Conventional Commits. Write PR bodies in Japanese.
+- Use English Conventional Commits for commit subjects and PR titles. Use `<type>: <description>` with `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`. Optional scopes use lowercase kebab-case, e.g. `fix(navbar): close the search panel on navigation`.
+- Write PR bodies in Japanese. Follow the [PR template](.github/pull_request_template.md) for rationale and check results.
+- PRs must be up to date with `main` and pass `CI OK`, `quality`, `Dependency Review` and `Dependabot Auto-merge Policy`. Branch protection also applies to administrators.
+- **Use separate tool calls for CI verification and merging**, even when scripting. For an authorized merge, confirm all required checks passed for the current PR head SHA in a read-only call. Then merge in a new call with that SHA as the expected head. If the head changes, verify CI again.
+- `Build and Check` and `Code quality` run on PRs only. [Production smoke](.github/workflows/production-smoke.yml) checks status and content type via `HEAD` after Workers Builds succeeds for the current `main`. It also supports manual runs on deployed `main`.
 
-- Default to `<type>: <description>`. Use `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`.
-- Scopes are optional and use lowercase kebab-case, e.g. `fix(navbar): close the search panel on navigation`.
+## Publishing rules
+
+### Content and languages
+
+- Read [docs/languages.md](docs/languages.md) before translating or changing language rules. Pair each original under `src/content/posts/` or `src/content/bits/` with the same relative path under its `en/` directory. Start translations with `lang: en` and `draft: true`.
+- Exclude drafts from production. Use the original's publication date, tags and post category. Leave `prevTitle`, `prevSlug`, `nextTitle` and `nextSlug` to [getSortedPosts()](src/utils/content-utils.ts).
+- Each Bit is one thread. Preserve its `bitId` across renames and translations. Separate nonempty parts with a standalone `<!-- thread -->`.
+- Preserve Japanese URLs. English routes in `src/pages/en/` reuse the same templates. Pass `getLocale(Astro.url)` to `i18n()` and Svelte islands. Use `localizedPath()` and trailing slashes for internal page links. Leave asset URLs unchanged.
+- Build GitHub edit links from the displayed manuscript's file path. English fallback pages use Japanese canonical and share URLs. Exclude them from English search, RSS and the sitemap.
+- Keep `force_language: "ja"` in `pagefind.yml` and filter search by the `language` on `main`.
+
+### Markdown and RSS
+
+- Keep `markdown.processor` on `unified()` in `astro.config.mjs` for custom remark/rehype plugins. Use standalone `::github{repo="owner/repo"}` cards. An unclosed `:::github` swallows subsequent blocks. See [docs/diagrams.md](docs/diagrams.md) for interactive diagrams.
+- RSS uses `markdown-it` and `sanitize-html` in [rss-content.mjs](src/utils/rss-content.mjs) and [rss.xml.ts](src/pages/rss.xml.ts). Match the site's directives, admonitions, thread boundaries, `promotion: true` disclosures and `rel="sponsored nofollow noopener"` for `SPONSORED_LINK_DOMAINS`.
+- Include all published posts and Bits in each language's feed, one item per thread. The sitemap filter reads English feed permalinks. Update it if feed coverage changes.
+- For feed changes, validate `dist/rss.xml` and `dist/en/rss.xml` as XML. Check promotion disclosure in `tests/unit/rss-content.test.mjs` and in generated feeds containing promoted entries.
+
+### Bits and D1
+
+- Follow [docs/bits-reactions.md](docs/bits-reactions.md) for reactions, ranking, bindings and migrations. Route `/api/bits` and `/api/bits/*` to the Worker first. Keep other routes asset-first.
+- Only published originals belong in the [catalog](src/pages/api/bits/catalog.json.ts). Both languages share reactions for the entire thread. With an empty catalog, `HEAD /api/bits/ranking` skips D1.
+- Playwright uses fixtures on the static preview. To test cookies and local D1 with a published Japanese Bit, enable the UI at build time with `PUBLIC_BITS_REACTIONS=true pnpm build`, then run `pnpm dev:worker`.
 
 ## Task-specific references
 
 ### Banner and avatar
 
-- Keep only the gitignored `witch-banner.webp` and `witch-avatar.webp` in `src/assets/images/`. `ImageWrapper` publishes every raster under `src/`.
+- Keep images and covers under `src/`. Root-relative paths bypass WebP and `srcset`.
+- Keep only the gitignored `witch-banner.webp` and `witch-avatar.webp` in `src/assets/images/`. `ImageWrapper` can publish every raster under `src/`.
 - Preserve the contractual text credit in the footer and `profileConfig.credit`. Link only the artist's name to their X profile, leaving the label outside the link.
 
 Read [docs/site-assets.md](docs/site-assets.md) before replacing artwork, accessing the R2 bucket, its token or Workers Builds secrets, or editing the following.
 
-- `scripts/prepare-site-assets.mjs`, `scripts/site-assets.mjs` (including `og.crop`), `scripts/check-published-assets.mjs`, `ImageWrapper` or favicons
+- `scripts/prepare-site-assets.mjs`, `scripts/site-assets.mjs` (including `og.crop`), `scripts/check-published-assets.mjs`, `ImageWrapper`, favicons or [social cards](docs/site-assets.md#article-cards)
 - `#banner-credit`, `#banner-wrapper`, `BANNER_HEIGHT`, `BANNER_HEIGHT_EXTEND`, `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT`, `banner.position` or navbar height (`h-[4.5rem]`)
 
 ### Navbar
@@ -83,32 +106,20 @@ Read [docs/dependencies.md](docs/dependencies.md) before any of these tasks.
 
 - Update or remove packages, change `overrides` or `audit.ignore` in `pnpm-workspace.yaml`, or change `engines.node`. Raise the Node.js floor with the Astro update that raises its CLI minimum.
 - Review or merge a Dependabot PR, handle a `@playwright/test` bump, fix a transitive alert manually or investigate `dependency_file_not_resolvable` or `ERR_PNPM_BROKEN_LOCKFILE`.
-- Edit `.github/workflows/{dependabot-automerge,dependabot-advisory-review,advisory-canary-fixture,dependency-review}.yml` or `.github/claude/advisory-permissions.json`.
+- Edit `.github/workflows/{autofix,dependabot-automerge,dependabot-advisory-review,advisory-canary-fixture,dependency-review}.yml`, `scripts/ci/autofix.mjs` or `.github/claude/advisory-permissions.json`.
 
 ### Vendored Cloudflare skills
 
 Before editing a vendored file in `.claude/skills/` or when `pnpm diff-skills` marks one `更新`, follow “Cloudflare の更新を取り込む手順” in [.claude/skills/README.md](.claude/skills/README.md). Record changes under “このリポジトリでの変更点” for manual review.
 
-## Implementation rules
-
-### Content and languages
-
-- Exclude `draft: true` posts from production. Leave `prevTitle`, `prevSlug`, `nextTitle` and `nextSlug` to `getSortedPosts()` in `src/utils/content-utils.ts`.
-- Keep images and covers under `src/`. Paths starting with `/` bypass WebP and `srcset`.
-- Read [docs/languages.md](docs/languages.md) before adding translations or changing language rules. Pair `src/content/posts/<slug>.md` with `src/content/posts/en/<slug>.md`. The original controls order, tags and category. Only published translations get English RSS and sitemap entries.
-- Preserve Japanese URLs. English routes in `src/pages/en/` reuse the same templates. Pass `getLocale(Astro.url)` to `i18n()` and Svelte islands. Use `localizedPath()` and trailing slashes for internal page links. Leave asset URLs unchanged.
-- Keep `force_language: "ja"` in `pagefind.yml` and filter search results by the `language` on `main`.
-
-### Markdown and RSS
-
-- Keep `markdown.processor` on `unified()` in `astro.config.mjs` for the custom remark/rehype plugins. Write GitHub cards as `::github{repo="owner/repo"}`. An unclosed `:::github` container swallows subsequent blocks.
-- RSS uses `markdown-it` and `sanitize-html` in `src/utils/rss-content.mjs` and `src/pages/rss.xml.ts`. Keep directives, admonitions, `promotion: true` disclosures and `rel="sponsored nofollow noopener"` for `SPONSORED_LINK_DOMAINS` in sync across both pipelines.
+## Frontend and tooling
 
 ### Swup and analytics
 
 - Use Swup for same-language visits, including About. Load a new document on language changes. Swup replaces only `main` and `#toc`, leaving the navbar, sidebar and mobile footer in place.
 - Make scripts safe to rerun. `reloadScripts` re-executes page scripts, including those inlined only at build time (import-free, under 4 KiB). Guard document listeners with `data-*-ready` on `document.documentElement` as in `src/components/misc/Markdown.astro`. Swup dispatches `swup:enable` dynamically.
 - Emit GA4 only in production with `PUBLIC_GA_MEASUREMENT_ID`. Keep `data-swup-ignore-script` in `Layout.astro` and GA4 history tracking off. The first `page_view` is automatic. Send it manually on `astro:page-load` for Swup visits.
+- [Related posts](docs/post-discovery.md) use manuscript metadata. View counts and popular posts use a build-time GA4 report only on Workers Builds for `main`. Local and PR builds need no GA4 credentials.
 - For tracker changes, update both `src/content/spec/privacy.md` and `src/content/spec/en/privacy.md`.
 
 ### Svelte configuration

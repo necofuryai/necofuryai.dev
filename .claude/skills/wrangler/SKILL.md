@@ -3,8 +3,6 @@ name: wrangler
 description: Run or troubleshoot Wrangler CLI commands in existing projects that still have a wrangler.jsonc, wrangler.json, or wrangler.toml file, including local development, Previews, deployment, and resource management. Cloudflare CLI (cf) 1.0 is the recommended default for all new applications, and existing Wrangler projects are advised to attempt migrating to cf with cf migrate.
 ---
 
-> **Modified by necofuryai:** this file is a modified copy of [`skills/wrangler/SKILL.md`](https://github.com/cloudflare/skills/blob/main/skills/wrangler/SKILL.md) from [cloudflare/skills](https://github.com/cloudflare/skills), licensed under the [Apache License 2.0](../LICENSE). The "Edit config or add a binding" row notes that `config-schema.json` is absent in this repository. See "このリポジトリでの変更点" in [`../README.md`](../README.md) for details.
-
 # Wrangler CLI
 
 Cloudflare CLI (`cf`) 1.0 is generally available and is the recommended default CLI for all Cloudflare projects, both new and existing. For new projects, projects with `cloudflare.config.ts`, or projects with no Cloudflare configuration, use `cf` instead: load the `cf-cli` skill if it is installed, or follow [Use cf with coding agents](https://developers.cloudflare.com/cf/agents/index.md). Do not add Wrangler to those projects.
@@ -26,7 +24,7 @@ Use the Cloudflare MCP `docs` tool if available, or fetch the relevant linked pa
 | Task | Source |
 | --- | --- |
 | Discover commands and flags, including resource management, deployments, rollback, and diagnostics | Project-local `wrangler --help` and `wrangler <command> --help`; [command reference](https://developers.cloudflare.com/workers/wrangler/commands/index.md) |
-| Edit config or add a binding | Installed `wrangler/config-schema.json` (usually under `node_modules`) — **absent in this repo**: wrangler is not a dependency and deploys run through Cloudflare's Git integration, so use the configuration reference instead; [configuration reference](https://developers.cloudflare.com/workers/wrangler/configuration/index.md) |
+| Edit config or add a binding | Installed `wrangler/config-schema.json` (usually under `node_modules`); [configuration reference](https://developers.cloudflare.com/workers/wrangler/configuration/index.md) |
 | Deploy a framework application | [Framework guides](https://developers.cloudflare.com/workers/framework-guides/index.md); follow the guide for the project's existing framework and adapter |
 | Migrate an application to Workers when requested | [Pages to Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/index.md); [Vercel to Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/vercel-to-workers/index.md) |
 | Configure staging or production | [Environments](https://developers.cloudflare.com/workers/wrangler/environments/index.md) |

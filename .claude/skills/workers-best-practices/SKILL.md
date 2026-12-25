@@ -3,7 +3,7 @@ name: workers-best-practices
 description: Cloudflare Workers best practices for production applications. Use when writing, reviewing, or configuring Workers.
 ---
 
-> **Modified by necofuryai:** this file is a modified copy of [`skills/workers-best-practices/SKILL.md`](https://github.com/cloudflare/skills/blob/main/skills/workers-best-practices/SKILL.md) from [cloudflare/skills](https://github.com/cloudflare/skills), licensed under the [Apache License 2.0](../LICENSE). The References table adds rows for the vendored `references/static-assets/` and `references/observability/`, and the paragraph after it notes that `config-schema.json` is absent in this repository. See "このリポジトリでの変更点" in [`../README.md`](../README.md) for details.
+> **Modified by necofuryai:** The References table adds links to the vendored Static Assets and Observability guides. See [このリポジトリでの変更点](../README.md#このリポジトリでの変更点). The [original skill](https://github.com/cloudflare/skills/blob/main/skills/workers-best-practices/SKILL.md) is licensed under the [Apache License 2.0](../LICENSE).
 
 Your knowledge of Cloudflare Workers APIs, types, and configuration may be outdated. **Prefer retrieval over pre-training** when writing or reviewing Workers code.
 
@@ -21,7 +21,7 @@ Read the sections relevant to the task:
 | [Static Assets](references/static-assets/README.md) | Build output and routing configuration, the asset binding, SPA and SSG routing, and caching or deployment issues |
 | [Observability](references/observability/README.md) | Choosing between Workers Logs, Traces, and exports; collection configuration, sampling, and missing-data checks |
 
-For missing evidence, consult [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/index.md) or find the affected product in the [Cloudflare docs directory](https://developers.cloudflare.com/directory/index.md). Use the installed Wrangler schema for config fields. **In this repo the schema is absent**: wrangler is not a dependency and deploys run through Cloudflare's Git integration, so there is no `node_modules/wrangler/config-schema.json`; fall back to the [Wrangler configuration reference](https://developers.cloudflare.com/workers/wrangler/configuration/index.md). A newer type package does not supersede the project's configured target.
+For missing evidence, consult [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/index.md) or find the affected product in the [Cloudflare docs directory](https://developers.cloudflare.com/directory/index.md). Use the installed Wrangler schema for config fields. A newer type package does not supersede the project's configured target.
 
 ## Keep Compatibility Dates Current
 

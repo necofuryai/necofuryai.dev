@@ -25,8 +25,9 @@ Wrangler のコマンド、設定、デプロイ操作を扱う場合だけ、�
 
 - 現在の構成は Workers Static Assets と observability を中心に扱う。
 - `wrangler.jsonc`、public headers、Astro の build output、Cloudflare Git integration の境界を確認する。
-- KV、D1、Queues、Durable Objects など、リポジトリで使っていない機能の資料は読み込まない。
-- ローカルの Wrangler package や schema が存在するとは仮定しない。
+- Bits のリアクション API では D1 を使う。バインディングやマイグレーションを確認するときは [Bits reactions](../../../docs/bits-reactions.md) を参照する。
+- KV、Queues、Durable Objects など、リポジトリで使っていない機能の資料は読み込まない。
+- Wrangler のバージョンは [package.json](../../../package.json) の `devDependencies` で固定している。設定項目とバインディングは、依存関係のインストール後に `node_modules/wrangler/config-schema.json` で確認する。
 - 仕様が変わり得る設定は、Cloudflare の公式ドキュメントで現在の挙動を確認する。
 
 ## 3. 安全に変更する

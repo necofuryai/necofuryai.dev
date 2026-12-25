@@ -32,32 +32,26 @@ Apache-2.0 第 4 条 (a) に従い、`cloudflare/skills` のルートにある�
 
 ## このリポジトリでの変更点
 
-配布元から取り込んだ 2 つの `SKILL.md` に加えた変更は、次の 3 点に限られる。
-Apache-2.0 第 4 条 (b) に従い、どちらのファイルにも変更した旨を明記している (下記 3)。
+配布元のファイルのうち、変更しているのは [workers-best-practices/SKILL.md](workers-best-practices/SKILL.md) だけである。
 
-1. `workers-best-practices/SKILL.md` の "References" 表に、同梱した `references/static-assets/` と `references/observability/` の 2 行を追記。
-2. 両方の `SKILL.md` に、Wrangler の設定を確認するときは公式ドキュメントを参照するよう追記。
-   このサイトは Cloudflare の Git 連携でデプロイしている。`wrangler` を `package.json` の依存関係に含めていないため、配布元の手順にある `node_modules/wrangler/config-schema.json` は手元にない。
-   `wrangler/SKILL.md` では "Retrieve What the Task Needs" 表の "Edit config or add a binding" 行に、`workers-best-practices/SKILL.md` では "References" 表に続く "Use the installed Wrangler schema for config fields." の直後に注記を入れた。
-   Cloudflare のスキルでは、リクエストで応答形式を指定できないエージェントでも Markdown 版を読めるように、ドキュメントの `…/index.md` に直接リンクしている。
-   `workers-best-practices/SKILL.md` の注記に追加したリンクもこの形式に合わせた。`wrangler/SKILL.md` では同じ行にある既存のリンクをそのまま使っている。
-3. 両 `SKILL.md` の frontmatter の直後に、necofuryai が変更した旨、`cloudflare/skills` でのファイルのパス、変更の概要、この節への参照を記した告知 (引用ブロック) を追加。
-   frontmatter の `name` と `description` はスキルを読み込むかどうかの判定に使われるため、手を入れていない。
-   告知は `**Modified by necofuryai:**` で始める。単体テスト `tests/unit/vendored-skills-notice.test.mjs` がこの文字列で告知の有無と位置を確かめる。
+1. 「References」表に、同梱した [Static Assets](workers-best-practices/references/static-assets/README.md) と [Observability](workers-best-practices/references/observability/README.md) の 2 行を追加した。
+2. Apache-2.0 第 4 条 (b) に従い、frontmatter の直後に `**Modified by necofuryai:**` で始まる変更告知を追加した。告知には変更の概要、配布元のファイル、ライセンス、この節へのリンクを含める。スキルの読み込みに使う `name` と `description` は変更しない。
 
-参照資料 (`references/` 以下) は配布元のファイルをそのまま同梱している。
-`workers-best-practices/references/configuration.md` にも手元の設定スキーマを参照する指示があるが、先に読む `SKILL.md` に上記 2 の注記があるため、資料は変更していない。
+[wrangler/SKILL.md](wrangler/SKILL.md) と両スキルの参照資料は、配布元のまま同梱している。
 
-Cloudflare はスキルごとに `references/skill-feedback.md` を用意している。`wrangler` と `workers-best-practices` の両方にこのファイルを同梱し、各 `SKILL.md` 末尾の "Skill feedback" 節から参照している。
-スキルの説明に誤りや古い情報、記載漏れがあるとユーザーから指摘された場合は、まず Cloudflare に報告するかを尋ねる。報告を希望した場合は、Issue のタイトルと本文をユーザーに見せ、承認を得てから `cloudflare/skills` に公開 Issue として投稿する。
+## スキルの利用とフィードバック
 
 両 `SKILL.md` は既存のプロジェクトにも Cloudflare CLI (`cf`) 1.0 を推奨している。`cf-cli` スキルは同梱していない。
 このリポジトリには `wrangler.jsonc` があり、`cloudflare.config.ts` がないため、引き続き `wrangler` スキルを使う。
 `wrangler/SKILL.md` の指示どおり、`cf migrate` はユーザーの承認を得た場合にのみ実行する。
 
+Wrangler のバージョンは [package.json](../../package.json) の `devDependencies` で固定している。両スキルとも、設定項目とバインディングはインストール済みの `node_modules/wrangler/config-schema.json` で確認する。
+
+各 `SKILL.md` 末尾の「Skill feedback」節から、同梱の `references/skill-feedback.md` を参照できる。
+配布元のスキルの説明に誤りや古い情報、記載漏れがあるとユーザーから指摘された場合は、まず Cloudflare に報告するかを尋ねる。報告を希望した場合は、Issue のタイトルと本文をユーザーに見せ、承認を得てから `cloudflare/skills` に公開 Issue として投稿する。
+
 ## Cloudflare の更新を取り込む手順
 
-これらのスキルでは、API のシグネチャを直接書かずに参照先を案内しているため、記述が古くなりにくい。
 更新を取り込むときは、まず同梱したファイルと `cloudflare/skills` の最新版を比較する。
 
 ```bash
@@ -66,8 +60,9 @@ pnpm diff-skills
 
 差分の内容も確認するには `pnpm diff-skills --diff` を実行する。
 
-2 つの `SKILL.md` はこのリポジトリで変更を加えているため、全文を比べると常に差分が出る。
-そこで、前回取り込んだ時点の元ファイルの Git blob SHA を `scripts/cloudflare-skills-manifest.mjs` の `LOCALLY_MODIFIED` に記録し、配布元の最新版の SHA と比較している。
+配布元のまま同梱したファイルは、全文を比較する。「差分」と表示されたら、`--diff` で変更内容を確認してから配布元の更新を取り込む。
+
+このリポジトリで変更を加えたファイルは、元ファイルの Git blob SHA を [マニフェスト](../../scripts/cloudflare-skills-manifest.mjs) の `LOCALLY_MODIFIED` に記録し、配布元の最新版の SHA と比較している。
 
 - **「改変」** と表示された場合、配布元のファイルは前回取り込んだ版と同じなので、対応は不要。
 - **「更新」** と表示された場合、Cloudflare がファイルを更新しているため、次の手順で取り込む。
