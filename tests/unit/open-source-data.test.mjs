@@ -28,9 +28,10 @@ test("a release links to its tag or version bump PR in the same repository", () 
 			continue;
 		}
 		if (status.state !== "released") continue;
-		assert.equal(
-			status.url,
-			new URL(`../releases/tag/${status.version}`, url).href,
-		);
+		// Biome prefixes CLI release tags with the scoped npm package name.
+		const tag = url.startsWith("https://github.com/biomejs/biome/")
+			? `@biomejs%2Fbiome@${status.version}`
+			: status.version;
+		assert.equal(status.url, new URL(`../releases/tag/${tag}`, url).href);
 	}
 });

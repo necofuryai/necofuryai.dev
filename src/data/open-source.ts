@@ -66,7 +66,15 @@ export const openSourceContributions = [
 			en: "Fixing false positives in useAnchorContent",
 		},
 		url: "https://github.com/biomejs/biome/pull/11876",
-		status: { state: "merged" },
+		status: {
+			state: "released",
+			message: {
+				ja: { before: "この修正は Biome ", after: " に含まれています。" },
+				en: { before: "This fix shipped in Biome ", after: "." },
+			},
+			version: "2.6.12",
+			url: "https://github.com/biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12",
+		},
 		summary: {
 			ja: "Astro、Vue、Svelte で、useAnchorContent が閉じタグを明示したカスタムコンポーネントをリンクの内容として認識しない不具合を報告し、修正しました。Astro の Image は子要素を描画しないため、alt などの属性からアクセシブルな名前を判定するようにしました。",
 			en: "I reported and fixed a bug in Biome’s useAnchorContent rule for Astro, Vue, and Svelte. The rule now counts custom components with explicit closing tags as link content. Since Astro’s Image component ignores its children, the rule checks attributes such as alt for an accessible name.",
