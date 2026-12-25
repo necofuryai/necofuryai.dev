@@ -1,12 +1,11 @@
 ---
 import BitCard from "@components/bits/BitCard.astro";
 import BitFilters from "@components/bits/BitFilters.svelte";
-import ShareMenu from "@components/bits/ShareMenu.svelte";
 import ContentTabs from "@components/ContentTabs.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { reactionIcons, shareIcons } from "@utils/bit-share-icons";
+import { reactionIcons } from "@utils/bit-reaction-icons";
 import { getSortedBits } from "@utils/content-utils";
 import { Icon } from "astro-icon/components";
 
@@ -25,5 +24,7 @@ const bits = await getSortedBits(locale);
 			</div>
 		)}
 	</BitFilters>
-	<ShareMenu client:load locale={locale} icons={shareIcons} />
+	<script>
+		import "@components/bits/bit-share";
+	</script>
 </MainGridLayout>

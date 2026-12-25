@@ -5,7 +5,7 @@ import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import PromotionNotice from "@components/PromotionNotice.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
-import { reactionIcons } from "@utils/bit-share-icons";
+import { reactionIcons } from "@utils/bit-reaction-icons";
 import type { LocalizedBit } from "@utils/localized-posts";
 import { bitPermalink, getBitUrlBySlug, localizedPath } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
@@ -89,18 +89,27 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 				</div>
 			)}
 			{!entry.data.draft && (
-				<button type="button" hidden data-share-url={bitPermalink(entry, locale, Astro.site)}
-					data-share-title={title} aria-label={text.shareBit(title)} aria-haspopup="dialog"
-					class="btn-plain ms-auto min-h-11 gap-1.5 rounded-lg px-3 text-sm font-medium">
-					<Icon name="material-symbols:share-outline-rounded" class="text-xl" aria-hidden="true" />
-					{text.share}
-				</button>
+				<bit-share lang={locale} class="ms-auto min-w-0 max-w-full text-end text-sm">
+					<button type="button" hidden data-share-title={title} data-share-url={bitPermalink(entry, locale, Astro.site)}
+						class="btn-plain group ms-auto min-h-[44px] gap-1.5 rounded-lg px-3 font-medium">
+						<Icon name="material-symbols:share-outline-rounded" class="text-xl group-data-[copy]:hidden" aria-hidden="true" />
+						<Icon name="material-symbols:content-copy-rounded" class="hidden text-xl group-data-[copy]:block" aria-hidden="true" />
+						<span aria-live="polite" />
+					</button>
+					<p aria-live="polite" class="text-75" />
+					<input type="url" readonly hidden aria-label={text.shareUrl}
+						class="mt-1 h-11 w-full min-w-0 rounded-lg bg-[var(--page-bg)] px-3 text-base text-75" />
+				</bit-share>
 			)}
 		</footer>
 	)}
 </article>
 
 <style>
+	bit-share :is(button, input):focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
 	.bit-title::before {
 		content: "";
 		position: absolute;

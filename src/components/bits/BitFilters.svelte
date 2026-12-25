@@ -10,8 +10,8 @@ import {
 	filterBits,
 	parseBitFilters,
 } from "../../utils/bit-filters";
+import type { reactionIcons } from "../../utils/bit-reaction-icons";
 import { getRanking, getReactions, ReactionError, type ReactionItem } from "../../utils/bit-reactions";
-import type { reactionIcons } from "../../utils/bit-share-icons";
 import ReactionBar from "./ReactionBar.svelte";
 
 type Card = {

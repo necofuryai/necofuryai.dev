@@ -83,17 +83,18 @@ const links = shareLinks(entry.data.title, permalink.href);
 </footer>
 
 <script>
+import { nativeShareData } from "@utils/share";
+
 class PostShare extends HTMLElement {
 	connectedCallback() {
 		const button = this.querySelector("button");
 		const links = this.querySelector("div");
-		if (!button || !links || typeof navigator.share !== "function") return;
+		if (!button || !links) return;
 		const { shareTitle: title, shareUrl: url } = button.dataset;
 		if (!title || !url) return;
 
-		// Some apps drop the title if the URL is passed separately.
-		const data = { title, text: `${title}\n${url}` };
-		if (navigator.canShare?.(data) === false) return;
+		const data = nativeShareData(title, url);
+		if (!data) return;
 		this.querySelector(":scope > span")?.setAttribute("hidden", "");
 		links.hidden = true;
 		button.hidden = false;

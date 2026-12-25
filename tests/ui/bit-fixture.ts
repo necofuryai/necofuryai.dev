@@ -47,7 +47,20 @@ export function reactionItem(
 	};
 }
 
-// Keep the real filter, sharing and reaction islands. Only replace the
+export async function mockUrlCopy(page: Page) {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "share", { value: undefined });
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (url: string) => {
+					document.documentElement.dataset.copied = url;
+				},
+			},
+		});
+	});
+}
+
+// Keep the real filter, sharing and reaction controls. Only replace the
 // manuscripts in the static slot so the suite also works on an empty blog.
 export async function sampleList(page: Page, { reactions = false } = {}) {
 	await page.route(
@@ -70,8 +83,12 @@ export async function sampleList(page: Page, { reactions = false } = {}) {
 					<details data-thread hidden><summary>続きを表示</summary></details></div>
 					<footer class="mt-4 flex flex-wrap items-center gap-2">
 						${reactions ? '<div data-bit-reactions class="min-w-0 max-w-full empty:hidden"></div>' : ""}
-						<button type="button" hidden data-share-title="Bit ${index}"
-							data-share-url="${SITE_ORIGIN}/bits/b${index}/">Share ${index}</button>
+						<bit-share lang="${pathname.startsWith("/en/") ? "en" : "ja"}" class="ms-auto min-w-0 max-w-full text-end text-sm">
+							<button type="button" hidden data-share-title="Bit ${index}" class="btn-plain min-h-[44px]"
+								data-share-url="${SITE_ORIGIN}/bits/b${index}/"><span aria-live="polite"></span></button>
+							<p aria-live="polite"></p>
+							<input hidden readonly type="url" class="w-full min-w-0" />
+						</bit-share>
 					</footer>
 				</article>`;
 			}).join("");
