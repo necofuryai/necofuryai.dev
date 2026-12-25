@@ -29,6 +29,8 @@ The **Bits** link on the post list opens `/bits/` (あたらしいインター�
 
 Each thread has one permalink and one feed item per published language. RSS renders all parts with horizontal rules at the boundaries identified by the Markdown processor. Pagefind indexes the title and full body of each published detail page. List cards, controls and untranslated English pages stay out of search. An English fallback displays the Japanese original and uses its canonical URL, share links and [social image](site-assets.md#article-cards).
 
+On both the list and detail pages, [Share](../src/components/bits/bit-share.ts) opens the device’s share sheet with the Bit’s title and canonical URL. If sharing is unavailable or fails, the button changes to **Copy URL**. Cancelling the share sheet keeps **Share** available. If the browser blocks clipboard access, readers can copy the selected URL manually.
+
 ## Other pages
 
 - About and Privacy use `src/content/spec/` and `src/content/spec/en/`. About also uses the localized descriptions in `src/data/`. Keep the author’s identity and links consistent.

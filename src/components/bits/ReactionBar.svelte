@@ -4,8 +4,8 @@ import { onMount, tick } from "svelte";
 import { REACTIONS, type Reaction } from "../../constants/reactions";
 import { bitText } from "../../i18n/bits";
 import type { Locale } from "../../i18n/translation";
+import type { reactionIcons } from "../../utils/bit-reaction-icons";
 import { getReactions, ReactionError, type ReactionItem, setReaction } from "../../utils/bit-reactions";
-import type { reactionIcons } from "../../utils/bit-share-icons";
 import ReactionPicker from "./ReactionPicker.svelte";
 
 const { locale, icons, id, title, batch, refreshing = false, changed, unavailable }: {

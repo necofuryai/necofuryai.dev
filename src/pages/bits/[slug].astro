@@ -1,12 +1,10 @@
 ---
 import { render } from "astro:content";
 import BitCard from "@components/bits/BitCard.astro";
-import ShareMenu from "@components/bits/ShareMenu.svelte";
 import JsonLd from "@components/misc/JsonLd.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { shareIcons } from "@utils/bit-share-icons";
 import { getBitPaths } from "@utils/content-utils";
 import type { LocalizedBit } from "@utils/localized-posts";
 import { getBitCard } from "@utils/post-card";
@@ -47,5 +45,7 @@ const jsonLd = {
 		{bitText[locale].back}
 	</a>
 	<BitCard entry={entry} rendered={rendered} detail />
-	{!entry.data.draft && <ShareMenu client:load locale={locale} icons={shareIcons} />}
+	<script>
+		import "@components/bits/bit-share";
+	</script>
 </MainGridLayout>

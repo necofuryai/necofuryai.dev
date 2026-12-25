@@ -1,6 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { PAGE_SIZE } from "../../src/constants/constants";
-import { bitId, reactionItem, sampleList, test } from "./bit-fixture";
+import {
+	bitId,
+	mockUrlCopy,
+	reactionItem,
+	sampleList,
+	test,
+} from "./bit-fixture";
 import { SITE_ORIGIN } from "./routes";
 
 test.beforeEach(async ({ page }) => {
@@ -153,6 +159,7 @@ test("a late ranking cannot replace a newer tag match on the English list", asyn
 test("an unavailable ranking preserves reading, filters and sharing while reactions can be retried", async ({
 	page,
 }) => {
+	await mockUrlCopy(page);
 	const checkReads = await mockReads(
 		page,
 		{ path: "ranking?tag=Go&match=any&page=1" },
@@ -174,11 +181,11 @@ test("an unavailable ranking preserves reading, filters and sharing while reacti
 	await expect(cards.locator("[data-bit-reactions]")).toHaveText(["", ""]);
 	await cards.first().locator("summary").click();
 	await expect(cards.first().getByText("Next 0")).toBeVisible();
-	await page.getByRole("button", { name: "Share 0" }).click();
-	await expect(page.getByLabel("投稿のURL")).toHaveValue(
+	await page.getByRole("button", { name: "「Bit 0」のURLをコピー" }).click();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-copied",
 		`${SITE_ORIGIN}/bits/b0/`,
 	);
-	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: "AWS", exact: true }).click();
 	await expect(page).toHaveURL("/bits/?tag=Go&tag=AWS&tagSort=count");
 	await expect(cards.locator("h2")).toHaveText(titles([0, 1, 2]));

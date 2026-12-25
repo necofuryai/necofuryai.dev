@@ -4,7 +4,7 @@ import { onMount } from "svelte";
 import { REACTIONS, type Reaction } from "../../constants/reactions";
 import { bitText } from "../../i18n/bits";
 import type { Locale } from "../../i18n/translation";
-import type { reactionIcons } from "../../utils/bit-share-icons";
+import type { reactionIcons } from "../../utils/bit-reaction-icons";
 
 const { locale, icons, title, mine, choose, dismiss }: {
 	locale: Locale;
@@ -46,7 +46,7 @@ function move(event: KeyboardEvent, index: number) {
 	class="float-panel m-auto text-90">
 	<div class="flex items-center justify-between gap-2">
 		<h2 class="text-lg font-bold">{text.react}</h2>
-		<button type="button" class="btn-plain size-[44px] rounded-xl" aria-label={text.shareClose}
+		<button type="button" class="btn-plain size-[44px] rounded-xl" aria-label={text.closePicker}
 			onclick={() => dialog.close()}>
 			<Icon icon={icons.close} class="text-2xl" aria-hidden="true" />
 		</button>

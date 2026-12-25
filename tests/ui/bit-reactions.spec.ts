@@ -202,7 +202,7 @@ test("the English picker and seven counts fit on a narrow dark screen", async ({
 		),
 	).toBe(true);
 	await page.keyboard.press("Escape");
-	await expect(thread.getByRole("button", { name: "Share 0" })).toBeVisible();
+	await expect(thread.locator("button[data-share-url]")).toBeVisible();
 });
 
 test("blocked cookies and throttling leave the last confirmed counts intact", async ({
