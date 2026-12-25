@@ -2,12 +2,11 @@
 
 necofuryai の技術ブログです。日々の開発で得た知見や技術メモを公開しています。
 
-## 記事の誤り報告と修正提案
+## 記事の修正を提案する
 
-技術的な誤りや誤字脱字、リンク切れに気づいたら、[記事の誤り報告フォーム](https://github.com/necofuryai/necofuryai.dev/issues/new?template=01-article-correction.yml)からお知らせください。
+技術的な誤りや誤字脱字、リンク切れに気づいたら、記事末尾の「GitHub で修正を提案する」から原稿を編集し、Pull Request を送ってください。事前に Issue を立てる必要はありません。
 
-[記事の原稿](src/content/posts/)への Pull Request も歓迎します。誤字脱字などの小さな修正なら、事前に Issue を立てる必要はありません。
-開発環境の準備や提出前の確認事項は [CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください。
+修正の手順やサイトの不具合の報告先は [CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください。
 
 ## 技術スタック
 

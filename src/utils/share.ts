@@ -1,6 +1,6 @@
 // Compose links locally. The browser only contacts the chosen service when
 // the reader follows a link, and never sends the listing's query string.
-export function bitShareLinks(title: string, url: string) {
+export function shareLinks(title: string, url: string) {
 	return {
 		x: `https://x.com/intent/tweet?${new URLSearchParams({ text: title, url })}`,
 		bluesky: `https://bsky.app/intent/compose?${new URLSearchParams({ text: `${title}\n${url}` })}`,

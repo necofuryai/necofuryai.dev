@@ -13,6 +13,10 @@ The original controls the publication date, tags and category. These shared valu
 
 A missing or draft original hides both versions in production. Until an English translation is published, the English route labels the article as Japanese only, displays the original, and points its canonical URL to the Japanese page. Only translated pairs have alternate language links in the page head. English search excludes fallback pages.
 
+The [post footer](../src/components/PostActions.astro) shows the language and file path of the displayed manuscript and links to its GitHub editor. On an English fallback page, the controls stay in English and point to the Japanese manuscript and canonical URL.
+
+Share opens the device’s share sheet with the post title and canonical URL. If the Web Share API is unavailable or the browser blocks sharing, readers can use direct links to X and Hatena Bookmark. The [Google Favorites link](https://developers.google.com/search/docs/appearance/favorites) uses the same site domain in both languages.
+
 The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits in their own language, newest first. The sitemap uses the English feed’s permalinks to exclude untranslated detail pages. If you limit feed length, change the sitemap filter at the same time.
 
 ## Bits

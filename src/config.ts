@@ -11,6 +11,7 @@ import { AVATAR_FAVICONS } from "./utils/favicon.mjs";
 // The artist of the banner and the avatar, credited in the banner, the footer, and the profile
 const ILLUSTRATOR = { name: "こでびる", url: "https://x.com/kodebiru2" };
 const AUTHOR = { name: "necofuryai", alternateName: "ねこふりゃい" };
+export const repositoryUrl = "https://github.com/necofuryai/necofuryai.dev";
 
 export const siteConfig: SiteConfig = {
 	title: "necofuryai.dev",
@@ -52,7 +53,7 @@ export const navBarConfig: NavBarConfig = {
 		{
 			name: "GitHub",
 			icon: "fa6-brands:github",
-			url: "https://github.com/necofuryai/necofuryai.dev",
+			url: repositoryUrl,
 			external: true,
 		},
 	],

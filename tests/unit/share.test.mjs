@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bitShareLinks } from "../../src/utils/bit-share.ts";
+import { shareLinks } from "../../src/utils/share.ts";
 
 test("share links preserve the title and canonical URL without adding parameters", () => {
 	const title = "C++ & Go #1? 100% = 日本語 / 🐈";
 	const url = "https://necofuryai.dev/en/bits/a-1/";
-	const links = bitShareLinks(title, url);
+	const links = shareLinks(title, url);
 	for (const [key, endpoint, parameters] of [
 		["x", "https://x.com/intent/tweet", { text: title, url }],
 		[

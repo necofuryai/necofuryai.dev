@@ -3,8 +3,8 @@ import Icon from "@iconify/svelte";
 import { onMount } from "svelte";
 import { bitText } from "../../i18n/bits";
 import type { Locale } from "../../i18n/translation";
-import { bitShareLinks } from "../../utils/bit-share";
 import type { shareIcons } from "../../utils/bit-share-icons";
+import { shareLinks } from "../../utils/share";
 
 const { locale, icons }: { locale: Locale; icons: typeof shareIcons } = $props();
 const text = $derived(bitText[locale]);
@@ -19,7 +19,7 @@ const services = $derived([
 	["line", "LINE"],
 	["hatena", text.hatena],
 ] as const);
-const links = $derived(selected ? bitShareLinks(selected.title, selected.url) : undefined);
+const links = $derived(selected ? shareLinks(selected.title, selected.url) : undefined);
 
 onMount(() => {
 	// Each page owns a single dialog, including after a Swup visit. Sorting
@@ -49,7 +49,7 @@ async function copy() {
 		await navigator.clipboard.writeText(item.url);
 		if (selected === item) notice = "copied";
 	} catch {
-		if (selected !== item) return;
+		if (selected !== item || !input?.isConnected || !dialog?.open) return;
 		notice = "copyError";
 		input.focus();
 		input.select();

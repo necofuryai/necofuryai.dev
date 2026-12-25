@@ -69,8 +69,9 @@ This policy may change in response to changes in the law or the addition of new 
 necofuryai ([About](/en/about/), [GitHub](https://github.com/necofuryai)) operates this site.
 
 For questions about this policy or the handling of your information, contact [@necofuryai on X](https://x.com/necofuryai).
-You can also use [GitHub Issues](https://github.com/necofuryai/necofuryai.dev/issues) to report article errors, site bugs, and other issues you’re comfortable sharing publicly.
+To correct an article, select “Suggest an edit on GitHub” at the end of the post.
+Use the [GitHub bug report form](https://github.com/necofuryai/necofuryai.dev/issues/new?template=02-site-issue.yml) for problems with the site. Only include information you’re comfortable sharing publicly on GitHub.
 
 Effective July 19, 2026
 
-Last revised December 24, 2026
+Last revised December 25, 2026
