@@ -90,7 +90,7 @@ test("gitBlobSha matches git hash-object", () => {
 });
 
 test("every locally modified file records a blob SHA and is vendored", () => {
-	// 値が上流のその版と一致するか (2 つの値の取り違えを含む) は通信を要するため、差分検査
+	// 値が上流のその版と一致するかは通信を要するため、差分検査
 	// (skills-drift.yml) に任せる。ここでは通信なしで分かる誤りだけを検出する
 	const vendored = new Set(FILES.map(([local]) => local));
 	for (const [name, sha] of LOCALLY_MODIFIED) {
@@ -146,11 +146,19 @@ test("reports no drift when upstream matches apart from local modifications", ()
 	assert.match(result.stdout, /^一致 {3}LICENSE$/m);
 });
 
-test("exits with EXIT_DRIFT when an unmodified file changed upstream", () => {
-	const result = runCheck("diff");
-	assert.equal(result.status, EXIT_DRIFT, result.stderr);
-	assert.match(result.stdout, new RegExp(`^差分 {3}${TARGET} <- `, "m"));
-});
+// 改変を取り除いた SKILL.md も、参照資料と同じく全文の差分で更新を検出する。
+for (const [name, upstream] of FILES) {
+	if (name !== TARGET && !name.endsWith("/SKILL.md")) continue;
+	if (LOCALLY_MODIFIED.has(name)) continue;
+	test(`exits with EXIT_DRIFT when upstream changed the unmodified ${name}`, () => {
+		const result = runCheck("diff", { target: name });
+		assert.equal(result.status, EXIT_DRIFT, result.stderr);
+		assert.deepEqual(linesStartingWith(result.stdout, "差分"), [
+			`差分   ${name} <- ${upstream}`,
+		]);
+		assert.equal(linesStartingWith(result.stdout, "更新").length, 0);
+	});
+}
 
 for (const name of LOCALLY_MODIFIED.keys()) {
 	test(`exits with EXIT_DRIFT when upstream changed the locally modified ${name}`, () => {

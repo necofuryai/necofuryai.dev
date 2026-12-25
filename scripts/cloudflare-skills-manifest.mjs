@@ -68,7 +68,6 @@ export const FILES = [
 //   で取り出して改変を当て直す。左側 (記録済みの値) を渡せば旧版を取り出せるので、上流で何が変わったかを
 //   旧版と新版の比較で確かめられる。
 export const LOCALLY_MODIFIED = new Map([
-	["wrangler/SKILL.md", "eba29c6de2712aba52922da54945ad137980a764"],
 	[
 		"workers-best-practices/SKILL.md",
 		"8d9947d971b22f29c8b90b0758952e7a37672efa",
