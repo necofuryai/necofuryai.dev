@@ -8,9 +8,12 @@ This site uses Google Analytics 4, a service provided by Google LLC. It uses coo
 
 ### What Google receives and how the data is used
 
-When you visit a page, your browser sends the following information to Google LLC.
+As you browse the site and interact with its pages, your browser sends the following information to Google LLC.
 
 - The URL and title of the page you visit and the referring URL
+- How long the page was in focus
+- Whether you scrolled 90% of the way down the page
+- Clicks on external links and the destination URLs
 - Details about your device and browser, such as browser type, operating system, screen resolution, and language settings
 - A browser identifier stored in a cookie
 - Your IP address
@@ -39,6 +42,14 @@ When reactions are available, the first time you add a reaction the site assigns
 To prevent duplicates and let you undo reactions, the site stores the Bit ID, a hash specific to that Bit and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
 
 Select an emoji with a check mark again to remove your reaction and delete its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
+
+## Sharing posts and Bits
+
+When you choose an app or service from your device’s share menu, it receives the title and URL of the post or Bit.
+
+When you open a sharing link for X or Hatena Bookmark at the end of a post, your browser sends the post’s title and URL to that service. This happens even if you don’t post on X or save a bookmark.
+
+Selecting “Copy URL” on a Bit copies only the Bit’s URL to your device’s clipboard.
 
 ## Display preferences
 
