@@ -58,10 +58,9 @@ function waitForWrites(signal: AbortSignal) {
 	return new Promise<void>((resolve, reject) => {
 		const cancel = () => reject(signal.reason);
 		signal.addEventListener("abort", cancel, { once: true });
-		writes.then(() => {
-			signal.removeEventListener("abort", cancel);
-			resolve();
-		});
+		writes
+			.finally(() => signal.removeEventListener("abort", cancel))
+			.then(resolve, reject);
 	});
 }
 

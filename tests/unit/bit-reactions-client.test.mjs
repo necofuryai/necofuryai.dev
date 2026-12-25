@@ -201,6 +201,35 @@ test("a lost or inconsistent write response never replays or blocks the next ope
 	assert.equal(request.mock.callCount(), 4);
 });
 
+test("a failure while removing the abort listener rejects the waiting request", async (t) => {
+	const timeout = new AbortController();
+	const failure = new Error("listener cleanup failed");
+	t.mock.method(AbortSignal, "timeout", () => timeout.signal);
+	t.mock.method(timeout.signal, "removeEventListener", () => {
+		throw failure;
+	});
+	const request = t.mock.method(globalThis, "fetch", async () =>
+		Response.json(first),
+	);
+	await assert.rejects(setReaction(id, "heart", true), failure);
+	assert.equal(request.mock.callCount(), 0);
+});
+
+test("a failed write releases a queued read without passing on the write error", async (t) => {
+	const pending = Promise.withResolvers();
+	const request = t.mock.method(globalThis, "fetch", async (_url, init) =>
+		init.method === "PUT" ? pending.promise : Response.json({ items: [first] }),
+	);
+	const write = setReaction(id, "heart", true);
+	const read = getReactions([id], signal);
+	await new Promise((resolve) => setImmediate(resolve));
+	assert.equal(request.mock.callCount(), 1);
+	pending.reject(new TypeError("offline"));
+	await assert.rejects(write, /offline/);
+	assert.deepEqual(await read, [first]);
+	assert.equal(request.mock.callCount(), 2);
+});
+
 test("canceling a queued read leaves the pending write untouched", async (t) => {
 	const controller = new AbortController();
 	const pending = Promise.withResolvers();
