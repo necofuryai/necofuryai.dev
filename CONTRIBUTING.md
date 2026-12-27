@@ -54,7 +54,9 @@ Cloudflare へのデプロイ後は、日英の主要ページや RSS などが�
 | [Playlists の試聴や曲名の表示](docs/playlists.md#verification) | ビルド後に `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` を実行します。 |
 | [Bits のリアクション API](docs/bits-reactions.md#local-development) | `pnpm check:worker` で型を確認し、`pnpm test:worker` で一時的な D1 データベースを使ってテストします。サイトのビルドは不要です。 |
 
-UI テストの初回と Playwright の更新後は、`pnpm exec playwright install chromium webkit` でブラウザを用意してください。
+ローカルで `pnpm test:ui` を実行すると、テストの前に Playwright が必要な Chromium と WebKit を確認し、不足分だけをダウンロードします。初回や Playwright の更新後は、数百 MB のダウンロードが発生することがあります。
+
+ブラウザを自分で管理する場合は `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm test:ui` で自動取得を省略できます。CI では Playwright のコンテナに同梱されたブラウザを使います。
 
 ブラウザでリアクションを試す場合は、`draft: false` にした日本語の Bits 原稿を用意し、次の順に実行してください。
 

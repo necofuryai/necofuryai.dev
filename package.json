@@ -23,7 +23,7 @@
 		"diff-skills": "node scripts/diff-cloudflare-skills.mjs",
 		"format": "biome format --write .",
 		"lint": "biome check --write .",
-		"test:ui": "playwright test",
+		"test:ui": "node scripts/ensure-playwright-browsers.mjs && playwright test",
 		"test:unit": "node --test tests/unit/*.test.mjs",
 		"preinstall": "node scripts/check-package-manager.js"
 	},
