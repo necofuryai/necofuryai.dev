@@ -166,6 +166,26 @@ for (const item of cases) {
 	});
 }
 
+test("Swup does not refetch pages on language switch or preload hovered links", async ({
+	page,
+}) => {
+	const paths: string[] = [];
+	page.on("request", (request) => {
+		const path = new URL(request.url()).pathname;
+		if (request.method() === "GET" && path.endsWith("/")) paths.push(path);
+	});
+
+	await page.goto(markdownPath);
+	await waitForSwup(page);
+	await page.locator('.language-switch a[hreflang="en"]').click();
+	await expect(page).toHaveURL(`/en${markdownPath}`);
+	await waitForSwup(page);
+	await page.locator('#navbar a[aria-label="Archive"]').hover();
+	await page.locator('#navbar a[aria-label="Home"]').click();
+	await expectIndexable(page, "/en/");
+	expect(paths).toEqual([markdownPath, `/en${markdownPath}`, "/en/"]);
+});
+
 test("switching language follows the current Swup page, retains filters and loads the matching UI", async ({
 	page,
 }) => {
@@ -1165,7 +1185,6 @@ test("a motion change during a Swup request cancels the pending smooth scroll", 
 	await page.evaluate(() =>
 		window.scrollTo({ top: 1200, behavior: "instant" }),
 	);
-	// Avoid hovering the link, which would preload About before the visit.
 	await page.locator('#navbar a[aria-label="About"]').dispatchEvent("click");
 	await expect.poll(() => positions.jsonValue()).toEqual([0]);
 	await expect(page.locator("#page-height-extend")).toBeHidden();
@@ -2675,11 +2694,14 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 		homeLink.click(),
 	]);
 	await expect(html).toHaveAttribute("lang", "ja");
-	expect(await readJsonLd(page)).toMatchObject({
-		"@type": "WebSite",
-		name: "necofuryai.dev",
-		url: `${SITE_ORIGIN}/`,
-	});
+	// Swup updates the URL before the new page's head arrives.
+	await expect
+		.poll(() => readJsonLd(page))
+		.toMatchObject({
+			"@type": "WebSite",
+			name: "necofuryai.dev",
+			url: `${SITE_ORIGIN}/`,
+		});
 	await expect(page.locator("html")).toHaveAttribute(
 		"data-test-swup",
 		"active",

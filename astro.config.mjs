@@ -63,7 +63,7 @@ export default defineConfig({
 			},
 			smoothScrolling: true,
 			cache: true,
-			preload: true,
+			preload: false,
 			accessibility: true,
 			updateHead: true,
 			updateBodyClass: false,
