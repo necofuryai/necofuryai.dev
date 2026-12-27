@@ -633,7 +633,7 @@ for (const post of posts) {
 								? "Japanese original"
 								: "English translation",
 					sourcePath: source.file,
-					edit: `https://github.com/necofuryai/necofuryai.dev/edit/main/src/content/posts/${source.file.split("/").map(encodeURIComponent).join("/")}`,
+					edit: `https://github.com/necofuryai/necofuryai.dev/blob/main/src/content/posts/${source.file.split("/").map(encodeURIComponent).join("/")}`,
 					favorites:
 						"https://www.google.com/preferences/favorites?q=necofuryai.dev",
 					shareUrl: fallback ? ja : href,
