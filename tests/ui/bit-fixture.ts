@@ -15,7 +15,6 @@ export const test = base.extend({
 		try {
 			await use(page);
 		} finally {
-			// Swup can still be preloading a list as the test ends.
 			// Let any pending route.fetch() finish before the context closes.
 			await page.unrouteAll({ behavior: "wait" });
 		}
