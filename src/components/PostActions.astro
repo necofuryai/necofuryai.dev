@@ -24,7 +24,7 @@ const permalink = new URL(
 const postsRoot = "src/content/posts/";
 const source = entry.filePath?.startsWith(postsRoot) && {
 	path: entry.filePath.slice(postsRoot.length),
-	url: `${repositoryUrl}/edit/main/${entry.filePath.split("/").map(encodeURIComponent).join("/")}`,
+	url: `${repositoryUrl}/blob/main/${entry.filePath.split("/").map(encodeURIComponent).join("/")}`,
 	label: japanese ? "日本語の原稿" : sourceLanguage === "en" ? "English translation" : "Japanese original",
 };
 const favoritesUrl = `https://www.google.com/preferences/favorites?q=${encodeURIComponent(permalink.hostname)}`;
