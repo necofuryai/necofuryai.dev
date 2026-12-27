@@ -6,11 +6,12 @@ necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. Th
 
 - **Commissioned artwork.** The banner (`siteConfig.banner`) and avatar (`profileConfig.avatar`) by こでびる are outside the repository licenses. Their terms forbid input to generative AI.
   - Never read, screenshot, attach, upload or pass originals or derivatives to any subagent, tool or service. This includes `.site-assets/`, `src/assets/images/witch-banner.webp`, `src/assets/images/witch-avatar.webp`, `public/og/`, `public/favicon/`, `dist/_astro/witch-*`, `dist/og/`, `dist/favicon/`, `node_modules/.astro/assets/witch-*`, crops, Playwright artifacts and pages rendered with the artwork.
-  - Never set `SITE_ASSETS_SOURCE` to `local` or `r2`. Before `pnpm preview`, `pnpm dev:worker`, `pnpm test:ui` or any browser inspection, run `pnpm build` yourself with placeholders (the local default) in the same session. Use only that build and a server you start yourself.
+  - Explicitly set `SITE_ASSETS_SOURCE=placeholder` when preparing assets or building the site. Never set it to `local` or `r2`. [Asset preparation](scripts/site-assets.mjs) reads existing outputs before replacing them. If they may contain commissioned artwork, use an isolated copy without originals or generated assets.
+  - Before `pnpm preview`, `pnpm dev:worker`, `pnpm test:ui` or any browser inspection, run `SITE_ASSETS_SOURCE=placeholder pnpm build` yourself in the same session. Use only that build and a server you start yourself.
   - For real artwork, check only metadata, hashes and dimensions. Ask the user to inspect it visually.
 - **Live `.env*` and `.dev.vars*` files.** Require user authorization for each file and purpose, including indirect access.
   - Astro/Vite (`dev`, `start`, `check`, `type-check`, `build`, `preview`, `test:ui`) loads `.env*` files when present. In that case, skip the Astro/Vite commands unless authorized.
-  - `pnpm fetch-playlists` loads `.env` if present. For a requested refresh with credentials already exported, run `node scripts/fetch-playlists.mjs` directly.
+  - `pnpm fetch-playlists` loads `.env` if present. For a requested refresh, run `node scripts/fetch-playlists.mjs` directly only if the Apple Music credentials are already exported and the user has explicitly authorized their use for that refresh.
   - The [local launcher](scripts/local-worker.mjs) for `check:worker`, `test:worker` and `dev:worker` isolates Wrangler with an empty env file and local bindings. Direct Wrangler commands can load live files.
 - **Production.** Deploy only through Workers Builds. Never run `wrangler deploy` on a local build, which would ship placeholders. Never use production D1 for local development or previews.
 - **Playlist PRs.** Approve refresh workflows only on explicit request. Never close or reopen the PR.
@@ -20,20 +21,20 @@ necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. Th
 
 Use Node.js `>=22.23.4` and the pnpm version pinned by `packageManager` in [package.json](package.json). `pmOnFail: ignore` keeps the lockfile readable by GitHub but disables automatic version switching.
 
-- Create drafts with `pnpm new-post <slug>` or `pnpm new-bit <slug>`. Preview drafts with `pnpm dev`.
-- Run `pnpm check:markdown` on published content. Add `--include-drafts` while writing.
-- Verify search with `pnpm build && pnpm preview`. Pagefind indexes `dist/` only at build time.
+- Create drafts with `pnpm new-post <slug>` or `pnpm new-bit <slug>`. Authors can preview drafts with `pnpm dev`. Agents must limit browser inspection to the placeholder build, which excludes drafts.
+- Run `pnpm check:markdown` on published content. Use `pnpm check:markdown --include-drafts` to validate drafts.
+- Verify search with `SITE_ASSETS_SOURCE=placeholder pnpm build && pnpm preview`. Pagefind indexes `dist/` only at build time.
 
 ## Pre-release checks
 
-Before declaring work complete or opening a PR, pass every check allowed by the [guardrails](#non-negotiable-guardrails). Report results and explain skips.
+Before reporting local changes as complete or opening a PR, pass every check allowed by the [guardrails](#non-negotiable-guardrails). Report results and explain skips. Inspection-only requests do not require this suite.
 
 | Scope | Commands |
 | --- | --- |
 | Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
 | Code quality | `pnpm exec biome ci .` (avoid `pnpm lint`, which rewrites files) |
-| Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `pnpm build`, `pnpm test:ui` |
+| Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 
@@ -51,16 +52,18 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 - PRs must be up to date with `main` and pass `CI OK`, `quality`, `Dependency Review` and `Dependabot Auto-merge Policy`. Branch protection also applies to administrators.
 - **Use separate tool calls for CI verification and merging**, even when scripting. For an authorized merge, confirm all required checks passed for the current PR head SHA in a read-only call. Then merge in a new call with that SHA as the expected head. If the head changes, verify CI again.
 - `Build and Check` and `Code quality` run on PRs only. [Production smoke](.github/workflows/production-smoke.yml) checks status and content type via `HEAD` after Workers Builds succeeds for the current `main`. It also supports manual runs on deployed `main`.
+- Report a production smoke pass only after verifying that the `Check public routes` step succeeded for the deployed `main` SHA. A superseded run can finish successfully with that step skipped.
 
 ## Publishing rules
 
 ### Content and languages
 
-- Read [docs/languages.md](docs/languages.md) before translating or changing language rules. Pair each original under `src/content/posts/` or `src/content/bits/` with the same relative path under its `en/` directory. Start translations with `lang: en` and `draft: true`.
+- Read [docs/languages.md](docs/languages.md) before translating or changing language rules. English translations are optional. Keep the original's relative path under `src/content/posts/en/` or `src/content/bits/en/`. Start translations with `lang: en` and `draft: true`.
+- If a post declares a custom `slug`, prefix it with `en/` in the translation. Bits must omit the `slug` field in both languages.
 - Exclude drafts from production. Use the original's publication date, tags and post category. Leave `prevTitle`, `prevSlug`, `nextTitle` and `nextSlug` to [getSortedPosts()](src/utils/content-utils.ts).
 - Each Bit is one thread. Preserve its `bitId` across renames and translations. Separate nonempty parts with a standalone `<!-- thread -->`.
 - Preserve Japanese URLs. English routes in `src/pages/en/` reuse the same templates. Pass `getLocale(Astro.url)` to `i18n()` and Svelte islands. Use `localizedPath()` and trailing slashes for internal page links. Leave asset URLs unchanged.
-- Build GitHub edit links from the displayed manuscript's file path. English fallback pages use Japanese canonical and share URLs. Exclude them from English search, RSS and the sitemap.
+- Link “Suggest an edit on GitHub” to the displayed manuscript's source file at `/blob/main/<path>` in the repository. English fallback pages use Japanese canonical and share URLs. Exclude them from English search, RSS and the sitemap.
 - Keep `force_language: "ja"` in `pagefind.yml` and filter search by the `language` on `main`.
 
 ### Markdown and RSS
@@ -74,7 +77,7 @@ Before declaring work complete or opening a PR, pass every check allowed by the 
 
 - Follow [docs/bits-reactions.md](docs/bits-reactions.md) for reactions, ranking, bindings and migrations. Route `/api/bits` and `/api/bits/*` to the Worker first. Keep other routes asset-first.
 - Only published originals belong in the [catalog](src/pages/api/bits/catalog.json.ts). Both languages share reactions for the entire thread. With an empty catalog, `HEAD /api/bits/ranking` skips D1.
-- Playwright uses fixtures on the static preview. To test cookies and local D1 with a published Japanese Bit, enable the UI at build time with `PUBLIC_BITS_REACTIONS=true pnpm build`, then run `pnpm dev:worker`.
+- Playwright uses fixtures on the static preview. To test cookies and local D1 with a published Japanese Bit, enable the UI at build time with `SITE_ASSETS_SOURCE=placeholder PUBLIC_BITS_REACTIONS=true pnpm build`, then run `pnpm dev:worker`.
 
 ## Task-specific references
 
@@ -106,7 +109,7 @@ Read [docs/dependencies.md](docs/dependencies.md) before any of these tasks.
 
 - Update or remove packages, change `overrides` or `audit.ignore` in `pnpm-workspace.yaml`, or change `engines.node`. Raise the Node.js floor with the Astro update that raises its CLI minimum.
 - Review or merge a Dependabot PR, handle a `@playwright/test` bump, fix a transitive alert manually or investigate `dependency_file_not_resolvable` or `ERR_PNPM_BROKEN_LOCKFILE`.
-- Edit `.github/workflows/{autofix,dependabot-automerge,dependabot-advisory-review,advisory-canary-fixture,dependency-review}.yml`, `scripts/ci/autofix.mjs` or `.github/claude/advisory-permissions.json`.
+- Edit `.github/dependabot.yml`, `.github/workflows/{autofix,dependabot-automerge,dependabot-advisory-review,advisory-canary-fixture,dependency-review}.yml`, `scripts/ci/autofix.mjs`, `scripts/ci/evaluate-automerge-policy.mjs` or `.github/claude/advisory-permissions.json`.
 
 ### Vendored Cloudflare skills
 
