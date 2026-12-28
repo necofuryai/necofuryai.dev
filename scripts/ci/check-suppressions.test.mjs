@@ -11,7 +11,85 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { suppressionLines } from "./check-biome-suppressions.mjs";
+import { suppressionLines } from "./check-suppressions.mjs";
+
+test("rejects TypeScript suppressions and allows enabling type checks", () => {
+	const source = [
+		"// @ts-check",
+		"// @ts-nocheck",
+		"/// @TS-NOCHECK: file",
+		"// @ts-ignore: reason",
+		"///@ts-expect-error TS2322",
+		"/* @ts-ignore */",
+		"/** @ts-expect-error: invalid argument */",
+		"/*",
+		" * @ts-expect-error */",
+		"export const n = 1;",
+	].join("\r\n");
+	for (const ext of ["ts", "js", "mts", "cts", "mjs", "cjs", "tsx", "jsx"]) {
+		assert.deepEqual(
+			suppressionLines(`source.${ext}`, source),
+			[2, 3, 4, 5, 6, 7, 9],
+			ext,
+		);
+	}
+});
+
+test("distinguishes TypeScript comments from examples in test code", () => {
+	const source = [
+		"// @ts-check",
+		"// A test for @ts-ignore and @ts-expect-error",
+		'const example = "// @ts-nocheck";',
+		"const block = '/* @ts-ignore */';",
+		"const template = `",
+		"// @ts-expect-error: fixture",
+		"/* @ts-ignore */",
+		"`;",
+		'const jsx = <p title="// @ts-ignore">@ts-expect-error</p>;',
+		"const value = /* @ts-expect-error */ example;",
+	].join("\n");
+	assert.deepEqual(suppressionLines("example.test.tsx", source), [10]);
+});
+
+test("handles TypeScript directive prefixes and Unicode line breaks", () => {
+	assert.deepEqual(suppressionLines("main.ts", "// @TS-NOCHECK"), [1]);
+	assert.deepEqual(
+		suppressionLines(
+			"main.ts",
+			"// @ts-ignore（理由）\u2028/*\u2029 * @ts-expect-error */",
+		),
+		[1, 3],
+	);
+	assert.deepEqual(suppressionLines("main.js", "// @ts-check"), []);
+});
+
+test("checks TypeScript inside Astro and Svelte components", () => {
+	const script = [
+		'<script lang="ts">',
+		'const text = "// @ts-ignore";',
+		"// @ts-expect-error: argument",
+		"run(text);",
+		"</script>",
+	].join("\n");
+	assert.deepEqual(suppressionLines("Panel.svelte", script), [3]);
+	assert.deepEqual(
+		suppressionLines("Panel.svelte", "<!-- @ts-ignore -->\n<p>{value}</p>"),
+		[1],
+	);
+	const astro = `---\n// @ts-nocheck\n---\n${script}`;
+	assert.deepEqual(suppressionLines("Card.astro", astro), [2, 6]);
+});
+
+test("does not mistake non-script comments for TypeScript directives", () => {
+	for (const [file, source] of [
+		["site.css", "/* @ts-ignore */"],
+		["panel.svelte", "<style>/* @ts-ignore */</style>"],
+		["config.jsonc", "// @ts-nocheck\n{}"],
+		["workflow.yml", "# @ts-expect-error"],
+	]) {
+		assert.deepEqual(suppressionLines(file, source), [], file);
+	}
+});
 
 test("detects line, file and range suppressions in JS and TS comments", () => {
 	const source = [
@@ -168,11 +246,9 @@ test("YAML workflow strings are not YAML comments", () => {
 });
 
 test("the CI command ignores articles, docs and test strings but rejects real test comments", (t) => {
-	const cwd = mkdtempSync(join(tmpdir(), "biome-comments-"));
+	const cwd = mkdtempSync(join(tmpdir(), "suppression-comments-"));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
-	const cli = fileURLToPath(
-		new URL("check-biome-suppressions.mjs", import.meta.url),
-	);
+	const cli = fileURLToPath(new URL("check-suppressions.mjs", import.meta.url));
 	const check = () =>
 		spawnSync(process.execPath, [cli], { cwd, encoding: "utf8" });
 	execFileSync("git", ["init", "--quiet"], { cwd });
@@ -181,21 +257,36 @@ test("the CI command ignores articles, docs and test strings but rejects real te
 	}
 	const comment = "// biome-ignore lint: example";
 	const svelte = "<!-- svelte-ignore a11y_missing_attribute -->";
-	const example = ["```svelte", comment, svelte, "```"].join("\n");
+	const tsComments = ["// @ts-ignore", "// @ts-expect-error", "// @ts-nocheck"];
+	const example = ["```svelte", comment, svelte, ...tsComments, "```"].join(
+		"\n",
+	);
 	for (const path of [
 		"README.md",
 		"docs/example.md",
 		"docs/example.ts",
 		"src/content/posts/post.md",
+		"src/content/posts/example.mdx",
 	]) {
 		writeFileSync(join(cwd, path), example);
 	}
 	const path = join(cwd, "tests", "sample.test.mjs");
 	const fixture = `const source = \`\n${comment}\n${svelte}\n// svelte-ignore non_reactive_update\n\`;\n`;
 	writeFileSync(path, fixture);
+	const tsPath = join(cwd, "tests", "types.test.ts");
+	const tsFixture = `// @ts-check\nconst sample = \`\n${tsComments.join("\n")}\n\`;\n`;
+	writeFileSync(tsPath, tsFixture);
 	execFileSync("git", ["add", "."], { cwd });
 	const clean = check();
 	assert.equal(clean.status, 0, clean.stderr);
+	for (const directive of tsComments) {
+		writeFileSync(tsPath, `${directive}\n${tsFixture}`);
+		const rejected = check();
+		assert.equal(rejected.status, 1, directive);
+		assert.match(rejected.stderr, /types\.test\.ts.*:1:/);
+		assert.equal(rejected.stderr.trim().split("\n").length, 1);
+	}
+	writeFileSync(tsPath, tsFixture);
 	writeFileSync(
 		join(cwd, "src", "Image.svelte"),
 		`${svelte}\n<img src="a.png" />`,
@@ -219,10 +310,7 @@ test("quality rejects suppression comments and still fails on Biome warnings", (
 		"utf8",
 	);
 	assert.match(workflow, /^ {2}quality:$/m);
-	assert.match(
-		workflow,
-		/^ +run: node scripts\/ci\/check-biome-suppressions\.mjs$/m,
-	);
+	assert.match(workflow, /^ +run: node scripts\/ci\/check-suppressions\.mjs$/m);
 	assert.match(
 		workflow,
 		/^ +run: pnpm exec biome ci \. .*--error-on-warnings\b/m,

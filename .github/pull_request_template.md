@@ -8,6 +8,6 @@ PR を送った後に CI の結果を確認してください。
 
 それ以外の変更では、ローカルで pnpm check と pnpm build を実行し、結果を本文に添えてください。
 コードを変更した場合は、次の2つの結果も添えてください。
-- node scripts/ci/check-biome-suppressions.mjs
+- node scripts/ci/check-suppressions.mjs
 - pnpm exec biome ci . --error-on-warnings
 -->
