@@ -21,6 +21,20 @@ test("feed descriptions and content strip terminal controls but preserve line br
 	assert.equal(renderFeedContent(excerpt).includes("\u001b"), false);
 });
 
+test("feed filtering keeps XML whitespace and Unicode separators", () => {
+	assert.equal(
+		stripInvalidXmlChars("\t\n\v\f\r\u007f\u0080\u009f\u2028\u2029"),
+		"\t\n\r\u2028\u2029",
+	);
+});
+
+test("feed filtering strips noncharacters only in the BMP", () => {
+	assert.equal(
+		stripInvalidXmlChars("\ufdd0\ufdef\ufffe\uffff\u{1fffe}"),
+		"\u{1fffe}",
+	);
+});
+
 async function renderBit(markdown, options) {
 	const { metadata } = await bitProcessor.render(markdown.trim(), {
 		fileURL: new URL("../../src/content/bits/thread.md", import.meta.url),

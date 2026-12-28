@@ -135,11 +135,8 @@ function markSponsoredLink(tagName, attribs) {
 
 // An excerpt may contain the same terminal control characters as the body.
 export function stripInvalidXmlChars(str) {
-	return str.replace(
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: https://www.w3.org/TR/xml/#charsets
-		/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\uFDD0-\uFDEF\uFFFE\uFFFF]/g,
-		"",
-	);
+	// Keep tabs and line breaks in Markdown. Strip other controls and BMP noncharacters.
+	return str.replace(/(?![\t\n\r])\p{Cc}|[\uFDD0-\uFDEF\uFFFE\uFFFF]/gu, "");
 }
 
 function replaceThreadMarkers(markdown, markerLines) {
