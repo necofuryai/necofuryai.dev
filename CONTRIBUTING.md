@@ -27,11 +27,13 @@ pnpm build
 コードを変更した場合は、次の2つも実行してください。
 
 ```sh
-node scripts/ci/check-biome-suppressions.mjs
+node scripts/ci/check-suppressions.mjs
 pnpm exec biome ci . --error-on-warnings
 ```
 
-CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore` や `svelte-ignore` などの抑制コメントを書いた場合も同様です。Markdown の記事やドキュメント、テスト用の文字列には記述例を載せられます。
+CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを書いた場合も同様です。
+
+型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列には抑制コメントの記述例を載せられます。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 

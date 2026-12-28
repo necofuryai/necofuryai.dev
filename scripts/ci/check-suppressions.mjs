@@ -13,19 +13,36 @@ const requireFromSanitizer = createRequire(
 );
 const sourceFile =
 	/\.(?:[cm]?[jt]s|[jt]sx|astro|svelte|html|css|jsonc?|ya?ml)$/;
-const marker = /(?:biome|svelte)-ignore/;
+const marker = /(?:biome|svelte)-ignore|@ts-(?:ignore|expect-error|nocheck)/i;
 const biomeDirective = /^biome-ignore(?:-all|-start|-end)?(?=\s|:|$)/;
 const svelteDirective = /^svelte-ignore(?=\s|$)/;
+const lineBreak = /\r\n?|[\n\u2028\u2029]/;
+
+// TypeScript matches the two line directives by prefix, even without
+// whitespace before the reason. The file pragma is case-insensitive.
+function isTypeScriptSuppression(comment, line) {
+	// The outer comment delimiters are already stripped. Account for ///
+	// directives and the leading stars on lines inside block comments.
+	const text = comment.startsWith("//")
+		? line.replace(/^\//, "").trimStart()
+		: line.trimStart().replace(/^[*/]+\s*/, "");
+	return (
+		/^@ts-(?:ignore|expect-error)/.test(text) ||
+		/^@ts-nocheck(?=\s|:|$)/i.test(text)
+	);
+}
 
 // Inspect trivia between tokens. Scanning for comment delimiters in the raw
 // text would also flag strings, regular expressions and template literals.
 function scriptComments(source, filename, report) {
 	const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest);
+	const checkTypeScript = !/\.jsonc?$/.test(filename);
+	const comment = (start, end) => report(start, end, checkTypeScript);
 	function visit(node) {
 		if (ts.isJSDoc(node) || ts.isJsxText(node)) return;
 		if (ts.isToken(node)) {
-			ts.forEachLeadingCommentRange(source, node.pos, report);
-			ts.forEachTrailingCommentRange(source, node.pos, report);
+			ts.forEachLeadingCommentRange(source, node.pos, comment);
+			ts.forEachTrailingCommentRange(source, node.pos, comment);
 			return;
 		}
 		for (const child of node.getChildren(file)) visit(child);
@@ -61,7 +78,7 @@ function yamlComments(source, report) {
 
 function embeddedComments(source, start, end, name, type, report) {
 	const text = source.slice(start, end);
-	const nested = (from, to) => report(start + from, start + to);
+	const nested = (from, to, script) => report(start + from, start + to, script);
 	if (name === "style") styleComments(text, nested);
 	else if (
 		!type ||
@@ -112,7 +129,7 @@ function componentComments(source, filename, report) {
 			node.type === "AstroComment" ||
 			node.type === "CSSComment"
 		) {
-			report(node.start, node.end);
+			report(node.start, node.end, svelte && node.type === "Comment");
 			return;
 		}
 		const name =
@@ -137,24 +154,24 @@ function componentComments(source, filename, report) {
 	visit(ast);
 	for (const { start, end } of ast.comments) {
 		if (!rawScripts.some((node) => node.start <= start && end <= node.end))
-			report(start, end);
+			report(start, end, true);
 	}
 }
 
 export function suppressionLines(filename, source) {
 	if (!marker.test(source)) return [];
 	const lines = new Set();
-	function report(start, end) {
+	function report(start, end, checkTypeScript = false) {
 		const comment = source.slice(start, end);
 		if (!marker.test(comment)) return;
 		const body = comment
 			.replace(/^(?:\/\/|\/\*|<!--|#)/, "")
 			.replace(/(?:\*\/|-->)$/, "");
-		const first = source.slice(0, start).split(/\r\n?|\n/).length;
+		const first = source.slice(0, start).split(lineBreak).length;
 		// Svelte reads a directive only at the start of a comment. Biome
 		// also accepts directives on later lines of a block comment.
 		let atStart = true;
-		for (const [i, line] of body.split(/\r\n?|\n/).entries()) {
+		for (const [i, line] of body.split(lineBreak).entries()) {
 			const trimmed = line.trimStart();
 			if (!trimmed) continue;
 			const text = comment.startsWith("/*")
@@ -162,7 +179,8 @@ export function suppressionLines(filename, source) {
 				: trimmed;
 			if (
 				(atStart && svelteDirective.test(trimmed)) ||
-				biomeDirective.test(text)
+				biomeDirective.test(text) ||
+				(checkTypeScript && isTypeScriptSuppression(comment, line))
 			) {
 				lines.add(first + i);
 			}
@@ -197,7 +215,7 @@ if (import.meta.main) {
 		const source = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 		for (const line of suppressionLines(file, source)) {
 			console.error(
-				`${JSON.stringify(file)}:${line}: Biome and Svelte suppression comments are not allowed. Fix the underlying diagnostic.`,
+				`${JSON.stringify(file)}:${line}: Biome, Svelte and TypeScript suppression comments are not allowed. Fix the underlying diagnostic.`,
 			);
 			process.exitCode = 1;
 		}
