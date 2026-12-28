@@ -38,6 +38,8 @@ Before reporting local changes as complete or opening a PR, pass every check all
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 
+For workflow changes, run `actionlint` from the repository root with ShellCheck on `PATH`. The required [quality check](.github/workflows/biome.yml) lints all workflows on every PR to `main`. Update the Linux amd64 release checksum together with the actionlint version.
+
 ### UI tests
 
 - Cover new routes in both languages in [routes.ts](tests/ui/routes.ts) via `cases` (`japanesePages` for paired pages). Test errors and non-HTML routes separately.
