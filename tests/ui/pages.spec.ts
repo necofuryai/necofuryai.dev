@@ -1727,6 +1727,30 @@ test("archive and privacy pages provide distinct meta descriptions", async ({
 	}
 });
 
+test("Escape closes the theme panel from every button and returns focus to the switch", async ({
+	page,
+}) => {
+	for (const [path, name] of [
+		["/", "表示テーマ"],
+		["/en/", "Light/Dark Mode"],
+	]) {
+		await page.goto(path);
+		const group = page.getByRole("group", { name });
+		const toggle = group.getByRole("button", { name });
+		const panel = group.locator("#light-dark-panel");
+		const buttons = group.getByRole("button");
+		for (let i = 0; i < 4; i++) {
+			// The panel opens only when focus enters from outside the group.
+			await page.locator("#navbar a").first().focus();
+			await toggle.focus();
+			await expect(buttons).toHaveCount(4);
+			await buttons.nth(i).press("Escape");
+			await expect(toggle).toBeFocused();
+			await expect(panel).toBeHidden();
+		}
+	}
+});
+
 test("theme switch enables dark mode and persists it", async ({ page }) => {
 	await page.addInitScript(() => {
 		if (localStorage.getItem("theme") === null) {
