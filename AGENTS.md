@@ -33,7 +33,7 @@ Before reporting local changes as complete or opening a PR, pass every check all
 | --- | --- |
 | Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
-| Code quality | `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
+| Code quality | `node scripts/ci/check-biome-suppressions.mjs`, `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
 | Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
@@ -141,5 +141,6 @@ Variants like `lg:` require utilities or `@utility`. Utilities outrank `@layer c
 
 ### Biome
 
+- Fix diagnostics in source and test code. The required `quality` check rejects Biome suppression comments, including file and range suppressions. Markdown examples and string literals are allowed.
 - Anchor `files.includes` in `biome.json` to the repo root. Leading `**/` can match the worktree path and exclude everything. Use `!!` for build, checkout and scratch directories to skip nested configs. Keep `!` for generated `.astro` types.
 - Leave Markdown and YAML formatters off unless excluding `.claude/skills/`, `pnpm-lock.yaml` and post frontmatter. Biome adds a blank line after the opening `---`.

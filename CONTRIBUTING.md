@@ -24,7 +24,14 @@ pnpm check
 pnpm build
 ```
 
-コードを変更した場合は `pnpm exec biome ci . --error-on-warnings` も実行してください。Biome の警告が1件でも出ると、CI の `quality` チェックは失敗します。
+コードを変更した場合は、次の2つも実行してください。
+
+```sh
+node scripts/ci/check-biome-suppressions.mjs
+pnpm exec biome ci . --error-on-warnings
+```
+
+CI の `quality` チェックは、Biome の警告や、ソースコードとテストに書かれた `biome-ignore` などの抑制コメントがあると失敗します。Markdown の記事やドキュメント、テスト用の文字列には記述例を載せられます。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 
