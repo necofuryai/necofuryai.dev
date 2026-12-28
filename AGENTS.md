@@ -33,7 +33,7 @@ Before reporting local changes as complete or opening a PR, pass every check all
 | --- | --- |
 | Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
-| Code quality | `node scripts/ci/check-suppressions.mjs`, `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
+| Code quality | `node scripts/ci/check-suppression-config.mjs`, `node scripts/ci/check-suppressions.mjs`, `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
 | Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
@@ -141,8 +141,10 @@ Use Svelte only for interactive islands. In `astro.config.mjs`, keep `configFile
 
 Variants like `lg:` require utilities or `@utility`. Utilities outrank `@layer components` regardless of specificity. Use unlayered CSS and explicit `@media` for compound selectors that override utilities or depend on breakpoints (see `lg:is-home` in `Layout.astro`).
 
-### Suppression comments
+### Warnings and suppression comments
 
+- `pnpm check` fails on Astro warnings and errors. Keep Pagefind at `--quiet` and the Worker test server at `--log-level warn` so warnings remain visible.
+- The [configuration check](scripts/ci/check-suppression-config.mjs) rejects actionlint exclusions, disabled ShellCheck integration, pnpm peer and deprecation exceptions, and Dependency Review's `warn-only: true`. Keep Node.js process warnings and Vite warnings enabled. Review dynamic configuration separately. The check never executes the inspected commands or loads the site's config.
 - Fix diagnostics in source and test code. The required `quality` check rejects `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `svelte-ignore` and `biome-ignore` comments, including Biome file and range suppressions. It allows `@ts-check`, Markdown examples and string literals.
 - The same check rejects `# shellcheck disable=...` in `.sh` and `.bash` files and in `bash` and `sh` workflow steps. Other ShellCheck directives and literal heredoc text are allowed.
 
