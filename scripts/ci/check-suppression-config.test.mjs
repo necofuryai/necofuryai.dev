@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { checkSuppressionConfig } from "./check-suppression-config.mjs";
 
 const workflow = ".github/workflows/ci.yml";
+const expression = (value) => `\${{ ${value} }}`;
 function issues(file, source) {
 	const results = [];
 	checkSuppressionConfig(file, source, (line, message) =>
@@ -127,6 +128,92 @@ test("checks workflow, job and step environments, and actual shell commands", ()
 	assert.deepEqual(
 		issues(workflow, source).map(({ line }) => line),
 		[1, 4, 6, 9, 10, 14],
+	);
+});
+
+test("requires a known false for Dependency Review, including workflow expressions", () => {
+	const prefix = [
+		"jobs:",
+		"  review:",
+		"    steps:",
+		"      - uses: actions/dependency-review-action@v5",
+		"        with:",
+		"          warn-only: ",
+	].join("\n");
+	for (const value of [
+		"false",
+		"'false'",
+		expression("false"),
+		expression("'false'"),
+	])
+		assert.deepEqual(issues(workflow, prefix + value), [], value);
+	for (const value of [
+		expression("inputs.warn_only"),
+		expression("github.event_name == 'pull_request'"),
+		"true",
+	]) {
+		const found = issues(workflow, prefix + value);
+		assert.equal(found.length, 1);
+		assert.equal(found[0].line, 6);
+		assert.match(found[0].message, /warn-only/);
+	}
+});
+
+test("checks container.env, pnpm substitutions and unresolved values only at warning controls", () => {
+	const source = [
+		"env:",
+		`  NODE_NO_WARNINGS: ${expression("vars.FLAG")}`,
+		`  OTHER: ${expression("vars.FLAG")}`,
+		"jobs:",
+		"  a:",
+		"    container:",
+		"      image: node:24",
+		"      env:",
+		"        NODE_NO_WARNINGS: '1'",
+		`        PAGEFIND_SILENT: ${expression("inputs.silent")}`,
+		"    steps:",
+		"      - env:",
+		`          NODE_OPTIONS: ${expression("'--trace-warnings'")}`,
+		`          SHELLCHECK_OPTS: ${expression("vars.OPTIONS")}`,
+		"        run: echo ok",
+	].join("\n");
+	assert.deepEqual(
+		issues(workflow, source).map(({ line }) => line),
+		[2, 9, 10, 14],
+	);
+	const settings = [
+		`nodeOptions: "\${BUILD_FLAGS}"`,
+		"extraEnv:",
+		`  WRANGLER_LOG: "\${LOG_LEVEL}"`,
+		`  OTHER: "\${DATA}"`,
+	].join("\n");
+	assert.deepEqual(
+		issues("pnpm-workspace.yaml", settings).map(({ line }) => line),
+		[1, 3],
+	);
+});
+
+test("checks Actions substitutions in shell words without evaluating data or losing line numbers", () => {
+	const source = [
+		"jobs:",
+		"  a:",
+		"    steps:",
+		"      - run: |",
+		`          echo "例 \${{ '}}' }}"`,
+		`          node \${{ '--no-warnings' }} app.js`,
+		`          node \${{ '--trace-warnings' }} app.js`,
+		`          node "\${{ inputs.flags }}" app.js`,
+		`          vite --logLevel=\${{ 'warn' }}`,
+		`          vite --logLevel="\${{ vars.LEVEL }}"`,
+		`          node app.js "\${{ inputs.data }}"`,
+		"          cat <<'EXAMPLE'",
+		`          export NODE_OPTIONS="\${{ vars.OPTS }}"`,
+		"          EXAMPLE",
+		`          actionlint -shellcheck=\${{ '' }}`,
+	].join("\r\n");
+	assert.deepEqual(
+		issues(workflow, source).map(({ line }) => line),
+		[6, 8, 10, 15],
 	);
 });
 
@@ -257,7 +344,10 @@ test("CI enforces the warning policy and retains Astro, Pagefind and Wrangler di
 	assert.equal(scripts.check, "astro check --minimumFailingSeverity warning");
 	assert.match(scripts.build, /\bpagefind --site dist --quiet$/);
 	assert.match(read("scripts/local-worker.mjs"), /"--log-level",\s*"warn"/);
-	assert.match(read(".github/workflows/build.yml"), /^ +run: pnpm check$/m);
+	assert.match(
+		read(".github/workflows/build.yml"),
+		/--before astro\n +pnpm check$/m,
+	);
 	assert.match(
 		read(".github/workflows/biome.yml"),
 		/^ +run: node scripts\/ci\/check-suppression-config\.mjs$/m,

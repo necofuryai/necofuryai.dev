@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkViteLogLevel } from "./vite-log-level.mjs";
 
-function lines(filename, source) {
+function diagnostics(source, filename = "vite.config.ts") {
 	const result = [];
 	checkViteLogLevel(filename, source, (line, message) => {
 		assert.match(message, /Vite/);
 		assert.match(message, /logLevel/);
-		result.push(line);
+		result.push({ line, message });
 	});
 	return result;
+}
+
+function lines(filename, source) {
+	return diagnostics(source, filename).map(({ line }) => line);
 }
 
 test("reports the Vite option in exported Astro configs", () => {
@@ -119,4 +123,127 @@ test("reports each affected property once when branches share constants", () => 
 		"  : { logLevel: shared };",
 	].join("\n");
 	assert.deepEqual(lines("vite.config.js", source), [4, 5]);
+});
+
+test("resolves concatenations, templates and computed keys along the exported path", () => {
+	const source = [
+		'const suffix = "vel" as const;',
+		`const keys = { astro: "vi" + "te", level: \`logLe\${suffix}\` };`,
+		'const values = { quiet: "si" + "lent", normal: "info" };',
+		"const options = {",
+		'  [keys["le" + "vel"]]: values.quiet,',
+		`  [\`other\${suffix}\`]: "error",`,
+		"};",
+		"export default { [keys.astro]: options };",
+	].join("\n");
+	assert.deepEqual(lines("astro.config.ts", source), [5]);
+	const [issue] = diagnostics(
+		`const end = "or"; export default { ["log" + "Level"]: \`er\${"r"}\${end}\` };`,
+	);
+	assert.match(issue.message, /Keep Vite warnings visible/);
+});
+
+test("allows safe local values, alternative levels and effective overrides", () => {
+	const source = [
+		`const mode = "fo"; const normal = \`in\${mode}\`;`,
+		'const levels = { normal, quiet: "silent", other: "wa" + "rn" };',
+		'const key = "log" + "Level";',
+		'const overrides = { [key]: ci ? levels.normal : levels["other"] };',
+		"const configs = { selected: { logLevel: readLevel(), ...overrides } };",
+		"export default configs.selected;",
+	].join("\n");
+	assert.deepEqual(diagnostics(source), []);
+	assert.deepEqual(
+		diagnostics('export default { logLevel: "wa" + "rn" };'),
+		[],
+	);
+});
+
+test("requires a verifiable value when logLevel is explicitly set", () => {
+	for (const value of [
+		"external",
+		"process.env.LEVEL",
+		'process.env.LEVEL ?? "warn"',
+		'chooseLevel("info")',
+		'ci ? "warn" : external',
+		"levels[process.env.MODE]",
+		'({ dev: "warn", ...external }).dev',
+		'({ dev: "warn", [chooseKey()]: "silent" }).dev',
+		'defineConfig("warn")',
+		'external as "warn"',
+		`\`wa\${choose("suffix")}\``,
+		"cycle",
+	]) {
+		const source = [
+			'import { external } from "./settings.js";',
+			'const levels = { dev: "info" };',
+			"const cycle = cycle;",
+			`export default { logLevel: ${value} };`,
+		].join("\n");
+		const issues = diagnostics(source);
+		assert.equal(issues.length, 1, value);
+		assert.equal(issues[0].line, 4);
+		assert.match(
+			issues[0].message,
+			/cannot verify.*Vite.*logLevel.*info.*warn/i,
+		);
+	}
+});
+
+test("reports a known suppression once even alongside an unknown alternative", () => {
+	const issues = diagnostics(
+		'const level = ci ? readLevel() : "si" + "lent";\nexport default { logLevel: level };',
+	);
+	assert.equal(issues.length, 1);
+	assert.equal(issues[0].line, 2);
+	assert.match(issues[0].message, /Keep Vite warnings visible/);
+});
+
+test("does not trust unknown spreads or keys that can replace Vite's logLevel", () => {
+	for (const object of [
+		'{ logLevel: "warn", ...external }',
+		'{ [getKey()]: "silent" }',
+		"{ ...loadOptions() }",
+	]) {
+		assert.deepEqual(lines("vite.config.ts", `export default ${object};`), [1]);
+		assert.deepEqual(
+			lines("astro.config.mjs", `export default { vite: ${object} };`),
+			[1],
+		);
+	}
+	assert.deepEqual(
+		diagnostics('export default { ...external, logLevel: "warn" };'),
+		[],
+	);
+	assert.deepEqual(
+		diagnostics("export default { plugins: [...external] };"),
+		[],
+	);
+});
+
+test("bounds expansion for repeated concatenations and shared config branches", () => {
+	const source = ['const v0 = "a";'];
+	for (let i = 1; i <= 40; i++)
+		source.push(`const v${i} = v${i - 1} + v${i - 1};`);
+	source.push("const c0 = { logLevel: v40 };");
+	for (let i = 1; i <= 40; i++)
+		source.push(`const c${i} = ci ? c${i - 1} : c${i - 1};`);
+	source.push("export default c40;");
+	assert.deepEqual(lines("vite.config.ts", source.join("\n")), [42]);
+});
+
+test("follows selected config members and applies overrides only when definite", () => {
+	const source = [
+		'const variants = { selected: defineConfig({ logLevel: "silent" }) };',
+		'const overrides = ci ? { logLevel: "warn" } : {};',
+		"export default { vite: { ...variants.selected, ...overrides } };",
+	].join("\n");
+	assert.deepEqual(lines("astro.config.ts", source), [1]);
+	assert.deepEqual(
+		lines(
+			"astro.config.ts",
+			source.replace(": {};", ': { logLevel: "info" };'),
+		),
+		[],
+	);
 });
