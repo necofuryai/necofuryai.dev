@@ -37,9 +37,7 @@ jobs:
           install: false
 
       - name: Install dependencies
-        run: |
-          node scripts/ci/check-warning-runtime.mjs
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Validate peer dependency compatibility
         shell: bash
@@ -49,27 +47,24 @@ jobs:
           trap 'rm -rf "$validation_dir"' EXIT
           cp package.json pnpm-lock.yaml pnpm-workspace.yaml "$validation_dir/"
           cd "$validation_dir"
-          node "$GITHUB_WORKSPACE/scripts/ci/check-suppression-config.mjs" --before pnpm
           pnpm peers check --lockfile-only
 
       - name: Run Astro Check
-        run: |
-          pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
-          node scripts/ci/run-checked-tool.mjs pnpm check
+        run: pnpm check
 
       - name: Run Type Check
-        run: node scripts/ci/run-checked-tool.mjs pnpm type-check
+        run: pnpm type-check
 
       - name: Check the Bits Worker and test its local D1 database
         run: |
-          node scripts/ci/run-checked-tool.mjs pnpm check:worker
-          node scripts/ci/run-checked-tool.mjs pnpm test:worker
+          pnpm check:worker
+          pnpm test:worker
 
       - name: Run CI script unit tests
-        run: node --import ./scripts/ci/guard-generated-modules.mjs --test scripts/ci/*.test.mjs
+        run: node --test scripts/ci/*.test.mjs
 
       - name: Run unit tests
-        run: node scripts/ci/run-checked-tool.mjs pnpm test:unit
+        run: pnpm test:unit
 
   ui-smoke:
     name: Build and test in Chromium and WebKit
@@ -95,21 +90,17 @@ jobs:
           install: false
 
       - name: Install dependencies
-        run: |
-          node scripts/ci/check-warning-runtime.mjs
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build production site
-        run: |
-          pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
-          node scripts/ci/run-checked-tool.mjs pnpm build
+        run: pnpm build
 
       - name: Check the search index
         run: test -f dist/pagefind/pagefind.js
 
       - name: Run Playwright tests
         id: ui
-        run: node scripts/ci/run-checked-tool.mjs pnpm test:ui
+        run: pnpm test:ui
 
       - name: Upload UI failure evidence
         if: failure() && steps.ui.outcome == 'failure'

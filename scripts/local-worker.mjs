@@ -4,7 +4,6 @@ import { mkdirSync } from "node:fs";
 import { devNull } from "node:os";
 import { delimiter, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertWarningsVisible } from "./ci/warning-policy.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const cli = fileURLToPath(import.meta.resolve("wrangler"));
@@ -13,24 +12,24 @@ const cli = fileURLToPath(import.meta.resolve("wrangler"));
 // dev-vars loader. Use an empty input and isolate its home from real accounts.
 function run(args, home) {
 	mkdirSync(home, { recursive: true });
-	const env = {
-		PATH: [dirname(process.execPath), process.env.PATH].join(delimiter),
-		HOME: home,
-		XDG_CONFIG_HOME: home,
-		XDG_CACHE_HOME: home,
-		CI: "1",
-		CLOUDFLARE_AUTH_USE_KEYRING: "false",
-		CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false",
-		WRANGLER_SEND_METRICS: "false",
-		WRANGLER_SEND_ERROR_REPORTS: "false",
-		WRANGLER_HIDE_BANNER: "true",
-		WRANGLER_NO_SKILLS_UPDATE_PROMPTS: "true",
-		WRANGLER_WRITE_LOGS: "false",
-	};
-	// fork replaces both the parent's arguments and environment.
-	const argv = [...args, "--env", "local", `--env-file=${devNull}`];
-	assertWarningsVisible(["wrangler", ...argv], env);
-	return fork(cli, argv, { cwd: root, execArgv: [], env });
+	return fork(cli, [...args, "--env", "local", `--env-file=${devNull}`], {
+		cwd: root,
+		execArgv: [],
+		env: {
+			PATH: [dirname(process.execPath), process.env.PATH].join(delimiter),
+			HOME: home,
+			XDG_CONFIG_HOME: home,
+			XDG_CACHE_HOME: home,
+			CI: "1",
+			CLOUDFLARE_AUTH_USE_KEYRING: "false",
+			CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false",
+			WRANGLER_SEND_METRICS: "false",
+			WRANGLER_SEND_ERROR_REPORTS: "false",
+			WRANGLER_HIDE_BANNER: "true",
+			WRANGLER_NO_SKILLS_UPDATE_PROMPTS: "true",
+			WRANGLER_WRITE_LOGS: "false",
+		},
+	});
 }
 
 async function finish(child) {

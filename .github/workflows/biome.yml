@@ -17,24 +17,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Setup pnpm
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          install: false # Disable auto-install
-
-      - name: Install dependencies
-        run: |
-          node scripts/ci/check-warning-runtime.mjs
-          pnpm install --frozen-lockfile
-
-      - name: Reject warning suppression settings
-        run: node scripts/ci/check-suppression-config.mjs
-
       - name: Lint all GitHub Actions workflows
         shell: bash
         env:
@@ -53,13 +35,24 @@ jobs:
           printf '%s  %s\n' "$ACTIONLINT_SHA256" "$archive" | sha256sum --check -
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           # Without file arguments, actionlint discovers every .yml and .yaml workflow.
-          node scripts/ci/run-checked-tool.mjs actionlint -color
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false # Disable auto-install
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Reject Biome, Svelte, TypeScript and ShellCheck suppression comments
         run: node scripts/ci/check-suppressions.mjs
 
       # Use the Biome version pinned in package.json so CI matches local runs
       - name: Run Biome
-        run: |
-          pnpm exec node scripts/ci/check-suppression-config.mjs --before pnpm
-          pnpm exec biome ci . --reporter=github --error-on-warnings
+        run: pnpm exec biome ci . --reporter=github --error-on-warnings

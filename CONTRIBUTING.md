@@ -24,38 +24,20 @@ pnpm check
 pnpm build
 ```
 
-`pnpm check` は Astro の警告とエラーで失敗します。ヒントだけなら成功します。コードや設定を変更した場合は、次の3つも実行してください。
+`pnpm check` は Astro の警告とエラーで失敗します。ヒントだけなら成功します。コードや設定を変更した場合は、次の2つも実行してください。
 
 ```sh
-node scripts/ci/check-suppression-config.mjs
 node scripts/ci/check-suppressions.mjs
 pnpm exec biome ci . --error-on-warnings
 ```
 
-CI の `quality` チェックは、Biome の警告や、次のような警告を隠す設定があると失敗します。
+CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを書いた場合も同様です。
 
-- actionlint の `-ignore` や `paths.*.ignore`、ShellCheck 連携の無効化
-- pnpm の `peerDependencyRules` による例外や `allowedDeprecatedVersions`、Dependency Review の `warn-only: true`
-- Node.js の `--no-warnings` や `NODE_NO_WARNINGS=1`、Astro の `--silent`、Vite の `logLevel` に指定した `error` や `silent`
-- Rolldown の `onLog` や `onwarn`、Svelte の `warningFilter`、独自のロガーで警告を捨てる処理
-
-警告の表示や検査の合否に関わる設定は、コードから値を確認できるようにしてください。たとえば Dependency Review の `warn-only` には `false` を指定します。Vite では他の設定を展開した後に `logLevel: "info"` を指定してください。開発時とビルド時の両方で Svelte の警告を表示するためです。
-
-CI で実行されない分岐も検査します。たとえば、開発時だけ `vite.logLevel` に `"silent"` を代入するコードや、手動実行のワークフローで `node --no-warnings` を呼び出す処理も対象です。
-
-静的検査では、リポジトリ内の関数やモジュール、シェル変数、子プロセスの引数、GitHub Actions の `container.env` や `GITHUB_ENV` への書き込みを調べます。`eval` に渡す文字列や、生成してから実行するスクリプトも、内容と実行先を追跡できる範囲で検査します。値を確認できない場合や解析の上限を超えた場合は、設定を定数にするか分岐を簡略化してください。
-
-`Build and Check` では、外部プラグインが変更したビルド設定や、Node.js が読み込むプロジェクト内の生成モジュールも検査します。警告を加工する場合は、すべての警告を既定のハンドラーに渡してください。関数の外部の値に依存して転送を確認できない場合も、検査が失敗することがあります。
-
-ビルド時の検査を手元で再現するには、`SITE_ASSETS_SOURCE=placeholder node scripts/ci/run-checked-tool.mjs pnpm build` を実行してください。実行時にしか内容が決まらない `eval` や、親の起動設定を引き継がない子プロセスは個別に確認してください。
-
-Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。actionlint と Pagefind の設定ファイルは、Git の管理対象外でも実行直前に検査します。
-
-ソースコードやテストでは、`biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを禁止しています。
+警告が表示されるように、Vite の `logLevel` は `"info"` に設定し、Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。
 
 `.sh` と `.bash` ファイルや、GitHub Actions の `bash` と `sh` のステップでは、`# shellcheck disable=...` も禁止しています。`# shellcheck shell=bash` や `# shellcheck enable=...` は使えます。
 
-型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列、表示用のヒアドキュメントには抑制コメントの記述例を載せられます。ヒアドキュメントをシェルや Node.js に実行させる場合や、`GITHUB_ENV` に書き込む場合は、その内容も検査します。
+型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列、ヒアドキュメントの本文には抑制コメントの記述例を載せられます。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 

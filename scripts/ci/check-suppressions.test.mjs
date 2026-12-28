@@ -464,7 +464,7 @@ test("quality rejects suppression comments and still fails on Biome warnings", (
 	assert.match(workflow, /^ +run: node scripts\/ci\/check-suppressions\.mjs$/m);
 	assert.match(
 		workflow,
-		/--before pnpm\n +pnpm exec biome ci \. .*--error-on-warnings\b/m,
+		/^ +run: pnpm exec biome ci \. .*--error-on-warnings\b/m,
 	);
 	assert.doesNotMatch(workflow, /continue-on-error:\s*true/);
 });

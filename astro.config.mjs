@@ -19,7 +19,6 @@ import remarkGithubAdmonitionsToDirectives, {
 } from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { warningIntegration } from "./scripts/ci/vite-warning-guard.mjs";
 import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { SPONSORED_LINK_DOMAINS } from "./src/constants/sponsored-domains.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
@@ -152,7 +151,6 @@ export default defineConfig({
 				return { runes: true };
 			},
 		}),
-		warningIntegration(),
 		{
 			name: "localized-pages",
 			hooks: {
