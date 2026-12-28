@@ -36,9 +36,8 @@ export function parseDirectiveNode() {
 					node.data = diagramNode(node, file);
 					return SKIP;
 				}
-				// biome-ignore lint/suspicious/noAssignInExpressions: <check later>
-				const data = node.data || (node.data = {});
-				node.attributes = node.attributes || {};
+				node.data ||= {};
+				node.attributes ||= {};
 				if (
 					node.children.length > 0 &&
 					node.children[0].data &&
@@ -49,8 +48,8 @@ export function parseDirectiveNode() {
 				}
 				const hast = h(node.name, node.attributes);
 
-				data.hName = hast.tagName;
-				data.hProperties = hast.properties;
+				node.data.hName = hast.tagName;
+				node.data.hProperties = hast.properties;
 			}
 		});
 	};

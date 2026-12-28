@@ -27,11 +27,11 @@ const item = $derived(batch ?? detail);
 let busy = $state(false);
 const pending = $derived(busy || refreshing);
 let picking = $state(false);
-let picker: ReturnType<typeof ReactionPicker> | undefined;
+let picker = $state<ReturnType<typeof ReactionPicker> | null>(null);
 let failed = $state(false);
 let notice = $state("");
 let feedback = $state("");
-let trigger: HTMLButtonElement;
+let trigger = $state<HTMLButtonElement | null>(null);
 
 onMount(() => {
 	// The list supplies the current batch. Only a standalone detail page

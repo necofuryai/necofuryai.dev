@@ -96,32 +96,28 @@ function handleKeyDown(event: KeyboardEvent) {
 }
 </script>
 
-<!-- z-50 make the panel higher than other float panels -->
-<!-- ARIA の menu ロールは付けない。menu は子に menuitem 系しか許さない
-     (Lighthouse の aria-required-children に落ちる) うえ、矢印キーでの移動や
-     Escape での閉じるといった menu ウィジェットの操作も実装していない。
-     ここはトグルボタンとテーマ選択ボタンの並びでしかないので、
-     ネイティブの button のセマンティクスをそのまま使う。 -->
-<!-- biome-ignore lint/a11y/noStaticElementInteractions: この div 自体は操作対象ではなく、
-     内側の button 群を出入りするホバーとフォーカスをまとめて受けるためだけに
-     ハンドラを持つ (focusin / focusout は bubble するのでここで拾える)。
-     操作は内側の button が担う。ルールを黙らせる目的でロールを足すと
-     (以前の role="menu" がまさにそれ) 支援技術に誤ったセマンティクスを渡すことになる。 -->
-<div
+<!-- フォーカスとマウスの出入りはグループ全体で判定し、Escape は各ボタンで受け取る。 -->
+<fieldset
+    aria-labelledby="scheme-switch"
     class="relative z-50"
     onmouseleave={handleMouseLeave}
     onfocusin={handleFocusIn}
     onfocusout={handleFocusOut}
-    onkeydown={handleKeyDown}
 >
-    <button type="button" aria-label={locale === "ja" ? "表示テーマ" : "Light/Dark Mode"} class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch" bind:this={schemeSwitchButton} onclick={toggleScheme} onmouseenter={() => { panelOpen = true; }}>
-        <div class="absolute" class:opacity-0={mode !== LIGHT_MODE}>
+    <button type="button" id="scheme-switch" bind:this={schemeSwitchButton}
+            aria-label={locale === "ja" ? "表示テーマ" : "Light/Dark Mode"}
+            class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
+            onkeydown={handleKeyDown}
+            onclick={toggleScheme}
+            onmouseenter={() => { panelOpen = true; }}
+    >
+        <div class={["absolute", { "opacity-0": mode !== LIGHT_MODE }]}>
             <Icon icon={icons.light} class="text-[1.25rem]"></Icon>
         </div>
-        <div class="absolute" class:opacity-0={mode !== DARK_MODE}>
+        <div class={["absolute", { "opacity-0": mode !== DARK_MODE }]}>
             <Icon icon={icons.dark} class="text-[1.25rem]"></Icon>
         </div>
-        <div class="absolute" class:opacity-0={mode !== AUTO_MODE}>
+        <div class={["absolute", { "opacity-0": mode !== AUTO_MODE }]}>
             <Icon icon={icons.auto} class="text-[1.25rem]"></Icon>
         </div>
     </button>
@@ -131,31 +127,46 @@ function handleKeyDown(event: KeyboardEvent) {
          visible に保ち、開くときは transition で visibility をすぐ切り替える。このパネルは
          フォーカスが入った時点で開くため、visibility まで遷移させると最初のフレームは hidden の
          ままで、すぐ続く Tab がテーマのボタンを飛ばしてしまう -->
-    <div id="light-dark-panel" class="hidden lg:block absolute top-11 -right-2 pt-5" class:transition={panelOpen} class:transition-all={!panelOpen} class:float-panel-closed={!panelOpen}>
+    <div id="light-dark-panel" class={[
+        "hidden lg:block absolute top-11 -right-2 pt-5",
+        panelOpen ? "transition" : "transition-all float-panel-closed",
+    ]}>
         <div class="card-base float-panel p-2">
             <!-- 選択中のテーマは current-theme-btn の見た目でしか伝わらないため、
                  aria-pressed で状態を非視覚的にも公開する。ここで role="radio" を
                  使わないのは、radiogroup にすると矢印キーでの移動と roving tabindex の
                  実装が必要になり、ネイティブ button の挙動から離れるため。 -->
-            <button type="button" class="flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5"
-                    class:current-theme-btn={mode === LIGHT_MODE}
+            <button type="button"
+                    class={[
+                        "flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5",
+                        { "current-theme-btn": mode === LIGHT_MODE },
+                    ]}
                     aria-pressed={mode === LIGHT_MODE}
+                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(LIGHT_MODE)}
             >
                 <Icon icon={icons.light} class="text-[1.25rem] mr-3"></Icon>
                 {i18n(I18nKey.lightMode, locale)}
             </button>
-            <button type="button" class="flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5"
-                    class:current-theme-btn={mode === DARK_MODE}
+            <button type="button"
+                    class={[
+                        "flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5",
+                        { "current-theme-btn": mode === DARK_MODE },
+                    ]}
                     aria-pressed={mode === DARK_MODE}
+                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(DARK_MODE)}
             >
                 <Icon icon={icons.dark} class="text-[1.25rem] mr-3"></Icon>
                 {i18n(I18nKey.darkMode, locale)}
             </button>
-            <button type="button" class="flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95"
-                    class:current-theme-btn={mode === AUTO_MODE}
+            <button type="button"
+                    class={[
+                        "flex transition whitespace-nowrap items-center justify-start! w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95",
+                        { "current-theme-btn": mode === AUTO_MODE },
+                    ]}
                     aria-pressed={mode === AUTO_MODE}
+                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(AUTO_MODE)}
             >
                 <Icon icon={icons.auto} class="text-[1.25rem] mr-3"></Icon>
@@ -163,4 +174,4 @@ function handleKeyDown(event: KeyboardEvent) {
             </button>
         </div>
     </div>
-</div>
+</fieldset>

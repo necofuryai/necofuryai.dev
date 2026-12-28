@@ -25,7 +25,7 @@ type Card = {
 const { locale, icons, children }: { locale: Locale; icons: typeof reactionIcons; children: Snippet } = $props();
 const text = $derived(bitText[locale]);
 let list: HTMLDivElement;
-let sortSelect: HTMLSelectElement;
+let sortSelect = $state<HTMLSelectElement | null>(null);
 let cards = $state.raw<Card[]>([]);
 let filters = $state(parseBitFilters(""));
 const tags = $derived(bitTags(cards, filters.tagSort));
@@ -148,7 +148,7 @@ async function load(key: string, version: number, candidates: Card[], signal: Ab
 	// focus before hiding its article and unmounting the reaction buttons.
 	const active = document.activeElement?.closest("article[data-bit]");
 	if (active && list.contains(active) && !page.some(card => card.element === active)) {
-		sortSelect.focus();
+		sortSelect?.focus();
 		moved = true;
 	}
 	result = { query: key, revision: version, page, items: new Map(items.map(item => [item.id, item])) };

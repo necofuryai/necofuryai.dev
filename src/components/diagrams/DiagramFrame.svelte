@@ -24,8 +24,10 @@ let { title, locale, hint, status, caption, pristine, onreset, children }: {
 		<strong class="text-lg leading-snug text-balance">{title}</strong>
 		<button
 			type="button"
-			class="btn-regular min-h-10 shrink-0 rounded-lg border border-transparent px-3 py-1 text-sm font-semibold"
-			class:text-75={pristine}
+			class={[
+				"btn-regular min-h-10 shrink-0 rounded-lg border border-transparent px-3 py-1 text-sm font-semibold",
+				{ "text-75": pristine },
+			]}
 			aria-disabled={pristine}
 			onclick={() => { if (!pristine) onreset(); }}
 		>

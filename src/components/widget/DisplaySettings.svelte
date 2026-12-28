@@ -36,8 +36,12 @@ $effect(() => {
             before:absolute before:-left-3 before:top-[0.33rem]"
         >
             {i18n(I18nKey.themeColor, locale)}
-            <button type="button" aria-label={locale === "ja" ? "既定の色に戻す" : "Reset to Default"} class="btn-regular transition-all w-7 h-7 rounded-md  active:scale-90 will-change-transform"
-                    class:opacity-0={hue === defaultHue} class:invisible={hue === defaultHue} onclick={resetHue}>
+            <button type="button" aria-label={locale === "ja" ? "既定の色に戻す" : "Reset to Default"}
+                    class={[
+                        "btn-regular transition-all w-7 h-7 rounded-md active:scale-90 will-change-transform",
+                        { "opacity-0 invisible": hue === defaultHue },
+                    ]}
+                    onclick={resetHue}>
                 <div class="text-[var(--btn-content)]">
                     <Icon icon={icons.reset} class="text-[0.875rem]"></Icon>
                 </div>

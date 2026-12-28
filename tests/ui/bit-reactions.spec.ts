@@ -133,6 +133,31 @@ test("a Bit supports multiple stamps, keyboard toggling and one first-cookie ret
 	]);
 });
 
+test("removing the last reaction keeps focus where the reader moved it", async ({
+	page,
+}) => {
+	await counts(page, () => reactionItem(0, { heart: 1 }, ["heart"]));
+	const release = Promise.withResolvers<void>();
+	await page.route("**/api/bits/*/reactions/heart", async (route) => {
+		await release.promise;
+		await route.fulfill({ json: reactionItem(0) });
+	});
+	await page.goto("/bits/");
+	const thread = page.locator(card);
+	const heart = thread.getByRole("button", { name: "好き、1件" });
+	const sort = page.getByLabel("投稿の並び順");
+	try {
+		await heart.press("Enter");
+		await expect(heart).toBeDisabled();
+		await sort.focus();
+	} finally {
+		release.resolve();
+	}
+	await expect(heart).toHaveCount(0);
+	await expect(thread.getByRole("button", { name: trigger })).toBeEnabled();
+	await expect(sort).toBeFocused();
+});
+
 test("the English picker and seven counts fit on a narrow dark screen", async ({
 	page,
 }) => {

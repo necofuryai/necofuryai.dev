@@ -139,15 +139,21 @@ test("rejects wrong argument count", () => {
 });
 
 test("strips control characters and keeps each entry single-line", () => {
+	const controls = String.fromCodePoint(0x09, 0x7f, 0x80, 0x9f);
+	const separators = String.fromCodePoint(0x2028, 0x2029);
 	const body = renderOk(
 		validPayload({
-			human_followups: [`第一行${CR}${LF}第二行${NUL}${ESC}止め`],
+			human_followups: [
+				`第一行${CR}${LF}第二行${NUL}${ESC}止め`,
+				`A${controls}B${separators}C`,
+			],
 		}),
 	);
 	assert.ok(!body.includes(NUL), "NUL must be stripped");
 	assert.ok(!body.includes(ESC), "ESC must be stripped");
 	assert.ok(!body.includes(CR), "CR must be stripped");
 	assert.ok(body.includes("- 第一行第二行"), "entry must collapse to one line");
+	assert.ok(body.includes("- ABC"), "controls and separators must be stripped");
 });
 
 test("removes bidi override and isolate characters", () => {

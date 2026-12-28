@@ -35,8 +35,7 @@ const ALLOWED_KEYS = new Set([STRING_FIELD, ...ARRAY_FIELDS]);
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069]/gu;
 // C0 controls, DEL, C1 controls, and Unicode line/paragraph separators.
 // Newlines are intentionally included: every entry must render single-line.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: this regex deliberately strips control characters from untrusted LLM output
-const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu;
+const CONTROL_RE = /[\p{Cc}\u2028\u2029]/gu;
 // Zero-width space, inserted after "@" to break GitHub mentions.
 const ZERO_WIDTH_SPACE = "\u200b";
 

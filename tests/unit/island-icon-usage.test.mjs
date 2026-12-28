@@ -186,21 +186,18 @@ test("the reference pattern matches imports of the package, not mentions of it",
 });
 
 test("the check reports each form that can pass a name", () => {
-	const source = [
-		'<script lang="ts">',
-		'import Iconify, { loadIcon, type IconifyIcon } from "@iconify/svelte";',
-		'const load = () => import("@iconify/svelte/dist/functions");',
-		"let { icons, name, rest }: { icons: Record<string, IconifyIcon>; name: string; rest: object } = $props();",
-		"</script>",
-		'<Iconify icon="mdi:home" />',
-		'<Iconify icon={"mdi:home"} />',
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: Svelte source holding a template literal
-		"{#if name}<Iconify icon={`mdi:${name}`} />{/if}",
-		'{#each [1] as _}<Iconify icon={name ? "mdi:a" : icons.a} />{/each}',
-		'<Iconify icon={icons.a ?? "mdi:fallback"} />',
-		'<Iconify icon={"mdi:" + name} />',
-		"<Iconify {...rest} />",
-	].join("\n");
+	const source = `<script lang="ts">
+import Iconify, { loadIcon, type IconifyIcon } from "@iconify/svelte";
+const load = () => import("@iconify/svelte/dist/functions");
+let { icons, name, rest }: { icons: Record<string, IconifyIcon>; name: string; rest: object } = $props();
+</script>
+<Iconify icon="mdi:home" />
+<Iconify icon={"mdi:home"} />
+{#if name}<Iconify icon={\`mdi:\${name}\`} />{/if}
+{#each [1] as _}<Iconify icon={name ? "mdi:a" : icons.a} />{/each}
+<Iconify icon={icons.a ?? "mdi:fallback"} />
+<Iconify icon={"mdi:" + name} />
+<Iconify {...rest} />`;
 	const { problems, usages } = checkSvelte(source, "Fixture.svelte");
 	assert.equal(usages, 7);
 	assert.deepEqual(lines(problems), [2, 3, 6, 7, 8, 9, 10, 11, 12, 12]);
