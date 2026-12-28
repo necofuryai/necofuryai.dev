@@ -247,3 +247,275 @@ test("follows selected config members and applies overrides only when definite",
 		[],
 	);
 });
+
+test("checks a dynamic overwrite even when a safe branch shares its property", () => {
+	for (const branches of [
+		"safe : { ...safe, ...external }",
+		"{ ...safe, ...external } : safe",
+	]) {
+		const source = `const safe = { logLevel: "warn" };
+			export default ci ? ${branches};`;
+		const issues = diagnostics(source);
+		assert.equal(issues.length, 1, branches);
+		assert.match(issues[0].message, /Cannot verify/);
+	}
+});
+
+test("joins conditional assignments, switch exits and early returns", () => {
+	for (const source of [
+		'let level = "info"; if (dev) level = "silent"; export default { logLevel: level };',
+		'let cfg = {}; if (dev) cfg = { logLevel: "error" }; export default cfg;',
+		`export default () => {
+			let level;
+			switch (mode) {
+				case "test": return {};
+				case "dev": level = "silent"; break;
+				default: level = "warn";
+			}
+			return { logLevel: level };
+		};`,
+		"export default () => { if (ci) return {}; return unknown(); };",
+	]) {
+		assert.equal(diagnostics(source).length, 1, source);
+		assert.deepEqual(
+			diagnostics(
+				source.replace(/"silent"|"error"|unknown\(\)/, (value) =>
+					value === "unknown()" ? "{}" : '"info"',
+				),
+			),
+			[],
+			source,
+		);
+	}
+	assert.deepEqual(
+		diagnostics(`let level = "silent";
+		if (ci) level = "info"; else level = "warn";
+		export default { logLevel: level };`),
+		[],
+	);
+});
+
+test("tracks writes through object identities, computed names and Object.assign", () => {
+	for (const write of [
+		'if (dev) vite.logLevel = "silent";',
+		'if (dev) cfg.vite.logLevel = "error";',
+		'const alias = cfg.vite; alias["log" + "Level"] = readLevel();',
+		'const { vite: alias } = cfg; alias.logLevel = "silent";',
+		'dev && Object.assign(vite, { logLevel: "silent" });',
+		'Object.assign(cfg, { vite: { logLevel: "silent" } });',
+		"Object.assign(cfg.vite, external);",
+		'cfg.vite[getKey()] = "error";',
+		'cfg[getKey()].logLevel = "silent";',
+		"cfg[getKey()] = options;",
+		'const patch = (obj, key) => { obj[key] = "silent"; }; patch(vite, "logLevel");',
+	]) {
+		const source = `const vite = {}; const cfg = { vite };
+			${write}
+			export default cfg;`;
+		assert.deepEqual(lines("astro.config.mjs", source), [2], write);
+		assert.deepEqual(
+			lines(
+				"astro.config.mjs",
+				`${source}
+			cfg.vite = { logLevel: "warn" };`,
+			),
+			[],
+			write,
+		);
+	}
+	assert.deepEqual(
+		diagnostics(`const defaults = { logLevel: "silent" };
+		const config = Object.assign({}, defaults, external, { logLevel: "info" });
+		defaults.logLevel = "error";
+		export default config;`),
+		[],
+	);
+});
+
+test("only checks updateConfig calls reachable through Astro setup hooks", () => {
+	for (const [name, patch] of [
+		["astro:config:setup", '{ vite: { logLevel: "silent" } }'],
+		["astro:build:setup", '{ logLevel: "error" }'],
+	]) {
+		const source = `const other = () => updateConfig(unknown);
+			const integration = () => ({ hooks: {
+				["${name}"]({ updateConfig: change }) {
+					if (dev) change(${patch});
+				},
+			} });
+			export default { integrations: [plugin({ logLevel: "error" }), integration()] };`;
+		assert.deepEqual(lines("astro.config.ts", source), [4]);
+		assert.deepEqual(
+			lines("astro.config.ts", source.replace(patch, "unknown")),
+			[4],
+		);
+		assert.deepEqual(lines("astro.config.ts", source.replace(patch, "{}")), []);
+		assert.deepEqual(
+			lines("astro.config.ts", source.replace(name, "astro:build:done")),
+			[],
+		);
+	}
+	const source = `export default { integrations: [{ hooks: {
+		"astro:build:setup": ctx => ctx.updateConfig({ logLevel: "silent" }),
+	} }] };`;
+	assert.deepEqual(lines("astro.config.ts", source), [2]);
+});
+
+test("resolves local helper arguments separately and rejects unresolved roots", () => {
+	const helper = `function make(level) {
+		if (dev) return { logLevel: level };
+		return {};
+	}
+	const fixture = make("silent");
+	export default make("warn");`;
+	assert.deepEqual(diagnostics(helper), []);
+	assert.deepEqual(
+		lines("vite.config.ts", helper.replace('"warn"', '"silent"')),
+		[2],
+	);
+	for (const root of [
+		"external",
+		"getConfig()",
+		"ci ? {} : getConfig()",
+		"loop()",
+	]) {
+		const source = `function loop() { return loop(); }
+			export default ${root};`;
+		assert.equal(diagnostics(source).length, 1, root);
+		assert.equal(diagnostics(source, "astro.config.ts").length, 1, root);
+	}
+	for (const root of [
+		"{ vite: external }",
+		"{ vite: {}, ...external }",
+		"{ [readKey()]: {} }",
+	])
+		assert.equal(
+			diagnostics(`export default ${root};`, "astro.config.ts").length,
+			1,
+			root,
+		);
+	assert.deepEqual(
+		diagnostics("export default { ...external, vite: {} };", "astro.config.ts"),
+		[],
+	);
+});
+
+test("resolves relative imported constants and helpers using only supplied sources", () => {
+	const source = `import { make, level } from "./options.ts";
+		export default make(level);`;
+	const settings = `export const level = "silent";
+		export function make(value) {
+			return { logLevel: value };
+		}`;
+	for (const level of ["silent", "warn"]) {
+		const result = [];
+		checkViteLogLevel(
+			"vite.config.ts",
+			source,
+			(line, _message, file) => result.push([file, line]),
+			(file) =>
+				file === "options.ts" ? settings.replace("silent", level) : undefined,
+		);
+		assert.deepEqual(result, level === "warn" ? [] : [["options.ts", 3]]);
+	}
+});
+
+test("keeps writes and returns isolated between alternative objects and helpers", () => {
+	const source = `const defaults = { logLevel: "silent" };
+		const selected = ci ? defaults : {};
+		selected.logLevel = "warn";
+		export default selected;`;
+	assert.deepEqual(diagnostics(source), []);
+	assert.deepEqual(
+		lines(
+			"vite.config.ts",
+			source.replace("default selected", "default defaults"),
+		),
+		[1],
+	);
+	assert.deepEqual(
+		diagnostics(`let config = { logLevel: "silent" };
+		if (ci) config.logLevel = "info"; else config = {};
+		export default config;`),
+		[],
+	);
+	assert.deepEqual(
+		diagnostics(`export default () => {
+		const config = { logLevel: "silent" };
+		if (dev) { config.logLevel = "warn"; return config; }
+		return {};
+	}`),
+		[],
+	);
+	for (const action of [
+		'const patch = dev ? o => o.logLevel = "silent" : o => o.logLevel = "warn"; patch(cfg);',
+		'const patch = Object["assign"]; if (dev) patch(cfg, { logLevel: "error" });',
+		'const alias = dev ? unknown : { inner: cfg }; alias.inner.logLevel = "silent";',
+		'try { if (dev) cfg.logLevel = "silent"; } catch {}',
+		'for (const mode of modes) { if (dev) cfg.logLevel = "silent"; }',
+	]) {
+		assert.deepEqual(
+			lines(
+				"vite.config.ts",
+				`const cfg = {};
+			${action}
+			export default cfg;`,
+			),
+			[2],
+			action,
+		);
+	}
+});
+
+test("preserves the arguments captured by each integration and inspects config writes", () => {
+	const source = `const plugin = level => ({ hooks: {
+		"astro:config:setup": ({ config }) => {
+			if (dev) config.vite.logLevel = level;
+		}
+	} });
+	const active = plugin("silent");
+	const fixture = plugin("info");
+	export default { integrations: [active] };`;
+	assert.deepEqual(lines("astro.config.ts", source), [3]);
+	assert.deepEqual(
+		lines("astro.config.ts", source.replace("[active]", "[fixture]")),
+		[],
+	);
+});
+
+test("resolves local CommonJS exports and rejects unverified wrappers", () => {
+	for (const name of ["exports", 'module["exports"]'])
+		assert.deepEqual(
+			lines("vite.config.cjs", `${name}.logLevel = "silent";`),
+			[1],
+		);
+	for (const level of ["silent", "warn"]) {
+		const diagnostics = [];
+		checkViteLogLevel(
+			"vite.config.cjs",
+			'const { config } = require("./options.cjs"); module.exports = config;',
+			(line, _message, file) => diagnostics.push([file, line]),
+			(file) =>
+				file === "options.cjs"
+					? `module.exports.config = { logLevel: "${level}" };`
+					: undefined,
+		);
+		assert.deepEqual(diagnostics, level === "warn" ? [] : [["options.cjs", 1]]);
+	}
+	assert.equal(
+		diagnostics(
+			'import { defineConfig } from "./missing"; export default defineConfig({});',
+		).length,
+		1,
+	);
+});
+
+test("reports unverifiable settings when the analysis budget is exhausted", () => {
+	const options = Array.from(
+		{ length: 80 },
+		(_, index) => `ci ? { mode: "${index}" } : `,
+	).join("");
+	const issues = diagnostics(`export default ${options}{};`);
+	assert.equal(issues.length, 1);
+	assert.match(issues[0].message, /limits/);
+});

@@ -1,4 +1,6 @@
-import { parse, RedirOperator, walk } from "sh-syntax/sync";
+import { basename } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { BinCmdOperator, parse, RedirOperator, walk } from "sh-syntax/sync";
 import {
 	assignmentIssue,
 	commandIssue,
@@ -57,23 +59,8 @@ function* environmentLines([command, ...args]) {
 	} while (cursor < args.length);
 }
 
-const isolated = new Set(["CmdSubst", "ProcSubst", "Subshell", "FuncDecl"]);
-const conditional = new Set([
-	"IfClause",
-	"ForClause",
-	"WhileClause",
-	"CaseClause",
-	"CaseItem",
-	"BinaryCmd",
-]);
-
-// Only propagate direct assignments within this script. Unsupported expansions
-// stay unknown; no command, substitution or arithmetic is evaluated.
-export function checkCommands(script, report, resolve = (text) => text) {
-	let vars = new Map([["GITHUB_ENV", [githubEnv]]]);
-	const scopes = new Map();
-	const outputs = [];
-
+// Unsupported substitutions and arithmetic stay unknown.
+function shellWords({ vars, args }, resolve) {
 	function expand(node, mode = "argument") {
 		if (node.type === "Lit") {
 			const escapes = mode === "quoted" ? /\\([$"`\\])/g : /\\(.)/g;
@@ -83,7 +70,13 @@ export function checkCommands(script, report, resolve = (text) => text) {
 		}
 		if (node.type === "SglQuoted") return [resolve(node.value)];
 		if (node.type === "ParamExp") {
-			const values = vars.get(node.param?.value);
+			const name = node.param?.value;
+			const positional = name === "@" || name === "*";
+			const values = positional
+				? args
+				: /^[1-9]\d*$/.test(name)
+					? [args?.[Number(name) - 1] ?? unknownWord]
+					: vars.get(name);
 			if (
 				!values ||
 				node.exp ||
@@ -93,7 +86,7 @@ export function checkCommands(script, report, resolve = (text) => text) {
 				node.excl
 			)
 				return [unknownWord];
-			const index = node.index ? word(node.index) : "0";
+			const index = positional ? name : node.index ? word(node.index) : "0";
 			if (index === "@" || index === "*") {
 				if (mode === "argument") return values.flatMap(split);
 				return index === "@" ? values : [values.join(" ")];
@@ -126,14 +119,16 @@ export function checkCommands(script, report, resolve = (text) => text) {
 		return node ? expand(node, "assignment").join(" ") : "";
 	}
 
-	function assign(node) {
+	function assign(node, locals) {
 		if (!node.name) {
 			// Quoting an entire export assignment leaves it as an ordinary word.
 			const match = /^([A-Za-z_]\w*)=(.*)$/s.exec(word(node.value));
 			if (!match) return;
+			locals?.add(match[1]);
 			vars.set(match[1], [match[2]]);
 			return environmentIssue(match[1], match[2]);
 		}
+		locals?.add(node.name.value);
 		if (node.naked) return;
 		const key = node.name.value;
 		const previous = vars.get(key) ?? [];
@@ -160,54 +155,366 @@ export function checkCommands(script, report, resolve = (text) => text) {
 		return environmentIssue(key, values.join(" "));
 	}
 
-	walk(parse(script), {
-		enter(node, parent) {
-			if (node.type === "Stmt") {
-				const redirect = node.redirs.findLast(
-					(r) => writes.has(r.op) && (!r.n || r.n.value === "1"),
+	return { assign, expand, word };
+}
+
+// Keep offsets in sh-syntax's UTF-8 byte units, including inside nested scripts.
+export function embeddedScript(command, argv, sources, stdin) {
+	const node = command === "node";
+	if (!node && command !== "bash" && command !== "sh") return;
+	for (let i = 1; i < argv.length; i++) {
+		const option = argv[i];
+		if (option === "-" || (!node && option === "-s")) return stdin;
+		if (!option.startsWith("-") || option === "--") return;
+		if (
+			node &&
+			/^(?:-r|-C|--(?:require|import|input-type|loader|conditions))$/.test(
+				option,
+			)
+		) {
+			i++;
+			continue;
+		}
+		if (
+			node
+				? !/^(?:-e|--eval)(?:=|$)/.test(option)
+				: !/^-[a-zA-Z]*c[a-zA-Z]*$/.test(option)
+		)
+			continue;
+		const prefix = option.indexOf("=") + 1;
+		const index = prefix ? i : i + 1;
+		if (argv[index] === undefined) return;
+		const source = sources?.[index];
+		const start = (source?.start ?? 0) + prefix;
+		const quoted = source?.parts.some(
+			(part) =>
+				(part.start === start || part.start === source.start) &&
+				(part.type === "SglQuoted" || part.type === "DblQuoted"),
+		);
+		return {
+			code: argv[index].slice(prefix),
+			start: start + (quoted ? 1 : 0),
+			args: node ? undefined : argv.slice(index + 2),
+		};
+	}
+	return stdin;
+}
+
+// A path keeps the entire set of bindings together. Merging each variable
+// independently would pair a command from one branch with another's flags.
+const maxPaths = 64;
+const maxDepth = 32;
+const maxIterations = 64;
+const maxCalls = 8;
+const maxVisits = 16384;
+
+export function checkCommands(
+	script,
+	report,
+	resolve = (text) => text,
+	{ onNodeScript, checkWrite, args: initialArgs } = {},
+) {
+	const reported = new Set();
+	const embedded = new Set();
+	let visits = 0;
+	const limit = new Error(
+		"Simplify shell control flow so warning settings can be verified.",
+	);
+
+	function analyze(source, offset, stdout, depth, args) {
+		const declarations = [];
+		const called = new Set();
+		let calls = 0;
+		function issue(start, message) {
+			if (!message) return;
+			const key = `${offset + start}:${message}`;
+			if (reported.has(key)) return;
+			reported.add(key);
+			report(offset + start, message);
+		}
+		function stop(start) {
+			issue(start, limit.message);
+			throw limit;
+		}
+		function unique(paths, start) {
+			const result = [];
+			for (const path of paths) {
+				if (result.some((other) => isDeepStrictEqual(other, path))) continue;
+				if (result.length === maxPaths) stop(start);
+				result.push(path);
+			}
+			return result;
+		}
+
+		function statements(stmts, incoming, output, nesting) {
+			let paths = incoming;
+			for (const stmt of stmts) {
+				const next = paths.flatMap((state) =>
+					statement(stmt, state, output, nesting),
 				);
-				const inherited = parent?.type !== "CmdSubst" && outputs.at(-1);
-				outputs.push(redirect ? word(redirect.word) === githubEnv : inherited);
+				if (!stmt.background) paths = unique(next, stmt.start);
 			}
-			const temporary =
-				node.type === "CallExpr" && node.args.length && node.assigns.length;
-			// A value assigned in the then branch cannot be used in the else branch.
-			if (node.type === "IfClause" && parent?.type === "IfClause") {
-				const before = scopes.get(parent);
-				for (const [key, value] of vars)
-					if (value !== before.get(key)) vars.delete(key);
+			return paths;
+		}
+
+		function loopPaths(cmd, expand, visit) {
+			const name = cmd.loop?.name?.value;
+			const values = cmd.loop?.items?.flatMap((item) => expand(item));
+			if (values?.length > maxIterations) stop(cmd.start);
+			function iteration(paths, value) {
+				if (!name) return visit(cmd.do, paths);
+				issue(cmd.loop.start, environmentIssue(name, value));
+				return visit(
+					cmd.do,
+					paths.map((path) => ({
+						...path,
+						vars: new Map(path.vars).set(name, [value]),
+					})),
+				);
 			}
-			if (temporary || isolated.has(node.type) || conditional.has(node.type)) {
-				scopes.set(node, vars);
-				vars = new Map(vars);
-			}
-			if (node.type !== "CallExpr" || !node.args.length) return;
-			const argv = node.args.flatMap((arg) => expand(arg));
-			const message = commandIssue(argv);
-			if (message) report(node.start, message);
-			if (outputs.at(-1)) {
-				for (const line of environmentLines(argv)) {
-					const issue = assignmentIssue(line);
-					if (issue) report(node.start, issue);
+			const condition = cmd.cond ?? [];
+			let paths = visit(condition);
+			for (const value of values?.length ? values : [unknownWord]) {
+				if (value !== unknownWord) {
+					paths = iteration(paths, value);
+					continue;
+				}
+				// A runtime list or condition can yield zero or more iterations.
+				// Revisit only new bindings. unique caps the number of paths.
+				let seen = 0;
+				while (seen < paths.length) {
+					const after = iteration(paths.slice(seen), value);
+					seen = paths.length;
+					paths = unique([...paths, ...visit(condition, after)], cmd.start);
 				}
 			}
-		},
-		exit(node) {
-			if (node.type === "Stmt") outputs.pop();
-			if (node.type === "Assign") {
-				const issue = assign(node);
-				if (issue) report(node.start, issue);
+			return paths;
+		}
+
+		function statement(stmt, state, output, nesting) {
+			if (++visits > maxVisits || nesting > maxDepth) stop(stmt.start);
+			const { cmd, redirs } = stmt;
+			const { word, expand } = shellWords(state, resolve);
+			const redirect = redirs.findLast(
+				(r) => writes.has(r.op) && (!r.n || r.n.value === "1"),
+			);
+			const destination = redirect && word(redirect.word);
+			const toEnv = redirect ? destination === githubEnv : output;
+			const visit = (stmts, paths = [state], out = toEnv) =>
+				statements(stmts, paths, out, nesting + 1);
+
+			// Inspect substitutions in arguments, assignments and redirects. Their
+			// stdout and assignments do not reach the enclosing command.
+			walk([cmd, redirs], (node) => {
+				if (node.type === "Stmt") return false;
+				if (node.type === "CmdSubst" || node.type === "ProcSubst") {
+					visit(node.stmts, [state], false);
+					return false;
+				}
+			});
+			switch (cmd?.type) {
+				case "Block":
+					return visit(cmd.stmts);
+				case "Subshell":
+					visit(cmd.stmts);
+					return [state];
+				case "TimeClause":
+				case "CoprocClause":
+					return cmd.stmt ? visit([cmd.stmt]) : [state];
+				case "BinaryCmd": {
+					if (
+						cmd.op === BinCmdOperator.Pipe ||
+						cmd.op === BinCmdOperator.PipeAll
+					) {
+						visit([cmd.x], [state], false);
+						visit([cmd.y]);
+						return [state];
+					}
+					const left = visit([cmd.x]);
+					return [...left, ...visit([cmd.y], left)];
+				}
+				case "IfClause": {
+					let remaining = [state];
+					const paths = [];
+					for (let branch = cmd; branch; branch = branch.else) {
+						remaining = visit(branch.cond, remaining);
+						paths.push(...visit(branch.then, remaining));
+						if (!branch.cond.length) return paths;
+					}
+					return [...paths, ...remaining];
+				}
+				case "CaseClause": {
+					const paths = cmd.items.flatMap((item) => visit(item.stmts));
+					const exhaustive = cmd.items.some((item) =>
+						item.patterns.some(
+							(p) =>
+								p.parts.length === 1 &&
+								p.parts[0].type === "Lit" &&
+								p.parts[0].value === "*",
+						),
+					);
+					return exhaustive ? paths : [...paths, state];
+				}
+				case "ForClause":
+				case "WhileClause":
+					return loopPaths(cmd, expand, visit);
+				case "FuncDecl": {
+					const functions = new Map(state.functions).set(
+						cmd.name.value,
+						cmd.body,
+					);
+					const declared = { ...state, functions };
+					declarations.push({ body: cmd.body, declared });
+					return [declared];
+				}
+				case "DeclClause":
+				case "CallExpr":
+					break;
+				default:
+					return [state];
 			}
-			const outer = scopes.get(node);
-			if (!outer) return;
-			// A branch or loop might not run. Its writes cannot prove a later
-			// value safe. Local command prefixes and subshells never escape.
-			if (conditional.has(node.type)) {
-				for (const [key, value] of outer)
-					if (value !== vars.get(key)) outer.delete(key);
+			const declaration = cmd.type === "DeclClause";
+			const assignments = declaration ? cmd.args : cmd.assigns;
+			const next = { ...state, vars: new Map(state.vars) };
+			const { assign } = shellWords(next, resolve);
+			const local = cmd.variant?.value === "local";
+			if (local) next.locals = new Set(state.locals);
+			for (const assignment of assignments) {
+				issue(
+					assignment.start,
+					assign(assignment, local ? next.locals : undefined),
+				);
 			}
-			vars = outer;
-			scopes.delete(node);
-		},
-	});
+			if (declaration || !cmd.args.length) return [next];
+
+			const sources = [];
+			const argv = cmd.args.flatMap((arg) => {
+				const fields = expand(arg);
+				for (const _ of fields) sources.push(arg);
+				return fields;
+			});
+			const body = state.functions.get(argv[0]);
+			if (body) {
+				if (++calls > maxCalls) stop(cmd.start);
+				called.add(body);
+				next.args = argv.slice(1);
+				next.locals = new Set(assignments.map((item) => item.name.value));
+				const result = visit([body], [next]);
+				calls--;
+				return result.map((path) => {
+					const vars = new Map(path.vars);
+					for (const name of path.locals) {
+						if (state.vars.has(name)) vars.set(name, state.vars.get(name));
+						else vars.delete(name);
+					}
+					return { ...state, vars, functions: path.functions };
+				});
+			}
+
+			issue(cmd.start, commandIssue(argv));
+			if (toEnv) {
+				for (const line of environmentLines(argv))
+					issue(cmd.start, assignmentIssue(line));
+			} else if (
+				destination &&
+				checkWrite &&
+				["echo", "printf"].includes(argv[0])
+			) {
+				issue(
+					cmd.start,
+					checkWrite(destination, [...environmentLines(argv)].join("\n")),
+				);
+			}
+			inspectScript(argv, sources, redirs, word, toEnv, nesting, destination);
+			return [state];
+		}
+
+		function inspectScript(
+			fields,
+			sources,
+			redirs,
+			word,
+			toEnv,
+			nesting,
+			destination,
+		) {
+			// Keep the word positions aligned when stepping over launchers.
+			let index = 0;
+			while (
+				["env", "cross-env", "exec", "command"].includes(
+					basename(fields[index] ?? ""),
+				)
+			) {
+				index++;
+				while (/^\w+=/.test(fields[index])) index++;
+				if (fields[index] === "--") index++;
+			}
+			if (fields[index] === "pnpm" && fields[index + 1] === "exec") index += 2;
+			const argv = index ? fields.slice(index) : fields;
+			const command = basename(argv[0] ?? "");
+			if (!["node", "bash", "sh", "cat"].includes(command)) return;
+			const input = redirs.findLast(
+				(r) =>
+					(r.hdoc || r.op === RedirOperator.RdrIn) &&
+					(!r.n || r.n.value === "0"),
+			);
+			let stdin;
+			if (input?.hdoc) {
+				const code = input.hdoc.parts
+					.map((part) =>
+						part.type === "Lit" ? resolve(part.value) : word(part),
+					)
+					.join("");
+				stdin = { code, start: input.hdoc.start };
+				if (command === "cat" && destination && !toEnv && argv.length === 1)
+					issue(stdin.start, checkWrite?.(destination, code));
+				if (
+					command === "cat" &&
+					toEnv &&
+					(argv.length === 1 || argv.includes("-"))
+				) {
+					let start = stdin.start;
+					const bytes = Buffer.from(source);
+					for (const line of code.split("\n")) {
+						const value =
+							input.op === RedirOperator.DashHdoc
+								? line.replace(/^\t+/, "")
+								: line;
+						issue(start, assignmentIssue(value));
+						// Use original bytes: expansions can change the line length.
+						const newline = bytes.indexOf(10, start);
+						if (newline >= 0) start = newline + 1;
+					}
+				}
+			}
+			const nested = embeddedScript(command, argv, sources.slice(index), stdin);
+			if (nested && !nested.code.includes(unknownWord)) {
+				const start = offset + nested.start;
+				if (command === "node") {
+					const key = `${start}:${nested.code}`;
+					if (!embedded.has(key)) onNodeScript?.(nested.code, start);
+					embedded.add(key);
+				} else {
+					analyze(nested.code, start, toEnv, nesting + 1, nested.args);
+				}
+			}
+		}
+
+		const initial = {
+			vars: new Map([["GITHUB_ENV", [githubEnv]]]),
+			functions: new Map(),
+			args,
+		};
+		statements(parse(source).stmts, [initial], stdout, depth);
+		// An unused helper may contain a direct suppression. Called helpers
+		// were already checked with their actual arguments and caller's bindings.
+		for (const { body, declared } of declarations) {
+			if (!called.has(body)) statements([body], [declared], false, depth + 1);
+		}
+	}
+	try {
+		analyze(script, 0, false, 0, initialArgs);
+	} catch (error) {
+		if (error !== limit) throw error;
+	}
 }

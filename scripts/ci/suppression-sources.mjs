@@ -5,22 +5,65 @@ import { isSeq, Scalar } from "./warning-config-files.mjs";
 
 export { parseConfig, YamlParser } from "./warning-config-files.mjs";
 
-export const workflowFile = /^\.github\/workflows\/[^/]+\.ya?ml$/;
+export const workflowFile =
+	/^\.github\/(?:workflows\/[^/]+|actions\/(?:[^/]+\/)*action)\.ya?ml$/;
 export const shellFile = /\.(?:sh|bash)$/;
 
-export function* projectSources(include) {
+function projectFiles() {
 	const files = execFileSync(
 		"git",
 		["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
 		{ encoding: "utf8" },
 	);
-	for (const file of files.split("\0")) {
-		if (!include(file) || file === "pnpm-lock.yaml") continue;
-		if (/^(?:docs|src\/content|\.claude|\.agents)\//.test(file)) continue;
-		if (/(?:^|\/)\.(?:env|dev\.vars|site-assets)(?:[./]|$)/.test(file))
-			continue;
-		if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
-		yield [file, readFileSync(file, "utf8").replace(/^\uFEFF/, "")];
+	return new Set(
+		files
+			.split("\0")
+			.filter(
+				(file) =>
+					file &&
+					file !== "pnpm-lock.yaml" &&
+					!/^(?:docs|src\/content|\.claude|\.agents|src\/assets|public\/(?:og|favicon))\//.test(
+						file,
+					) &&
+					!/(?:^|\/)\.(?:env|dev\.vars|site-assets)(?:[./]|$)/.test(file),
+			),
+	);
+}
+
+// Resolve imports only within the same Git-visible source set as the CLI.
+// A tracked directory may have been replaced by a symlink in the worktree.
+export function projectReader() {
+	let files;
+	const cache = new Map();
+	function names() {
+		files ??= projectFiles();
+		return files;
+	}
+	function read(file) {
+		if (!names().has(file)) return;
+		if (cache.has(file)) return cache.get(file);
+		const parts = file.split("/");
+		for (let i = 1; i < parts.length; i++) {
+			if (
+				!lstatSync(parts.slice(0, i).join("/"), {
+					throwIfNoEntry: false,
+				})?.isDirectory()
+			)
+				return;
+		}
+		if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return;
+		const source = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+		cache.set(file, source);
+		return source;
+	}
+	return { names, read };
+}
+
+export function* projectSources(include, reader = projectReader()) {
+	for (const file of reader.names()) {
+		if (!include(file)) continue;
+		const source = reader.read(file);
+		if (source !== undefined) yield [file, source];
 	}
 }
 
@@ -66,7 +109,10 @@ export function visitWorkflow(config, { env, step, run }) {
 	const { root, get, entries } = config;
 	const defaultShell = (node) => get(node, "defaults", "run", "shell")?.value;
 	env?.(get(root, "env"));
-	for (const [, job] of entries(get(root, "jobs"))) {
+	const jobs = entries(get(root, "jobs")).map(([, job]) => job);
+	const runs = get(root, "runs");
+	if (get(runs, "using")?.value === "composite") jobs.push(runs);
+	for (const job of jobs) {
 		env?.(get(job, "env"));
 		env?.(get(job, "container", "env"));
 		const runner = get(job, "runs-on", "labels") ?? get(job, "runs-on");
