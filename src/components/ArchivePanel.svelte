@@ -78,7 +78,7 @@ onMount(() => {
             </div>
 
             {#each group.posts as post (post.slug)}
-                {@const fallback = locale === "en" && !post.hasEnglish}
+                {const fallback = $derived(locale === "en" && !post.hasEnglish)}
                 <a
                         href={getPostUrlBySlug(post.slug, locale)}
                         aria-label={fallback ? `${post.data.title} (Japanese only)` : post.data.title}
