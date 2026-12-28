@@ -262,19 +262,5 @@ export default defineConfig({
 	},
 	vite: {
 		plugins: [tailwindcss()],
-		build: {
-			rolldownOptions: {
-				onLog(level, log, handler) {
-					// temporarily suppress this warning
-					if (
-						log.message.includes("is dynamically imported by") &&
-						log.message.includes("but also statically imported by")
-					) {
-						return;
-					}
-					handler(level, log);
-				},
-			},
-		},
 	},
 });
