@@ -10,11 +10,16 @@ export const workflowFile =
 export const shellFile = /\.(?:sh|bash)$/;
 
 function projectFiles() {
-	const files = execFileSync(
-		"git",
-		["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-		{ encoding: "utf8" },
-	);
+	const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
+	// The Actions job container can run as a different user from the checkout
+	// owner. Trust just its workspace for this Git invocation.
+	const cwd = process.cwd();
+	if (
+		process.env.GITHUB_ACTIONS === "true" &&
+		process.env.GITHUB_WORKSPACE === cwd
+	)
+		args.unshift("-c", `safe.directory=${cwd}`);
+	const files = execFileSync("git", args, { encoding: "utf8" });
 	return new Set(
 		files
 			.split("\0")

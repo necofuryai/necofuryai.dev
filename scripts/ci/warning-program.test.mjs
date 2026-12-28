@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
 	mkdirSync,
 	mkdtempSync,
+	realpathSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
@@ -211,6 +212,48 @@ test("inspects literal configuration writes in inactive branches without treatin
 	assert.deepEqual(
 		check("scripts/write.mjs", js).map((r) => r.line),
 		[3, 4],
+	);
+});
+
+test("the Astro preflight trusts only the Actions workspace when the container owner differs", (t) => {
+	const cwd = realpathSync(mkdtempSync(join(tmpdir(), "warning workspace ")));
+	t.after(() => rmSync(cwd, { recursive: true, force: true }));
+	execFileSync("git", ["init", "--quiet"], { cwd });
+	const checker = fileURLToPath(
+		new URL("check-suppression-config.mjs", import.meta.url),
+	);
+	writeFileSync(
+		join(cwd, "astro.config.mjs"),
+		'import vite from "./options.mjs"; export default {vite};',
+	);
+	const settings = join(cwd, "options.mjs");
+	writeFileSync(settings, 'export default {logLevel:"warn"};');
+	function run(actions, workspace) {
+		return spawnSync(process.execPath, [checker, "--before", "astro"], {
+			cwd,
+			encoding: "utf8",
+			env: {
+				PATH: process.env.PATH,
+				GIT_CONFIG_GLOBAL: join(cwd, "gitconfig"),
+				GIT_CONFIG_NOSYSTEM: "1",
+				GIT_TEST_ASSUME_DIFFERENT_OWNER: "1",
+				GITHUB_ACTIONS: actions,
+				GITHUB_WORKSPACE: workspace,
+			},
+		});
+	}
+	const safe = run("true", cwd);
+	assert.equal(safe.status, 0, safe.stderr);
+	for (const result of [run("false", cwd), run("true", join(cwd, "other"))]) {
+		assert.notEqual(result.status, 0);
+		assert.match(result.stderr, /safe\.directory/);
+	}
+	writeFileSync(settings, 'export default {logLevel:"silent"};');
+	const suppressed = run("true", cwd);
+	assert.equal(suppressed.status, 1);
+	assert.match(
+		suppressed.stderr,
+		/options\.mjs.*:1:.*Keep Vite warnings visible/,
 	);
 });
 
