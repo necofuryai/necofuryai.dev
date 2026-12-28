@@ -1,17 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { createSourceIndex } from "sh-syntax/sync";
+import { isSeq, Scalar } from "./warning-config-files.mjs";
 
-// Reuse Astro's YAML parser. Keep scalar positions for both CI checks.
-const fromAstro = createRequire(import.meta.resolve("astro/package.json"));
-const fromYaml = createRequire(
-	fromAstro.resolve("@astrojs/internal-helpers/yaml"),
-);
-const { isAlias, isMap, isSeq, LineCounter, parseDocument, Parser, Scalar } =
-	fromYaml("yaml");
-
-export { Parser as YamlParser };
+export { parseConfig, YamlParser } from "./warning-config-files.mjs";
 
 export const workflowFile = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 export const shellFile = /\.(?:sh|bash)$/;
@@ -32,36 +24,27 @@ export function* projectSources(include) {
 	}
 }
 
-export function parseConfig(source) {
-	const counter = new LineCounter();
-	const doc = parseDocument(source, { lineCounter: counter });
-	if (doc.errors.length) throw doc.errors[0];
-	// Resolve only the paths being inspected, without expanding the whole tree.
-	function get(node, ...keys) {
-		let value = isAlias(node) ? node.resolve(doc) : node;
-		for (const key of keys) {
-			if (!isMap(value)) return;
-			value = get(value.get(key, true));
-		}
-		return value;
-	}
-	function entries(node) {
-		if (!isMap(node)) return [];
-		return node.items.map(({ key, value }) => [get(key)?.value, get(value)]);
-	}
-	const line = (node) => counter.linePos(node.range[0]).line;
-	return { root: doc.contents, get, entries, line, source, counter };
-}
-
+// Actions expands expressions before the shell runs. Parse with opaque tokens
+// so expressions cannot inject shell syntax into the checker. Keep UTF-16
+// lengths unchanged for mapping shell byte offsets back to the YAML.
 function visitRun({ source, line, counter }, run, visit) {
-	// Mask Actions expressions without treating quoted braces as delimiters.
+	const expressions = [];
 	const script = run.value.replace(
 		/\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*\}\}/g,
-		(expr) => expr.replace(/[^\n]/g, "_"),
+		(expr) => {
+			const token = `\uE000${expressions.length}\uE001`;
+			expressions.push(expr);
+			return token.padEnd(expr.length, "\uE002");
+		},
 	);
+	const restore = (word) =>
+		word.replace(
+			/\uE000(\d+)\uE001\uE002*/g,
+			(token, i) => expressions[i] ?? token,
+		);
 	const start = line(run);
 	const index = createSourceIndex(script);
-	visit(script, (offset) => {
+	function lineAt(offset) {
 		const prefix = run.value.slice(0, index(offset));
 		if (run.type === Scalar.BLOCK_LITERAL)
 			return start + prefix.split("\n").length;
@@ -75,7 +58,8 @@ function visitRun({ source, line, counter }, run, visit) {
 		}
 		// Quoted YAML can encode several shell lines on one source line.
 		return start;
-	});
+	}
+	visit(script, lineAt, restore);
 }
 
 export function visitWorkflow(config, { env, step, run }) {
@@ -84,6 +68,7 @@ export function visitWorkflow(config, { env, step, run }) {
 	env?.(get(root, "env"));
 	for (const [, job] of entries(get(root, "jobs"))) {
 		env?.(get(job, "env"));
+		env?.(get(job, "container", "env"));
 		const runner = get(job, "runs-on", "labels") ?? get(job, "runs-on");
 		const labels = isSeq(runner) ? runner.items : [runner];
 		const windows = labels.some((label) =>

@@ -19,6 +19,7 @@ import remarkGithubAdmonitionsToDirectives, {
 } from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { checkAstroWarnings } from "./scripts/ci/warning-policy.mjs";
 import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { SPONSORED_LINK_DOMAINS } from "./src/constants/sponsored-domains.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
@@ -151,6 +152,12 @@ export default defineConfig({
 				return { runes: true };
 			},
 		}),
+		{
+			name: "check-resolved-warnings",
+			hooks: {
+				"astro:config:done": checkAstroWarnings,
+			},
+		},
 		{
 			name: "localized-pages",
 			hooks: {

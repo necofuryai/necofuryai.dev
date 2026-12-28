@@ -38,7 +38,11 @@ CI の `quality` チェックは、Biome の警告や、次のような警告を
 - pnpm の `peerDependencyRules` による例外や `allowedDeprecatedVersions`、Dependency Review の `warn-only: true`
 - Node.js の `--no-warnings` や `NODE_NO_WARNINGS=1`、Vite の `logLevel` に指定した `error` や `silent`
 
-通常のログを減らす場合も、警告とエラーは表示してください。Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。
+警告の表示や検査の合否に関わる設定は、コードから値を確認できるようにしてください。たとえば Dependency Review の `warn-only` には `false` を指定します。Vite で他の設定を展開する場合は、展開した後に `logLevel: "warn"` や `logLevel: "info"` を指定すると、その値を確認できます。
+
+CI は GitHub Actions の `container.env` やシェル変数も調べます。対象の設定値を確認できない場合は、動的な式を定数に置き換えてください。Node.js の起動時や Astro の設定確定時にも警告が有効かを確認します。
+
+Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。actionlint と Pagefind の設定ファイルは、Git の管理対象外でも実行直前に検査します。
 
 ソースコードやテストでは、`biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを禁止しています。
 

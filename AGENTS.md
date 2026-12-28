@@ -31,7 +31,7 @@ Before reporting local changes as complete or opening a PR, pass every check all
 
 | Scope | Commands |
 | --- | --- |
-| Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
+| Unit tests and CI scripts | `pnpm test:unit`, `node --import ./scripts/ci/check-warning-runtime.mjs --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
 | Code quality | `node scripts/ci/check-suppression-config.mjs`, `node scripts/ci/check-suppressions.mjs`, `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
 | Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
@@ -144,7 +144,9 @@ Variants like `lg:` require utilities or `@utility`. Utilities outrank `@layer c
 ### Warnings and suppression comments
 
 - `pnpm check` fails on Astro warnings and errors. Keep Pagefind at `--quiet` and the Worker test server at `--log-level warn` so warnings remain visible.
-- The [configuration check](scripts/ci/check-suppression-config.mjs) rejects actionlint exclusions, disabled ShellCheck integration, pnpm peer and deprecation exceptions, and Dependency Review's `warn-only: true`. Keep Node.js process warnings and Vite warnings enabled. Review dynamic configuration separately. The check never executes the inspected commands or loads the site's config.
+- The [configuration check](scripts/ci/check-suppression-config.mjs) rejects actionlint exclusions, disabled ShellCheck integration, pnpm peer and deprecation exceptions, and Dependency Review's `warn-only: true`. Use statically verifiable warning controls, including in `container.env`. The checker parses source without executing it.
+- Keep warning checks in the steps that consume the settings. Node checks its startup flags and environment. The [tool launcher](scripts/ci/run-checked-tool.mjs) checks actionlint and Pagefind arguments and reads their config files directly, including generated and Git-ignored files. Keep the pre-install check free of package imports and never print environment values.
+- Check `config.vite.logLevel` at `astro:config:done`, before Astro supplies its own internal Vite defaults. Use `info` or `warn` after dynamic spreads. Review runtime-only branches that CI does not exercise.
 - Fix diagnostics in source and test code. The required `quality` check rejects `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `svelte-ignore` and `biome-ignore` comments, including Biome file and range suppressions. It allows `@ts-check`, Markdown examples and string literals.
 - The same check rejects `# shellcheck disable=...` in `.sh` and `.bash` files and in `bash` and `sh` workflow steps. Other ShellCheck directives and literal heredoc text are allowed.
 

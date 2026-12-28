@@ -14,7 +14,10 @@ test("quality runs actionlint on every workflow for each PR to main", () => {
 	assert.match(workflow, /^on:\s+pull_request:\s+branches: \[main\]/m);
 	assert.doesNotMatch(workflow, /^\s*paths(?:-ignore)?:/m);
 	// With no file arguments, actionlint discovers both .yml and .yaml files.
-	assert.match(step.trimEnd(), /\n"\$RUNNER_TEMP\/actionlint" -color$/);
+	assert.match(
+		step.trimEnd(),
+		/\nnode scripts\/ci\/run-checked-tool\.mjs actionlint -color$/,
+	);
 });
 
 test("quality fails before downloading actionlint if ShellCheck is missing", () => {

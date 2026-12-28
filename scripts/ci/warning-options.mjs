@@ -1,173 +1,213 @@
-import { basename } from "node:path";
-import { parse, walk } from "sh-syntax/sync";
+import { parse, RedirOperator, walk } from "sh-syntax/sync";
+import {
+	assignmentIssue,
+	commandIssue,
+	environmentIssue,
+	unknownWord,
+} from "./warning-policy.mjs";
 
-// Preserve static parts of quoted words such as "$RUNNER_TEMP/actionlint".
-// A substitution is neither a known value nor an empty argument.
-function word(node) {
-	if (node.type === "Lit") return node.value.replace(/\\(.)/g, "$1");
-	if (node.type === "SglQuoted") return node.value;
-	if (node.type === "Word" || node.type === "DblQuoted")
-		return node.parts.map(word).join("");
-	if (node.type === "ParamExp") return `$${node.param?.value}`;
-	return "$unknown";
+export {
+	commandIssue,
+	environmentIssue,
+	unknownWord,
+	warningEnvironmentKeys,
+} from "./warning-policy.mjs";
+
+// Raw configuration can reference runtime values. Shell words instead retain
+// the distinction between a substitution and a quoted literal dollar sign.
+export function settingIssue(key, value) {
+	return environmentIssue(key, /[$`]/.test(value) ? unknownWord : value);
 }
 
-const nodeSuppression =
-	/^--(?:no[-_]warnings|no[-_]deprecation|disable[-_]warning)(?:=|$)/;
-
-export function environmentIssue(key, value) {
-	const text = String(value).trim();
-	if (key === "NODE_NO_WARNINGS" && text === "1")
-		return "Remove NODE_NO_WARNINGS=1 to keep Node.js warnings visible.";
-	if (key === "NODE_OPTIONS" || key === "PNPM_CONFIG_NODE_OPTIONS") {
-		if (
-			text
-				.replaceAll('"', "")
-				.split(/\s+/)
-				.some((arg) => nodeSuppression.test(arg))
-		)
-			return `Do not suppress Node.js warnings via ${key}.`;
-	}
-	if (
-		key === "SHELLCHECK_OPTS" &&
-		/(?:^|\s)(?:-[ei]|--(?:exclude|include)(?:=|\s)|(?:-S\s*|--severity[=\s]+)(?:error|warning|info)\b)/.test(
-			text,
-		)
-	)
-		return "Do not filter actionlint diagnostics via SHELLCHECK_OPTS.";
-	if (key === "PAGEFIND_SILENT" && /^(?:true|1)$/i.test(text))
-		return "Use PAGEFIND_QUIET instead of PAGEFIND_SILENT.";
-	if (key === "WRANGLER_LOG" && /^(?:error|none)$/i.test(text))
-		return "Set WRANGLER_LOG to warn or a more verbose level.";
-}
-
-function assignmentIssue(text) {
-	const equals = text.indexOf("=");
-	if (equals > 0)
-		return environmentIssue(text.slice(0, equals), text.slice(equals + 1));
-}
-
-// A separate flag value (e.g. --test-concurrency 2) isn't the script name.
-const nodeValueFlags = new Set([
-	"-e",
-	"-p",
-	"-r",
-	"-C",
-	"--eval",
-	"--print",
-	"--require",
-	"--import",
-	"--loader",
-	"--experimental-loader",
-	"--conditions",
-	"--env-file",
-	"--env-file-if-exists",
-	"--input-type",
-	"--title",
-	"--test-concurrency",
-	"--test-reporter",
-	"--test-reporter-destination",
-	"--test-name-pattern",
-	"--test-skip-pattern",
-	"--test-shard",
-	"--test-timeout",
-	"--test-isolation",
+const githubEnv = `${unknownWord}GITHUB_ENV`;
+const writes = new Set([
+	RedirOperator.RdrOut,
+	RedirOperator.AppOut,
+	RedirOperator.RdrAll,
+	RedirOperator.AppAll,
 ]);
 
-// Stop at the entry point. Arguments following it belong to the script.
-function nodeIssue(args) {
-	for (let i = 0; i < args.length; i++) {
-		const arg = args[i];
-		if (arg === "--" || arg === "-" || !arg.startsWith("-")) break;
-		if (nodeSuppression.test(arg))
-			return "Remove the Node.js warning suppression flag.";
-		if (nodeValueFlags.has(arg.replaceAll("_", "-"))) i++;
+// Check the lines written, not every printf argument as a separate setting.
+function* environmentLines([command, ...args]) {
+	if (command === "echo") {
+		const options = /^-[neE]+$/.test(args[0]) ? args.shift() : "";
+		const text = args.join(" ");
+		yield* (options.includes("e") ? text.replaceAll("\\n", "\n") : text).split(
+			"\n",
+		);
 	}
+	if (command !== "printf" || !args.length) return;
+	if (args[0] === "--") args.shift();
+	const format = args.shift()?.replaceAll("\\n", "\n");
+	if (!format) return;
+	let cursor = 0;
+	do {
+		const start = cursor;
+		const text = format.replace(/%[-+ #0-9.]*[%a-zA-Z]/g, (token) => {
+			if (token === "%%") return "%";
+			const value = args[cursor++] ?? "";
+			if (token === "%s") return value;
+			if (token === "%b") return value.replaceAll("\\n", "\n");
+			if (/^%[diu]$/.test(token) && /^\d+$/.test(value))
+				return String(Number(value));
+			return unknownWord;
+		});
+		yield* text.split("\n");
+		if (cursor === start) break;
+	} while (cursor < args.length);
 }
 
-function commandIssue(argv) {
-	const command = basename(argv[0]);
-	let args = argv.slice(1);
-	if (["env", "cross-env", "command", "exec"].includes(command)) {
-		while (args[0]?.startsWith("-") || /^\w+=/.test(args[0])) {
-			const issue = assignmentIssue(args.shift());
-			if (issue) return issue;
+const isolated = new Set(["CmdSubst", "ProcSubst", "Subshell", "FuncDecl"]);
+const conditional = new Set([
+	"IfClause",
+	"ForClause",
+	"WhileClause",
+	"CaseClause",
+	"CaseItem",
+	"BinaryCmd",
+]);
+
+// Only propagate direct assignments within this script. Unsupported expansions
+// stay unknown; no command, substitution or arithmetic is evaluated.
+export function checkCommands(script, report, resolve = (text) => text) {
+	let vars = new Map([["GITHUB_ENV", [githubEnv]]]);
+	const scopes = new Map();
+	const outputs = [];
+
+	function expand(node, mode = "argument") {
+		if (node.type === "Lit") {
+			const escapes = mode === "quoted" ? /\\([$"`\\])/g : /\\(.)/g;
+			const literal = node.value.replace(escapes, "$1");
+			const value = resolve(literal);
+			return mode === "argument" && value !== literal ? split(value) : [value];
 		}
-		return args.length ? commandIssue(args) : undefined;
-	}
-	if (["pnpm", "npx", "npm"].includes(command)) {
-		// Project commands can prefix exec with pnpm's dependency check.
-		while (args[0]?.startsWith("-")) {
-			const option = args.shift();
-			if (["--dir", "-C", "--filter", "-F"].includes(option)) args.shift();
-			if (/^--config\.node-options=/.test(option)) {
-				const issue = environmentIssue(
-					"PNPM_CONFIG_NODE_OPTIONS",
-					option.slice(option.indexOf("=") + 1),
-				);
-				if (issue) return issue;
+		if (node.type === "SglQuoted") return [resolve(node.value)];
+		if (node.type === "ParamExp") {
+			const values = vars.get(node.param?.value);
+			if (
+				!values ||
+				node.exp ||
+				node.repl ||
+				node.slice ||
+				node.length ||
+				node.excl
+			)
+				return [unknownWord];
+			const index = node.index ? word(node.index) : "0";
+			if (index === "@" || index === "*") {
+				if (mode === "argument") return values.flatMap(split);
+				return index === "@" ? values : [values.join(" ")];
 			}
+			if (!/^\d+$/.test(index)) return [unknownWord];
+			const value = values[index] ?? unknownWord;
+			return mode === "argument" ? split(value) : [value];
 		}
-		if (args[0] === "exec") args.shift();
-		if (args[0] === "--") args.shift();
-		return args.length ? commandIssue(args) : undefined;
-	}
-	if (command === "node") return nodeIssue(args);
-	const end = args.indexOf("--");
-	if (end >= 0) args = args.slice(0, end);
-	for (const [i, arg] of args.entries()) {
-		const [flag, inline] = arg.split("=", 2);
-		const value = inline ?? args[i + 1];
-		if (command === "actionlint") {
-			if (/^--?ignore$/.test(flag))
-				return "Remove actionlint -ignore and fix the workflow.";
-			if (/^--?shellcheck$/.test(flag) && value === "")
-				return "Do not disable ShellCheck with actionlint -shellcheck=.";
+		if (node.type !== "Word" && node.type !== "DblQuoted") return [unknownWord];
+		const result = [];
+		for (const part of node.parts) {
+			const fields = expand(part, node.type === "DblQuoted" ? "quoted" : mode);
+			if (!fields.length) continue;
+			if (result.length) result[result.length - 1] += fields[0];
+			else result.push(fields[0]);
+			for (let i = 1; i < fields.length; i++) result.push(fields[i]);
+			// Bound repeated self-concatenation, including array expansions.
+			if (result.length > 1024 || result.at(-1).length > 32768)
+				return [unknownWord];
 		}
-		if (command === "pagefind" && flag === "--silent")
-			return "Use pagefind --quiet to keep indexing warnings visible.";
-		if (
-			command === "wrangler" &&
-			flag === "--log-level" &&
-			["error", "none"].includes(value)
-		)
-			return "Use wrangler --log-level warn or a more verbose level.";
-		if (
-			command === "vite" &&
-			["--logLevel", "--log-level", "-l"].includes(flag) &&
-			["error", "silent"].includes(value)
-		)
-			return "Use Vite logLevel info or warn.";
-		if (
-			command === "astro" &&
-			args[0] === "check" &&
-			flag === "--minimumSeverity" &&
-			value === "error"
-		)
-			return "Keep Astro warnings visible during astro check.";
+		if (!node.parts.length) return [""];
+		return result;
 	}
-}
 
-export function checkCommands(script, report) {
-	walk(parse(script), (node, parent) => {
-		if (node.type === "Assign" && node.name && node.value) {
-			const message = environmentIssue(node.name.value, word(node.value));
+	function split(value) {
+		return value.split(/[ \t\n]+/).filter(Boolean);
+	}
+
+	function word(node) {
+		return node ? expand(node, "assignment").join(" ") : "";
+	}
+
+	function assign(node) {
+		if (!node.name) {
+			// Quoting an entire export assignment leaves it as an ordinary word.
+			const match = /^([A-Za-z_]\w*)=(.*)$/s.exec(word(node.value));
+			if (!match) return;
+			vars.set(match[1], [match[2]]);
+			return environmentIssue(match[1], match[2]);
+		}
+		if (node.naked) return;
+		const key = node.name.value;
+		const previous = vars.get(key) ?? [];
+		let values;
+		if (node.array) {
+			values = node.array.elems.flatMap((elem) =>
+				elem.value ? expand(elem.value) : [unknownWord],
+			);
+			if (node.append) values = previous.concat(values);
+		} else if (node.index) {
+			const index = word(node.index);
+			values = previous.slice();
+			if (/^(?:0|[1-9]\d*)$/.test(index) && Number(index) <= previous.length)
+				values[index] =
+					(node.append ? (previous[index] ?? "") : "") + word(node.value);
+			else values = [unknownWord];
+		} else {
+			const prefix = node.append ? (previous[0] ?? unknownWord) : "";
+			values = [prefix + word(node.value)];
+		}
+		if (values.length > 1024 || values.join(" ").length > 32768)
+			values = [unknownWord];
+		vars.set(key, values);
+		return environmentIssue(key, values.join(" "));
+	}
+
+	walk(parse(script), {
+		enter(node, parent) {
+			if (node.type === "Stmt") {
+				const redirect = node.redirs.findLast(
+					(r) => writes.has(r.op) && (!r.n || r.n.value === "1"),
+				);
+				const inherited = parent?.type !== "CmdSubst" && outputs.at(-1);
+				outputs.push(redirect ? word(redirect.word) === githubEnv : inherited);
+			}
+			const temporary =
+				node.type === "CallExpr" && node.args.length && node.assigns.length;
+			// A value assigned in the then branch cannot be used in the else branch.
+			if (node.type === "IfClause" && parent?.type === "IfClause") {
+				const before = scopes.get(parent);
+				for (const [key, value] of vars)
+					if (value !== before.get(key)) vars.delete(key);
+			}
+			if (temporary || isolated.has(node.type) || conditional.has(node.type)) {
+				scopes.set(node, vars);
+				vars = new Map(vars);
+			}
+			if (node.type !== "CallExpr" || !node.args.length) return;
+			const argv = node.args.flatMap((arg) => expand(arg));
+			const message = commandIssue(argv);
 			if (message) report(node.start, message);
-		}
-		if (node.type !== "CallExpr" || !node.args.length) return;
-		const argv = node.args.map(word);
-		const message = commandIssue(argv);
-		if (message) report(node.start, message);
-
-		// Writing to GITHUB_ENV configures later steps. Plain output is data.
-		if (
-			["echo", "printf"].includes(argv[0]) &&
-			parent?.redirs?.some((redirect) => word(redirect.word) === "$GITHUB_ENV")
-		) {
-			for (const arg of argv.slice(1)) {
-				const issue = assignmentIssue(arg);
+			if (outputs.at(-1)) {
+				for (const line of environmentLines(argv)) {
+					const issue = assignmentIssue(line);
+					if (issue) report(node.start, issue);
+				}
+			}
+		},
+		exit(node) {
+			if (node.type === "Stmt") outputs.pop();
+			if (node.type === "Assign") {
+				const issue = assign(node);
 				if (issue) report(node.start, issue);
 			}
-		}
+			const outer = scopes.get(node);
+			if (!outer) return;
+			// A branch or loop might not run. Its writes cannot prove a later
+			// value safe. Local command prefixes and subshells never escape.
+			if (conditional.has(node.type)) {
+				for (const [key, value] of outer)
+					if (value !== vars.get(key)) outer.delete(key);
+			}
+			vars = outer;
+			scopes.delete(node);
+		},
 	});
 }

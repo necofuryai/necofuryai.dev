@@ -37,7 +37,9 @@ jobs:
           install: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          node scripts/ci/check-warning-runtime.mjs
+          pnpm install --frozen-lockfile
 
       - name: Validate peer dependency compatibility
         shell: bash
@@ -47,10 +49,13 @@ jobs:
           trap 'rm -rf "$validation_dir"' EXIT
           cp package.json pnpm-lock.yaml pnpm-workspace.yaml "$validation_dir/"
           cd "$validation_dir"
+          node "$GITHUB_WORKSPACE/scripts/ci/check-suppression-config.mjs" --before pnpm
           pnpm peers check --lockfile-only
 
       - name: Run Astro Check
-        run: pnpm check
+        run: |
+          pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
+          pnpm check
 
       - name: Run Type Check
         run: pnpm type-check
@@ -61,7 +66,7 @@ jobs:
           pnpm test:worker
 
       - name: Run CI script unit tests
-        run: node --test scripts/ci/*.test.mjs
+        run: node --import ./scripts/ci/check-warning-runtime.mjs --test scripts/ci/*.test.mjs
 
       - name: Run unit tests
         run: pnpm test:unit
@@ -90,10 +95,14 @@ jobs:
           install: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          node scripts/ci/check-warning-runtime.mjs
+          pnpm install --frozen-lockfile
 
       - name: Build production site
-        run: pnpm build
+        run: |
+          pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
+          pnpm build
 
       - name: Check the search index
         run: test -f dist/pagefind/pagefind.js
