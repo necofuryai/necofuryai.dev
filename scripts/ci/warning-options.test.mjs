@@ -186,3 +186,145 @@ test("allows paths, data options, application arguments and literal examples", (
 	].join("\n");
 	assert.deepEqual(issues(source), []);
 });
+
+test("keeps command names, options and safe alternatives on their own paths", () => {
+	for (const script of [
+		'if a; then level=info; elif b; then level=warn; else level=info; fi; vite --logLevel "$level"',
+		'case "$mode" in a|b) level=warn;; *) level=info;; esac; vite --logLevel "$level"',
+		'if check; then tool=node; flag=--trace-warnings; else tool=echo; flag=--no-warnings; fi; "$tool" "$flag"',
+		'case "$mode" in a) tool=echo; flag=--no-warnings;; *) tool=node; flag=app.js;; esac; "$tool" "$flag"',
+		'level=info; check && level=warn; vite --logLevel "$level"',
+	])
+		assert.deepEqual(issues(script), [], script);
+	rejects([
+		'if a; then level=info; elif b; then level=error; else level=warn; fi; vite --logLevel "$level"',
+		'level=error; case "$mode" in a) level=warn;; esac; vite --logLevel "$level"',
+		'case "$mode" in a) level=silent;; *) level=info;; esac; vite --logLevel "$level"',
+		'tool=echo; if check; then tool=node; fi; "$tool" --no-warnings',
+		'if check; then tool=echo; else tool=node; fi; "$tool" --no-warnings',
+		'case "$mode" in a) tool=node;; *) tool=echo;; esac; "$tool" --no-warnings',
+		'tool=echo; check || tool=node; "$tool" --no-warnings',
+	]);
+});
+
+test("checks simple loop iterations, function calls and unused declarations", () => {
+	rejects([
+		'for tool in echo node; do "$tool" --no-warnings; done',
+		`levels=(info silent); for level in "\${levels[@]}"; do vite --logLevel "$level"; done`,
+		'level=warn; while check; do level=error; done; vite --logLevel "$level"',
+		'tool=echo; until check; do tool=node; done; "$tool" --no-warnings',
+		'tool=echo; while check; do "$tool" --no-warnings; tool=node; done',
+		'tool=echo; for step in "$@"; do "$tool" --no-warnings; tool=node; done',
+		'level=warn; f() { level=error; }; if check; then f; fi; vite --logLevel "$level"',
+		'f() { level="$1"; }; f silent; vite --logLevel "$level"',
+		'level=error; f() { local level=info; }; f; vite --logLevel "$level"',
+		'level=error; f() { local "level=info"; }; f; vite --logLevel "$level"',
+		"f() { node --no-warnings; }",
+		"f() { node --no-warnings; }; f; f",
+		'echo "$(node --no-warnings)"',
+	]);
+	for (const script of [
+		'for level in info warn; do vite --logLevel "$level"; done',
+		'level=info; while check; do level=warn; done; vite --logLevel "$level"',
+		'level=warn; f() { local level=error; }; f; vite --logLevel "$level"',
+		'level=info; f() { level=error; }; vite --logLevel "$level"',
+		'f() { vite --logLevel "$1"; }; f warn; f info',
+		'f() { node "$@"; }; f --trace-warnings',
+	])
+		assert.deepEqual(issues(script), [], script);
+});
+
+test("checks nested shell scripts and cat heredocs only at executable or environment sinks", () => {
+	const source = [
+		"echo '日本語'",
+		"bash -ec 'echo start",
+		"node --no-warnings'",
+		'cat <<SETTINGS >> "$GITHUB_ENV"',
+		"OTHER=例$variable",
+		"NODE_NO_WARNINGS=1",
+		"SETTINGS",
+	].join("\n");
+	assert.deepEqual(
+		issues(source).map(({ offset }) => offset),
+		["node --", "NODE_NO"].map((text) =>
+			Buffer.byteLength(source.slice(0, source.indexOf(text))),
+		),
+	);
+	rejects([
+		'sh -c "vite --logLevel error"',
+		"env OTHER=1 bash -c 'node --no-warnings'",
+		`/bin/bash -c 'sh -c "pagefind --silent"'`,
+		`bash -c 'echo NODE_NO_WARNINGS=1' >> "$GITHUB_ENV"`,
+		"cat >>$GITHUB_ENV <<-EOF\n\tNODE_OPTIONS=--no-deprecation\n\tEOF",
+		"level=error; cat <<EOF >>$GITHUB_ENV\nWRANGLER_LOG=$level\nEOF",
+	]);
+	for (const script of [
+		"echo 'bash -c \"node --no-warnings\"'",
+		"bash app.sh -c 'node --no-warnings'",
+		`bash -c 'vite --logLevel "$1"' _ warn`,
+		"cat <<'EOF' >>$GITHUB_OUTPUT\nNODE_NO_WARNINGS=1\nEOF",
+		"cat <<'EOF' >>$GITHUB_ENV\nOTHER=node --no-warnings\nEOF",
+		"cat <<'EOF'\nnode --no-warnings\nEOF",
+	])
+		assert.deepEqual(issues(script), [], script);
+});
+
+test("reports literal inline Node programs and stdin with byte offsets, excluding data", () => {
+	const script = [
+		"echo 日本語",
+		`node -e 'console.log("例")'`,
+		'node --eval "run()"',
+		"node --eval='call()'",
+		"pnpm exec node -e 'build()'",
+		"node --input-type=module - input <<'JS'",
+		"const pattern = /\\b/;",
+		"JS",
+		'node -e "$runtime"',
+		"node app.js -e 'example()'",
+		"node app.js <<'JS'",
+		"example()",
+		"JS",
+	].join("\n");
+	const programs = [];
+	checkCommands(script, assert.fail, undefined, {
+		onNodeScript: (code, start) => programs.push({ code, start }),
+	});
+	assert.deepEqual(
+		programs,
+		[
+			'console.log("例")',
+			"run()",
+			"call()",
+			"build()",
+			"const pattern = /\\b/;\n",
+		].map((code) => ({
+			code,
+			start: Buffer.byteLength(script.slice(0, script.indexOf(code))),
+		})),
+	);
+	const alternatives = [];
+	checkCommands(
+		'if check; then code=a; else code=b; fi; node -e "$code"',
+		assert.fail,
+		undefined,
+		{ onNodeScript: (code) => alternatives.push(code) },
+	);
+	assert.deepEqual(alternatives, ["a", "b"]);
+});
+
+test("stops at bounded control-flow limits without printing script data", () => {
+	for (const script of [
+		"f() { f; }; f",
+		`for x in ${"private ".repeat(100)}; do echo "$x"; done`,
+		Array.from(
+			{ length: 9 },
+			(_, i) => `if check; then var${i}=private; fi`,
+		).join("\n"),
+		`${"( ".repeat(40)}echo private ${")".repeat(40)}`,
+	]) {
+		const found = issues(script);
+		assert.equal(found.length, 1);
+		assert.match(found[0].message, /Simplify shell control flow/);
+		assert.doesNotMatch(found[0].message, /private/);
+	}
+});

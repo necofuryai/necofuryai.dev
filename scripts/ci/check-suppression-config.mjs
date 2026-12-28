@@ -1,6 +1,9 @@
+import { posix } from "node:path";
 import { createSourceIndex } from "sh-syntax/sync";
+import { checkNodeWarnings } from "./node-warning-options.mjs";
 import {
 	parseConfig,
+	projectReader,
 	projectSources,
 	shellFile,
 	visitWorkflow,
@@ -14,17 +17,102 @@ import {
 } from "./warning-config-files.mjs";
 import {
 	checkCommands,
+	embeddedScript,
 	settingIssue,
 	unknownWord,
 } from "./warning-options.mjs";
 import { assertWarningsVisible } from "./warning-policy.mjs";
+import { moduleFile } from "./warning-program.mjs";
 
-function* sources(tool) {
+function* sources(tool, reader) {
 	yield* configSources(tool);
 	if (!tool)
 		yield* projectSources(
-			(file) => workflowFile.test(file) || shellFile.test(file),
+			(file) =>
+				workflowFile.test(file) ||
+				shellFile.test(file) ||
+				(moduleFile(file) && !inputs.astro.includes(file)),
+			reader,
 		);
+}
+
+// A skipped command leaves no generated file for the runtime check. Inspect
+// literal writes to known config paths without opening their destinations.
+function generatedSetting(target, content) {
+	if (
+		typeof target !== "string" ||
+		typeof content !== "string" ||
+		target.includes(unknownWord) ||
+		content.includes(unknownWord)
+	)
+		return;
+	const file = posix.normalize(target);
+	if (!Object.values(inputs).some((list) => list.includes(file))) return;
+	let issue;
+	const report = (_, message) => {
+		issue ??= message;
+	};
+	try {
+		if (inputs.astro.includes(file)) checkViteLogLevel(file, content, report);
+		else if (inputs.pnpm.includes(file)) {
+			const config = parseConfig(content);
+			const { get, root } = config;
+			checkPnpm(
+				config,
+				file === "package.json" ? get(root, "pnpm") : root,
+				report,
+			);
+		} else checkToolConfig(file, content, report);
+	} catch {
+		return `Cannot verify generated ${file}. Check the configuration syntax.`;
+	}
+	if (issue) return `Generated ${file} — ${issue}`;
+}
+
+// Follow literal code only at an interpreter's execution site. Cap transitions
+// between Node and the shell as well as the analysis within each language.
+function scriptChecks(readSource) {
+	let remaining = 128;
+	function node(file, code, report, depth = 0) {
+		if (depth > 8 || --remaining < 0)
+			throw new RangeError("Too many nested scripts.");
+		function nested(argv, issue) {
+			const command = posix.basename(argv[0]);
+			const script = embeddedScript(command, argv);
+			if (!script || script.code.includes(unknownWord)) return;
+			const relay = (_, message) => issue(message);
+			if (command === "node") node("inline.mjs", script.code, relay, depth + 1);
+			else
+				shell(script.code, relay, undefined, {
+					depth: depth + 1,
+					args: script.args,
+				});
+		}
+		checkNodeWarnings(file, code, report, depth ? undefined : readSource, {
+			checkWrite: generatedSetting,
+			checkNested: nested,
+		});
+	}
+	function shell(script, report, resolve, { depth = 0, args } = {}) {
+		if (depth > 8 || --remaining < 0)
+			throw new RangeError("Too many nested scripts.");
+		checkCommands(script, report, resolve, {
+			args,
+			checkWrite: generatedSetting,
+			onNodeScript(code, offset) {
+				const starts = [0];
+				for (const part of code.split("\n"))
+					starts.push(starts.at(-1) + Buffer.byteLength(part) + 1);
+				node(
+					"inline.mjs",
+					code,
+					(line, message) => report(offset + starts[line - 1], message),
+					depth + 1,
+				);
+			},
+		});
+	}
+	return { node, shell };
 }
 
 function checkPnpm(config, settings, report) {
@@ -68,7 +156,7 @@ function workflowValue(value) {
 	);
 }
 
-function checkWorkflow(config, report) {
+function checkWorkflow(config, report, checks) {
 	const { get, line, entries } = config;
 	visitWorkflow(config, {
 		env(vars) {
@@ -79,6 +167,22 @@ function checkWorkflow(config, report) {
 		},
 		step(step) {
 			const action = get(step, "uses")?.value;
+			if (/^actions\/github-script@/i.test(action)) {
+				const script = get(step, "with", "script");
+				if (typeof script?.value === "string") {
+					const start = line(script);
+					checks.node(
+						"inline.mjs",
+						workflowValue(script.value),
+						(n, message) =>
+							report(
+								script.type === "BLOCK_LITERAL" ? start + n : start,
+								message,
+							),
+						1,
+					);
+				}
+			}
 			if (!/^actions\/dependency-review-action@/i.test(action)) return;
 			const warnOnly = get(step, "with", "warn-only");
 			if (warnOnly && !/^false$/i.test(workflowValue(warnOnly.value).trim()))
@@ -88,7 +192,7 @@ function checkWorkflow(config, report) {
 				);
 		},
 		run(script, lineAt, restore) {
-			checkCommands(
+			checks.shell(
 				script,
 				(offset, message) => report(lineAt(offset), message),
 				(word) => workflowValue(restore(word)),
@@ -97,12 +201,14 @@ function checkWorkflow(config, report) {
 	});
 }
 
-export function checkSuppressionConfig(file, source, report) {
+export function checkSuppressionConfig(file, source, report, readSource) {
+	const checks = scriptChecks(readSource);
 	if (inputs.astro.includes(file))
-		return checkViteLogLevel(file, source, report);
+		checkViteLogLevel(file, source, report, readSource);
+	if (moduleFile(file)) return checks.node(file, source, report);
 	if (shellFile.test(file)) {
 		const index = createSourceIndex(source);
-		return checkCommands(source, (offset, message) =>
+		return checks.shell(source, (offset, message) =>
 			report(source.slice(0, index(offset)).split("\n").length, message),
 		);
 	}
@@ -111,14 +217,14 @@ export function checkSuppressionConfig(file, source, report) {
 	if (!workflowFile.test(file) && !inputs.pnpm.includes(file)) return;
 	const config = parseConfig(source);
 	const { root, get, entries, line } = config;
-	if (workflowFile.test(file)) return checkWorkflow(config, report);
+	if (workflowFile.test(file)) return checkWorkflow(config, report, checks);
 	if (file === "pnpm-workspace.yaml") {
 		checkPnpm(config, root, report);
 	} else if (file === "package.json") {
 		checkPnpm(config, get(root, "pnpm"), report);
 		for (const [name, script] of entries(get(root, "scripts"))) {
 			if (typeof script?.value !== "string") continue;
-			checkCommands(script.value, (_, message) =>
+			checks.shell(script.value, (_, message) =>
 				report(line(script), `scripts.${name} — ${message}`),
 			);
 		}
@@ -136,19 +242,27 @@ if (import.meta.main) {
 	)
 		throw new Error("Expected --before actionlint, pnpm, pagefind or astro.");
 	assertWarningsVisible(["node", ...process.execArgv], process.env);
-	for (const [file, source] of sources(tool)) {
-		// An anchored YAML setting can be reused by many jobs or steps.
-		const reported = new Set();
-		function report(line, message) {
-			const diagnostic = `${JSON.stringify(file)}:${line}: ${message}`;
+	const reader = projectReader();
+	// Modules and YAML anchors can be reached through multiple entry points.
+	const reported = new Set();
+	for (const [file, source] of sources(tool, reader)) {
+		function report(line, message, origin = file) {
+			const diagnostic = `${JSON.stringify(origin)}:${line}: ${message}`;
 			if (reported.has(diagnostic)) return;
 			reported.add(diagnostic);
 			console.error(diagnostic);
 			process.exitCode = 1;
 		}
 		try {
-			checkSuppressionConfig(file, source, report);
+			checkSuppressionConfig(file, source, report, reader.read);
 		} catch (error) {
+			if (error instanceof RangeError) {
+				report(
+					1,
+					"Cannot verify warning settings within the analysis limits. Simplify the configuration or imports.",
+				);
+				continue;
+			}
 			if (
 				!["ParseError", "YAMLParseError", "TomlError", "SyntaxError"].includes(
 					error.constructor.name,

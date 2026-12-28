@@ -40,7 +40,9 @@ CI の `quality` チェックは、Biome の警告や、次のような警告を
 
 警告の表示や検査の合否に関わる設定は、コードから値を確認できるようにしてください。たとえば Dependency Review の `warn-only` には `false` を指定します。Vite で他の設定を展開する場合は、展開した後に `logLevel: "warn"` や `logLevel: "info"` を指定すると、その値を確認できます。
 
-CI は GitHub Actions の `container.env` やシェル変数も調べます。対象の設定値を確認できない場合は、動的な式を定数に置き換えてください。Node.js の起動時や Astro の設定確定時にも警告が有効かを確認します。
+CI で実行されない分岐も検査します。たとえば、開発時だけ `vite.logLevel` に `"silent"` を代入するコードや、手動実行のワークフローで `node --no-warnings` を呼び出す処理も対象です。
+
+検査では、リポジトリ内の関数やモジュール、GitHub Actions の `container.env`、シェル変数、Node.js の子プロセスに渡す引数を調べます。値を確認できない場合や解析の上限を超えた場合は、対象の設定を定数にするか分岐を簡略化してください。Node.js の起動時や Astro の設定確定時にも警告が有効かを確認します。
 
 Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。actionlint と Pagefind の設定ファイルは、Git の管理対象外でも実行直前に検査します。
 
@@ -48,7 +50,7 @@ Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` �
 
 `.sh` と `.bash` ファイルや、GitHub Actions の `bash` と `sh` のステップでは、`# shellcheck disable=...` も禁止しています。`# shellcheck shell=bash` や `# shellcheck enable=...` は使えます。
 
-型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列、ヒアドキュメントの本文には抑制コメントの記述例を載せられます。
+型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列、表示用のヒアドキュメントには抑制コメントの記述例を載せられます。ヒアドキュメントをシェルや Node.js に実行させる場合や、`GITHUB_ENV` に書き込む場合は、その内容も検査します。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 
