@@ -24,6 +24,10 @@ jobs:
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
           set -euo pipefail
+          if ! command -v shellcheck; then
+            echo "::error::ShellCheck is required to lint workflow scripts." >&2
+            exit 1
+          fi
           archive="$RUNNER_TEMP/actionlint.tar.gz"
           curl --fail --silent --show-error --location --retry 3 --max-time 60 \
             --output "$archive" \
@@ -46,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Reject Biome, Svelte and TypeScript suppression comments
+      - name: Reject Biome, Svelte, TypeScript and ShellCheck suppression comments
         run: node scripts/ci/check-suppressions.mjs
 
       # Use the Biome version pinned in package.json so CI matches local runs

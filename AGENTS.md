@@ -38,7 +38,7 @@ Before reporting local changes as complete or opening a PR, pass every check all
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 
-For workflow changes, run `actionlint` from the repository root with ShellCheck on `PATH`. The required [quality check](.github/workflows/biome.yml) lints all workflows on every PR to `main`. Update the Linux amd64 release checksum together with the actionlint version.
+For workflow changes, run `command -v shellcheck && actionlint` from the repository root. The required [quality check](.github/workflows/biome.yml) fails if ShellCheck is missing and lints all workflows on every PR to `main`. Update the Linux amd64 release checksum together with the actionlint version.
 
 ### UI tests
 
@@ -141,8 +141,12 @@ Use Svelte only for interactive islands. In `astro.config.mjs`, keep `configFile
 
 Variants like `lg:` require utilities or `@utility`. Utilities outrank `@layer components` regardless of specificity. Use unlayered CSS and explicit `@media` for compound selectors that override utilities or depend on breakpoints (see `lg:is-home` in `Layout.astro`).
 
-### Biome
+### Suppression comments
 
 - Fix diagnostics in source and test code. The required `quality` check rejects `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `svelte-ignore` and `biome-ignore` comments, including Biome file and range suppressions. It allows `@ts-check`, Markdown examples and string literals.
+- The same check rejects `# shellcheck disable=...` in `.sh` and `.bash` files and in `bash` and `sh` workflow steps. Other ShellCheck directives and literal heredoc text are allowed.
+
+### Biome
+
 - Anchor `files.includes` in `biome.json` to the repo root. Leading `**/` can match the worktree path and exclude everything. Use `!!` for build, checkout and scratch directories to skip nested configs. Keep `!` for generated `.astro` types.
 - Leave Markdown and YAML formatters off unless excluding `.claude/skills/`, `pnpm-lock.yaml` and post frontmatter. Biome adds a blank line after the opening `---`.

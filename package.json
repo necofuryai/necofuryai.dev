@@ -85,6 +85,7 @@
 		"@types/mdast": "^4.0.4",
 		"@types/sanitize-html": "^2.16.0",
 		"github-slugger": "2.0.0",
+		"sh-syntax": "^0.8.7",
 		"wrangler": "4.177.0"
 	},
 	"packageManager": "pnpm@12.9.1",

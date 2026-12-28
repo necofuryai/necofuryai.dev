@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { createSourceIndex, parse as parseShell, walk } from "sh-syntax/sync";
 import { parse as parseSvelte } from "svelte/compiler";
 import ts from "typescript";
 
@@ -11,8 +12,22 @@ const requireFromAstro = createRequire(
 const requireFromSanitizer = createRequire(
 	import.meta.resolve("sanitize-html"),
 );
+const requireFromYaml = createRequire(
+	requireFromAstro.resolve("@astrojs/internal-helpers/yaml"),
+);
+const {
+	isAlias,
+	isMap,
+	isSeq,
+	LineCounter,
+	parseDocument: parseYaml,
+	Parser,
+	Scalar,
+} = requireFromYaml("yaml");
 const sourceFile =
 	/\.(?:[cm]?[jt]s|[jt]sx|astro|svelte|html|css|jsonc?|ya?ml)$/;
+const shellFile = /\.(?:sh|bash)$/;
+const workflowFile = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const marker = /(?:biome|svelte)-ignore|@ts-(?:ignore|expect-error|nocheck)/i;
 const biomeDirective = /^biome-ignore(?:-all|-start|-end)?(?=\s|:|$)/;
 const svelteDirective = /^svelte-ignore(?=\s|$)/;
@@ -63,10 +78,6 @@ function styleComments(source, report) {
 function yamlComments(source, report) {
 	// Walk the tokens so a # inside a block scalar (e.g. a workflow run
 	// command) stays part of the string, even at the beginning of a line.
-	const requireFromYaml = createRequire(
-		requireFromAstro.resolve("@astrojs/internal-helpers/yaml"),
-	);
-	const { Parser } = requireFromYaml("yaml");
 	function visit(token) {
 		if (!token || typeof token !== "object") return;
 		if (token.type === "comment")
@@ -74,6 +85,83 @@ function yamlComments(source, report) {
 		for (const child of Object.values(token)) visit(child);
 	}
 	for (const token of new Parser().parse(source)) visit(token);
+}
+
+// A directive can contain several key=value pairs. Skip complete values,
+// including quoted paths, so "disable=" in a value or a reason is harmless.
+const shellcheckDisable =
+	/^\s*shellcheck\s+(?:[a-z-]+=(?:"[^"]*"\s*|'[^']*'\s*|[^\s'"]\S*\s+))*disable=/;
+
+function shellSuppressions(script, report) {
+	if (!script.includes("shellcheck") || !script.includes("disable=")) return;
+	const ast = parseShell(script, { keepComments: true });
+	walk(ast, (node) => {
+		if (node.type === "Comment" && shellcheckDisable.test(node.text))
+			report(node.hash);
+	});
+}
+
+function runSuppressions(run, source, lineCounter, lines) {
+	// Keep source positions while masking Actions expressions, including
+	// string literals that contain the closing braces.
+	const script = run.value.replace(
+		/\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*\}\}/g,
+		(expr) => expr.replace(/[^\n]/g, "_"),
+	);
+	const start = lineCounter.linePos(run.range[0]).line;
+	shellSuppressions(script, ({ line, offset }) => {
+		if (run.type === Scalar.BLOCK_LITERAL) {
+			lines.add(start + line);
+		} else if (run.type === Scalar.BLOCK_FOLDED) {
+			// Folding changes line breaks but preserves the order of # signs.
+			const body = source.indexOf("\n", run.range[0]) + 1;
+			const index = createSourceIndex(script)(offset);
+			const before = run.value.slice(0, index).split("#").length - 1;
+			const hashes = source.slice(body, run.range[1]).matchAll(/#/g);
+			lines.add(lineCounter.linePos(body + [...hashes][before].index).line);
+		} else {
+			// Quoted YAML can encode several shell lines on one source line.
+			lines.add(start);
+		}
+	});
+}
+
+function workflowSuppressions(source, lines) {
+	const lineCounter = new LineCounter();
+	const doc = parseYaml(source, { lineCounter });
+	if (doc.errors.length) throw doc.errors[0];
+
+	// Resolve aliases only along the path to a run step. Keep scalar positions
+	// so diagnostics point to the original script, even when it is reused.
+	const resolve = (node) => (isAlias(node) ? node.resolve(doc) : node);
+	function get(node, ...keys) {
+		let value = resolve(node);
+		for (const key of keys) {
+			if (!isMap(value)) return;
+			value = resolve(value.get(key, true));
+		}
+		return value;
+	}
+	const defaultShell = (node) => get(node, "defaults", "run", "shell")?.value;
+	for (const { value: job } of get(doc.contents, "jobs")?.items ?? []) {
+		const runner = get(job, "runs-on", "labels") ?? get(job, "runs-on");
+		const labels = isSeq(runner) ? runner.items : [runner];
+		const windows = labels.some((label) =>
+			/^windows(?:-|$)/i.test(resolve(label)?.value),
+		);
+		const shell =
+			defaultShell(job) ??
+			defaultShell(doc.contents) ??
+			(windows ? "pwsh" : "bash");
+		for (const step of get(job, "steps")?.items ?? []) {
+			const run = get(step, "run");
+			if (typeof run?.value !== "string") continue;
+			const interpreter = get(step, "shell")?.value ?? shell;
+			if (!/^(?:\S*\/)?(?:bash|sh)(?:\s|$)/.test(interpreter)) continue;
+
+			runSuppressions(run, source, lineCounter, lines);
+		}
+	}
 }
 
 function embeddedComments(source, start, end, name, type, report) {
@@ -159,7 +247,9 @@ function componentComments(source, filename, report) {
 }
 
 export function suppressionLines(filename, source) {
-	if (!marker.test(source)) return [];
+	const shell = shellFile.test(filename);
+	const workflow = workflowFile.test(filename);
+	if (!shell && !workflow && !marker.test(source)) return [];
 	const lines = new Set();
 	function report(start, end, checkTypeScript = false) {
 		const comment = source.slice(start, end);
@@ -187,12 +277,15 @@ export function suppressionLines(filename, source) {
 			atStart = false;
 		}
 	}
-	if (/\.(?:astro|svelte)$/.test(filename))
+	if (shell) shellSuppressions(source, ({ line }) => lines.add(line));
+	else if (/\.(?:astro|svelte)$/.test(filename))
 		componentComments(source, filename, report);
 	else if (filename.endsWith(".html")) htmlComments(source, report);
 	else if (filename.endsWith(".css")) styleComments(source, report);
-	else if (/\.ya?ml$/.test(filename)) yamlComments(source, report);
-	else scriptComments(source, filename, report);
+	else if (/\.ya?ml$/.test(filename)) {
+		if (workflow) workflowSuppressions(source, lines);
+		if (marker.test(source)) yamlComments(source, report);
+	} else scriptComments(source, filename, report);
 	return [...lines].sort((a, b) => a - b);
 }
 
@@ -204,7 +297,7 @@ if (import.meta.main) {
 	);
 	for (const file of files.split("\0")) {
 		if (
-			!sourceFile.test(file) ||
+			(!sourceFile.test(file) && !shellFile.test(file)) ||
 			file === "pnpm-lock.yaml" ||
 			/^(?:docs|src\/content|\.claude|\.agents)\//.test(file)
 		)
@@ -215,7 +308,7 @@ if (import.meta.main) {
 		const source = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 		for (const line of suppressionLines(file, source)) {
 			console.error(
-				`${JSON.stringify(file)}:${line}: Biome, Svelte and TypeScript suppression comments are not allowed. Fix the underlying diagnostic.`,
+				`${JSON.stringify(file)}:${line}: Biome, Svelte, TypeScript and ShellCheck suppression comments are not allowed. Fix the underlying diagnostic.`,
 			);
 			process.exitCode = 1;
 		}
