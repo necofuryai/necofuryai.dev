@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkViteLogLevel } from "./vite-log-level.mjs";
+import { checkViteLogLevel, preservesWarnings } from "./vite-log-level.mjs";
 
 function diagnostics(source, filename = "vite.config.ts") {
 	const result = [];
 	checkViteLogLevel(filename, source, (line, message) => {
-		assert.match(message, /Vite/);
-		assert.match(message, /logLevel/);
+		assert.match(message, /Vite.*logLevel|warnings visible/);
 		result.push({ line, message });
 	});
 	return result;
@@ -73,11 +72,221 @@ test("ignores examples, integrations, scoped hooks and unrelated options", () =>
 		"  vite: {",
 		'    plugins: [plugin({ logLevel: "silent" })],',
 		'    customLogger: { logLevel: "silent" },',
-		'    build: { rollupOptions: { onLog() {}, onwarn() {}, logLevel: "error" } },',
+		'    build: { rollupOptions: { onLog(l, w, next) { next(l, w); }, onwarn(w, next) { next(w); }, logLevel: "error" } },',
 		"  }",
 		"});",
 	].join("\n");
 	assert.deepEqual(lines("astro.config.mjs", source), []);
+});
+
+test("checks selected Rolldown and Rollup handlers, including the removed message filter", () => {
+	for (const key of ["rolldownOptions", "rollupOptions"]) {
+		const source = `const defaults = {
+			onLog(level, log, handler) {
+				if (log.message.includes("is dynamically imported by") &&
+					log.message.includes("but also statically imported by")) return;
+				handler(level, log);
+			},
+			onwarn(warning, warn) { if (warning.code !== "EVAL") warn(warning); },
+		};
+		export default { vite: { build: { ${key}: { ...defaults } } } };`;
+		assert.deepEqual(lines("astro.config.mjs", source), [2, 7]);
+		assert.deepEqual(
+			lines(
+				"astro.config.mjs",
+				source.replace(
+					"...defaults",
+					"...defaults, onLog: (l,w,next) => next(l,w), onwarn: (w,next) => next(w)",
+				),
+			),
+			[],
+		);
+	}
+});
+
+test("checks Vite config mutations, returned patches, plugin hooks and per-environment build options", () => {
+	for (const body of [
+		'config(c) { if (dev) c.logLevel = "silent" }',
+		'config: { handler() { return { logLevel: "error" } } }',
+		"configEnvironment(_name, c) { c.build.rollupOptions.onwarn = () => {} }",
+		"config: () => ({ build: { rolldownOptions: { onLog() {} } } })",
+		'onLog(level, log) { if (log.code === "EVAL") return false; }',
+		'onLog: { handler: (l, w) => w.code !== "EVAL" }',
+		'onLog: (l, w) => w.message.includes("only show these")',
+		"configResolved(c) { c.logger.warn = () => {} }",
+	]) {
+		const source = `const plugin = {
+			${body}
+		}; export default { plugins: [[plugin]] };`;
+		assert.deepEqual(lines("vite.config.ts", source), [2], body);
+		assert.deepEqual(
+			diagnostics(source.replace("[[plugin]]", "[thirdParty()]")),
+			[],
+		);
+	}
+	assert.deepEqual(
+		lines(
+			"vite.config.ts",
+			`export default { environments: {
+		client: { build: { rolldownOptions: { onLog() {} } } },
+		ssr: { build: { rollupOptions: { onwarn() {} } } },
+	} };`,
+		),
+		[2, 3],
+	);
+	assert.deepEqual(
+		diagnostics(`export default { plugins: [
+		{ onLog() {}, buildStart() { this.warn("hello"); } },
+		{ onLog(level) { if (level === "debug") return false; } },
+	] };`),
+		[],
+	);
+});
+
+test("checks direct astro:build:setup changes on ctx.vite", () => {
+	const source = `export default { integrations: [{ hooks: {
+		"astro:build:setup"(ctx) {
+			if (dev) ctx.vite.build.rolldownOptions.onLog = () => {};
+			ctx.vite.logLevel = "error";
+		}
+	} }] };`;
+	assert.deepEqual(lines("astro.config.mjs", source), [4, 3]);
+});
+
+test("keeps built-in Astro logger warnings visible through at least one destination", () => {
+	const source = `import {logHandlers as handlers} from "astro/config";
+		export default { logger: handlers.compose(
+			handlers.node({ level: "silent" }),
+			handlers.console({ level: "error" }),
+		) };`;
+	assert.deepEqual(lines("astro.config.mjs", source), [2]);
+	assert.deepEqual(
+		lines("astro.config.mjs", source.replace("error", "debug")),
+		[],
+	);
+	const literal = `export default { logger: { entrypoint: "astro/logger/json", config: { level: "silent" } } };`;
+	assert.deepEqual(lines("astro.config.mjs", literal), [1]);
+	assert.deepEqual(
+		lines(
+			"astro.config.mjs",
+			literal.replace("astro/logger/json", "unrelated"),
+		),
+		[],
+	);
+});
+
+test("rejects silent Rolldown and disabled checks, except Astro's timing default", () => {
+	const source = `export default { build: { rolldownOptions: {
+		logLevel: "silent",
+		checks: { eval: false, pluginTimings: false },
+	} } };`;
+	assert.deepEqual(lines("vite.config.ts", source), [2, 3]);
+	assert.deepEqual(
+		diagnostics(
+			source.replace("silent", "debug").replace("eval: false", "eval: true"),
+		),
+		[],
+	);
+});
+
+test("checks Svelte compiler filters and onwarn only for selected Svelte integrations", () => {
+	const source = `import component from "@astrojs/svelte";
+		const plugin = component({
+			compilerOptions: { warningFilter: w => w.code !== "unused" },
+			onwarn() {},
+			dynamicCompileOptions({ compileOptions }) {
+				if (dev) compileOptions.warningFilter = () => false;
+				return { runes: true };
+			},
+		});
+		export default { integrations: [plugin] };`;
+	assert.deepEqual(lines("astro.config.mjs", source).sort(), [3, 4, 5]);
+	assert.deepEqual(
+		lines("astro.config.mjs", source.replace("@astrojs/svelte", "other")),
+		[],
+	);
+	assert.deepEqual(
+		lines("astro.config.mjs", source.replace("[plugin]", "[]")),
+		[],
+	);
+	assert.deepEqual(
+		lines(
+			"astro.config.mjs",
+			source
+				.replaceAll(/w.code !== "unused"|false/g, "true")
+				.replace("onwarn() {}", "onwarn(w, forward) { forward(w) }"),
+		),
+		[],
+	);
+	assert.deepEqual(
+		lines(
+			"vite.config.ts",
+			`import { svelte } from "@sveltejs/vite-plugin-svelte";
+		export default { plugins: [svelte({ dynamicCompileOptions: () => ({ warningFilter: () => false }) })] };`,
+		),
+		[2],
+	);
+});
+
+test("checks effective custom logger methods without flagging normal logger usage", () => {
+	const source = `import { createLogger } from "vite";
+		const logger = createLogger();
+		const warn = logger.warn;
+		logger.warn = (msg, options) => { if (msg === "known") return; warn(msg, options); };
+		logger.warnOnce = () => {};
+		export default { customLogger: logger };`;
+	assert.deepEqual(lines("vite.config.ts", source), [4, 5]);
+	assert.deepEqual(
+		diagnostics(
+			source
+				.replace('if (msg === "known") return;', "")
+				.replace("() => {}", "console.warn"),
+		),
+		[],
+	);
+});
+
+test("checks resolved warning callback source without running it", () => {
+	for (const [kind, pass, fail] of [
+		["onLog", "onLog(l,w,next) { next(l,w) }", "(l,w,next) => next('debug',w)"],
+		[
+			"onwarn",
+			"function warn(w, next) { const send = next; send(w) }",
+			"(w, next) => next('other')",
+		],
+		[
+			"warn",
+			"message => console.warn(message)",
+			"() => console.warn('unrelated')",
+		],
+		["warnOnce", "(...args) => console.warn(...args)", "function nope() {}"],
+		["warningFilter", "() => true", "w => !w.code"],
+		[
+			"dynamicCompileOptions",
+			"() => ({runes: true})",
+			"() => ({warningFilter: () => false})",
+		],
+		["plugin.onLog", "() => {}", "(l, w) => !w.message.includes('test')"],
+	]) {
+		assert.equal(preservesWarnings(kind, pass), true, pass);
+		assert.equal(preservesWarnings(kind, fail), false, fail);
+	}
+	assert.equal(
+		preservesWarnings("warn", "function () { [native code] }"),
+		false,
+	);
+	assert.equal(
+		preservesWarnings("onLog", "(l,w,next) => next('error',w)"),
+		true,
+	);
+	assert.equal(
+		preservesWarnings("onwarn", "(w,next) => { if(dev) throw w; next(w) }"),
+		true,
+	);
+	assert.equal(
+		preservesWarnings("onLog", "(l,w,next) => {w.message = ''; next(l,w)}"),
+		false,
+	);
 });
 
 test("allows visible warnings, including explicit overrides of spread defaults", () => {
@@ -508,6 +717,18 @@ test("resolves local CommonJS exports and rejects unverified wrappers", () => {
 		).length,
 		1,
 	);
+});
+
+test("checks Rolldown input mutations and replacements in selected options hooks", () => {
+	const source = [
+		"export default { plugins: [",
+		'  { options(opts) { if (dev) opts.logLevel = "silent"; } },',
+		"  { options: { order: 'post', handler(opts) { return { ...opts, onLog() {} }; } } },",
+		"  { options(opts) { opts.checks.circularDependency = false; } },",
+		"  { options(opts) { return { ...opts, onLog(l, w, next) { next(l, w); } }; } },",
+		"] };",
+	].join("\n");
+	assert.deepEqual(lines("vite.config.mjs", source), [2, 3, 4]);
 });
 
 test("reports unverifiable settings when the analysis budget is exhausted", () => {

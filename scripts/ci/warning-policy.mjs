@@ -14,12 +14,34 @@ export function assertWarningsVisible(argv, env) {
 	if (issue) throw new Error(issue);
 }
 
+function allowsAstroWarnings(logger, depth = 0) {
+	if (!logger) return true;
+	if (depth > 8) return false;
+	if (logger.entrypoint === "astro/logger/compose")
+		return logger.config?.loggers?.some((entry) =>
+			allowsAstroWarnings(entry, depth + 1),
+		);
+	if (
+		![
+			"astro/logger/node",
+			"astro/logger/json",
+			"astro/logger/console",
+		].includes(logger.entrypoint)
+	)
+		return true;
+	return !["error", "silent"].includes(logger.config?.level);
+}
+
 export function checkAstroWarnings({ config }) {
 	// Astro later defaults Vite's internal build logLevel to "error", even
 	// when its own logger is showing warnings. Inspect the user config here.
 	const level = config.vite?.logLevel;
 	if (level !== undefined && level !== "info" && level !== "warn")
 		throw new Error("Keep Vite warnings visible. Use logLevel info or warn.");
+	if (!allowsAstroWarnings(config.logger))
+		throw new Error(
+			"Keep at least one Astro logger at warning level or above.",
+		);
 	assertWarningsVisible(["node", ...process.execArgv], process.env);
 }
 
@@ -71,7 +93,7 @@ export function assignmentIssue(text) {
 }
 
 // A separate flag value (e.g. --test-concurrency 2) isn't the script name.
-const nodeValueFlags = new Set([
+export const nodeValueFlags = new Set([
 	"-e",
 	"-p",
 	"-r",
@@ -96,6 +118,17 @@ const nodeValueFlags = new Set([
 	"--test-timeout",
 	"--test-isolation",
 ]);
+
+export function* nodePreloads(args) {
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === "--" || arg === "-" || !arg.startsWith("-")) break;
+		const flag = arg.split("=", 1)[0].replaceAll("_", "-");
+		if (!nodeValueFlags.has(flag)) continue;
+		const value = arg.includes("=") ? arg.slice(flag.length + 1) : args[++i];
+		if (value && ["--import", "--require", "-r"].includes(flag)) yield value;
+	}
+}
 
 // An unresolved flag name can introduce a suppression. A path or a value
 // attached to an unrelated flag cannot change that flag's name.
@@ -216,6 +249,8 @@ export function commandIssue(argv) {
 			(dynamic || ["error", "silent"].includes(value))
 		)
 			return "Use Vite logLevel info or warn.";
+		if (command === "astro" && flag === "--silent")
+			return "Remove Astro --silent to keep warnings visible.";
 		if (
 			command === "astro" &&
 			args[0] === "check" &&

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { githubEnvIssues } from "./github-env.mjs";
 import {
 	checkCommands,
 	commandIssue,
 	environmentIssue,
+	scriptTarget,
 	settingIssue,
 	unknownWord,
 	warningEnvironmentKeys,
@@ -135,6 +137,71 @@ test("checks formatted GITHUB_ENV writes only, including resolved keys and redir
 		),
 		[],
 	);
+});
+
+test("parses GitHub file commands as records and attributes multiline settings to their headers", () => {
+	const records = [
+		"TEXT=sample <<END",
+		"EXAMPLE<<delimiter=1",
+		"NODE_NO_WARNINGS=1",
+		"delimiter=1",
+		"NODE_OPTIONS<<END",
+		"--trace-warnings",
+		"--no-warnings",
+		"END",
+		"PAGEFIND_SILENT=true",
+		"OTHER=NODE_NO_WARNINGS=1",
+		"WRANGLER_LOG<<END",
+		"warn",
+		"END",
+		"NODE_NO_WARNINGS<<END",
+		"1",
+		"END",
+	];
+	for (const newline of ["\n", "\r\n"]) {
+		const found = [...githubEnvIssues(records.join(newline))];
+		assert.deepEqual(
+			found.map(({ line }) => line),
+			[5, 9, 14],
+		);
+		for (const [i, key] of [
+			"NODE_OPTIONS",
+			"PAGEFIND",
+			"NODE_NO_WARNINGS",
+		].entries())
+			assert.match(found[i].message, new RegExp(key));
+	}
+});
+
+test("follows record boundaries across shell writes, pipes, groups, and tee", () => {
+	rejects([
+		'echo "NODE_NO_WARNINGS=1" | tee -a "$GITHUB_ENV" >/dev/null',
+		'out=$GITHUB_ENV; printf "%s\\n" "NODE_NO_WARNINGS<<E" 1 E | tee --append "$out"',
+		'{ echo "NODE_NO_WARNINGS<<END"; echo 1; echo END; } >> "$GITHUB_ENV"',
+		'echo "NODE_NO_WARNINGS<<END" >> "$GITHUB_ENV"; echo 1 >> "$GITHUB_ENV"; echo END >> "$GITHUB_ENV"',
+		'printf "NODE_NO_WARNINGS=" >> "$GITHUB_ENV"; printf 1 >> "$GITHUB_ENV"',
+		'{ printf "%s" NODE_NO_; echo -n WARNINGS=; echo 1; } | tee -a "$GITHUB_ENV"',
+		'printf "NODE_NO_WARNINGS<<E\\r\\n1\\r\\nE\\r\\n" >> "$GITHUB_ENV"',
+		'echo -e "NODE_OPTIONS<<E\\n--no-deprecation\\nE" >> "$GITHUB_ENV"',
+		"cat <<'EOF' | tee -a \"$GITHUB_ENV\"\nNODE_NO_WARNINGS<<END\n1\nEND\nEOF",
+		"tee -a \"$GITHUB_ENV\" <<'EOF'\nNODE_NO_WARNINGS=1\nEOF",
+		'write() { printf "%s\\n" "$@"; }; write "NODE_NO_WARNINGS<<E" 1 E >> "$GITHUB_ENV"',
+	]);
+	for (const script of [
+		'echo "NODE_NO_WARNINGS=1" | tee -a "$GITHUB_OUTPUT"',
+		'echo "OTHER=NODE_NO_WARNINGS=1" | tee "$GITHUB_ENV"',
+		'printf "%s\\n" "OTHER<<E" "NODE_NO_WARNINGS=1" E >> "$GITHUB_ENV"',
+		'{ echo "OTHER<<END"; echo NODE_NO_WARNINGS=1; echo END; } >> "$GITHUB_ENV"',
+		'echo "OTHER<<END" >> "$GITHUB_ENV"; echo NODE_NO_WARNINGS=1 >> "$GITHUB_ENV"; echo END >> "$GITHUB_ENV"',
+		'printf "NODE_NO_WARNINGS=1" >> "$GITHUB_ENV"; echo 0 >> "$GITHUB_ENV"',
+		'while check; do echo "OTHER=value" >> "$GITHUB_ENV"; done',
+		'echo "NODE_NO_WARNINGS=1" >out | tee -a "$GITHUB_ENV"',
+		'{ echo "NODE_NO_WARNINGS=1" >&2; } >> "$GITHUB_ENV"',
+		'echo "NODE_NO_WARNINGS=1" | cat <input >> "$GITHUB_ENV"',
+		"cat <<'EOF' | tee -a \"$GITHUB_ENV\"\nOTHER<<END\nNODE_NO_WARNINGS=1\nEND\nEOF",
+		"cat <<'EOF' >> \"$GITHUB_OUTPUT\"\nNODE_NO_WARNINGS<<END\n1\nEND\nEOF",
+	])
+		assert.deepEqual(issues(script), [], script);
 });
 
 test("resolves masked Actions expressions inside shell quotes without executing substitutions", () => {
@@ -310,6 +377,156 @@ test("reports literal inline Node programs and stdin with byte offsets, excludin
 		{ onNodeScript: (code) => alternatives.push(code) },
 	);
 	assert.deepEqual(alternatives, ["a", "b"]);
+});
+
+test("follows generated shell scripts only when the selected path is executed", () => {
+	rejects([
+		"printf 'node --no-warnings' | sh",
+		"echo 'node --no-warnings' | cat | /bin/bash -s",
+		"echo 'node --no-warnings' | sh /dev/stdin",
+		"echo 'node --no-warnings' | sh -c 'cat | sh'",
+		"echo 'node --no-warnings' | { cat < data; sh; }",
+		"echo 'node --no-warnings' | { if check; then cat; fi; sh; }",
+		"echo 'vite --logLevel \"$1\"' | bash -es -- error",
+		"cat <<'EOF' | sh\nnode --no-warnings\nEOF",
+		"echo 'node --no-warnings' > build.sh; bash ./build.sh",
+		"echo 'node --no-warnings' | tee build.sh >/dev/null; ./build.sh",
+		"echo 'node --no-warnings' > build.sh; sh < build.sh",
+		"echo 'node --no-warnings' > build.sh; . ./build.sh",
+		"echo 'node --no-warnings' > build.sh; sh -c 'sh build.sh'",
+		"echo 'node --no-warnings' > build.sh; cat build.sh | sh",
+		"f() { echo 'node --no-warnings' > \"$1\"; }; f build.sh; sh build.sh",
+		"if check; then echo 'node --no-warnings' > build.sh; else echo ok > build.sh; fi; sh build.sh",
+		"cat > build.sh <<'EOF'\nvite --logLevel \"$1\"\nEOF\nbash -- build.sh error",
+		"printf 'node --no-' > build; printf 'warnings' >> build; sh build",
+		'bash -c "node --no-warnings $file"',
+	]);
+	for (const script of [
+		"echo 'node --no-warnings' | cat",
+		"echo 'node --no-warnings' | { cat; sh; }",
+		"echo 'node --no-warnings' | sh -c 'cat; sh'",
+		"echo 'vite --logLevel \"$1\"' | bash -es -- warn",
+		"echo 'node --no-warnings' | sh -c 'echo ok'",
+		"echo 'node --no-warnings' | sh other.sh",
+		"echo 'node --no-warnings' > build.sh; sh -n build.sh",
+		"echo 'node --no-warnings' > build.sh; bash other.sh build.sh",
+		"echo 'node --no-warnings' > build.sh; echo 'echo ok' > build.sh; bash build.sh",
+		"echo 'node --no-warnings' > build.sh; cat build.sh",
+		"if check; then echo 'node --no-warnings' > build.sh; else sh build.sh; fi",
+		"if check; then echo 'node --no-warnings' > build.sh; file=other.sh; else file=build.sh; fi; bash \"$file\"",
+		"cat > build.sh <<'EOF'\nvite --logLevel \"$1\"\nEOF\nbash build.sh warn",
+	])
+		assert.deepEqual(issues(script), [], script);
+});
+
+test("finds generated Node programs at interpreter inputs with original UTF-8 locations", () => {
+	const code = "process.env.NODE_NO_WARNINGS=1";
+	for (const source of [
+		`node -p '${code}'`,
+		`node --print='${code}'`,
+		`pnpm --config.verify-deps-before-run=error exec node -p '${code}'`,
+		`env -i node --print '${code}'`,
+		`echo '${code}' | node`,
+		`printf '%s' '${code}' | node --input-type=module -`,
+		`printf 'console.log(1);\\n${code}' | node`,
+		`cat <<'EOF' | node\n${code}\nEOF`,
+		`echo '${code}' > gen.mjs; node --import ./other.mjs ./gen.mjs`,
+		`echo '${code}' > gen.mjs; node --import ./gen.mjs app.mjs`,
+		`echo '${code}' > gen.cjs; node --require=./gen.cjs app.mjs`,
+		`echo '${code}' > gen.cjs; node -r ./gen.cjs app.mjs`,
+		`echo '${code}' > "$RUNNER_TEMP/gen.mjs"; node "$RUNNER_TEMP/gen.mjs"`,
+		`printf '%s' '${code}' > gen.mjs; node -- gen.mjs`,
+		`cat > gen.mjs <<'EOF'\n${code}\nEOF\nnode gen.mjs`,
+		`{ echo 'console.log(1);'; echo '${code}'; } > gen.mjs; node gen.mjs`,
+		`echo 'console.log(1);' > gen.mjs; echo '${code}' >> gen.mjs; node gen.mjs`,
+	]) {
+		const script = `echo 日本語\n${source}`;
+		const calls = [];
+		checkCommands(script, assert.fail, undefined, {
+			onNodeScript(program, start, locate) {
+				assert.equal(start, locate(0));
+				assert.ok(program.includes(code), source);
+				calls.push(
+					locate(Buffer.byteLength(program.slice(0, program.indexOf(code)))),
+				);
+			},
+		});
+		assert.deepEqual(
+			calls,
+			[Buffer.byteLength(script.slice(0, script.indexOf(code)))],
+			source,
+		);
+	}
+});
+
+test("leaves data and unrelated Node entry points unparsed", () => {
+	for (const source of [
+		"cat <<'EXAMPLE'\nprocess.env.NODE_NO_WARNINGS=1\nEXAMPLE",
+		"echo 'process.env.NODE_NO_WARNINGS=1' > snippet.mjs",
+		"echo 'process.env.NODE_NO_WARNINGS=1' > snippet.mjs; node tool.mjs snippet.mjs",
+		"echo 'process.env.NODE_NO_WARNINGS=1' > snippet.mjs; node tool.mjs --import ./snippet.mjs",
+		"echo 'process.env.NODE_NO_WARNINGS=1' > snippet.mjs; node --check snippet.mjs",
+		'echo \'process.env.NODE_NO_WARNINGS=1\' > "$RUNNER_TEMP/a.mjs"; node "$OTHER/a.mjs"',
+		"echo 'process.env.NODE_NO_WARNINGS=1' | node app.js",
+		"echo 'process.env.NODE_NO_WARNINGS=1' | { cat; node; }",
+		"echo 'process.env.NODE_NO_WARNINGS=1' | tee -a \"$GITHUB_OUTPUT\"",
+		"node app.js --print 'process.env.NODE_NO_WARNINGS=1'",
+		"node --import module app.js -p 'process.env.NODE_NO_WARNINGS=1'",
+	])
+		checkCommands(source, assert.fail, undefined, {
+			onNodeScript: assert.fail,
+		});
+	assert.deepEqual(
+		scriptTarget(["env", "OTHER=1", "/bin/bash", "-e", "./task", "arg"]),
+		{
+			command: "bash",
+			path: "./task",
+			args: ["arg"],
+		},
+	);
+});
+
+test("visits Node preloads at the executable's location and leaves application arguments alone", () => {
+	const program = "process.env.NODE_NO_WARNINGS=1";
+	const url = `data:text/javascript,${encodeURIComponent(program)}`;
+	const script = `echo 確認\nnode --import ${url} -r ./pre.cjs app.js --import ${url}`;
+	const offset = Buffer.byteLength("echo 確認\n");
+	const programs = [];
+	const preloads = [];
+	checkCommands(script, assert.fail, undefined, {
+		onNodeScript: (code) => programs.push(code),
+		onLaunch(argv, start) {
+			if (argv.length === 2 && argv[0] === "node")
+				preloads.push([argv[1], start]);
+		},
+	});
+	assert.deepEqual(programs, [program]);
+	assert.deepEqual(preloads, [["./pre.cjs", offset]]);
+});
+
+test("limits generated input at execution or configuration checks without rejecting large examples", () => {
+	const data = "private".repeat(5000);
+	const script = `cat > notes.md <<'END'\n${data}\nEND`;
+	assert.deepEqual(issues(script), []);
+	assert.deepEqual(issues(`cat <<'END' | cat\n${data}\nEND`), []);
+	const writes = [];
+	checkCommands(script, assert.fail, undefined, {
+		checkWrite(path, content, tooLarge) {
+			writes.push({ path, content, tooLarge });
+		},
+	});
+	assert.deepEqual(writes, [{ path: "notes.md", content: "", tooLarge: true }]);
+	for (const consumer of [
+		"node notes.md",
+		"sh notes.md",
+		"node --import ./notes.md app.mjs",
+		'cat notes.md >> "$GITHUB_ENV"',
+	]) {
+		const found = issues(`${script}\n${consumer}`);
+		assert.equal(found.length, 1);
+		assert.match(found[0].message, /Simplify shell control flow/);
+		assert.doesNotMatch(found[0].message, /private/);
+	}
 });
 
 test("stops at bounded control-flow limits without printing script data", () => {

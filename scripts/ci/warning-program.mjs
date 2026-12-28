@@ -1,35 +1,13 @@
 import { posix } from "node:path";
 import ts from "typescript";
+import { extensions, moduleFile } from "./warning-module-files.mjs";
+
+export { moduleFile };
 
 // The compiler host only sees source text provided by the caller. Do not
 // load a project's tsconfig, package exports, declarations or executable code.
-const extensions = [
-	".ts",
-	".tsx",
-	".js",
-	".jsx",
-	".mts",
-	".mjs",
-	".cts",
-	".cjs",
-];
 const maxDepth = 12;
 const maxFiles = 64;
-
-// Only project source files are eligible for static import resolution.
-// In particular, do not open ignored credentials, declarations or assets.
-export function moduleFile(path) {
-	return (
-		extensions.includes(posix.extname(path)) &&
-		!path.startsWith("/") &&
-		!/[\\:\0]/.test(path) &&
-		!/(?:^|\/)(?:node_modules|dist|public|assets|docs|tests?|fixtures|playwright-report|test-results|src\/content)(?:\/|$)/.test(
-			path,
-		) &&
-		!/(?:^|\/)\.(?!github\/)/.test(path) &&
-		!/\.(?:d|test|spec)\.[cm]?[jt]sx?$/.test(path)
-	);
-}
 
 function* candidates(from, specifier) {
 	if (/[\\?#\0]/.test(specifier)) return;

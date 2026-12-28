@@ -1,5 +1,11 @@
+import { posix } from "node:path";
 import ts from "typescript";
-import { checkCommands } from "./warning-options.mjs";
+import {
+	generatedFiles,
+	githubEnv,
+	javascriptDataURL,
+} from "./generated-node.mjs";
+import { checkCommands, scriptTarget } from "./warning-options.mjs";
 import {
 	commandIssue,
 	environmentIssue,
@@ -21,17 +27,52 @@ const methods = new Map(
 		"fork",
 	].map((name) => [name, [Symbol(name)]]),
 );
-const environment = new Map();
+const environment = new Map([["GITHUB_ENV", [githubEnv]]]);
 const writeFile = Symbol("writeFile");
+const appendFile = Symbol("appendFile");
 const writers = new Map([
 	["writeFile", [writeFile]],
 	["writeFileSync", [writeFile]],
+	["appendFile", [appendFile]],
+	["appendFileSync", [appendFile]],
 ]);
-writers.set("promises", [new Map([["writeFile", [writeFile]]])]);
+writers.set("promises", [
+	new Map([
+		["writeFile", [writeFile]],
+		["appendFile", [appendFile]],
+	]),
+]);
+const runCode = Symbol("runCode");
+const constructFunction = Symbol("Function");
+const vm = new Map(
+	[
+		"runInThisContext",
+		"runInNewContext",
+		"runInContext",
+		"Script",
+		"compileFunction",
+		"SourceTextModule",
+	].map((name) => [name, [runCode]]),
+);
+const worker = Symbol("Worker");
+const workers = new Map([["Worker", [worker]]]);
+const exportVariable = Symbol("exportVariable");
+const core = new Map([["exportVariable", [exportVariable]]]);
+const loadModule = Symbol("require");
+const importModule = Symbol("import");
+const constructURL = Symbol("URL");
+const joinPath = Symbol("path.join");
+const pathModule = new Map([["join", [joinPath]]]);
 const runtime = new Map([
 	["env", [environment]],
 	["execPath", ["node"]],
 	["execArgv", [[]]],
+]);
+const globals = new Map([
+	["process", [runtime]],
+	["eval", [runCode]],
+	["Function", [constructFunction]],
+	["URL", [constructURL]],
 ]);
 const unknown = [unknownWord];
 // An unbound argument can simply be forwarded by a wrapper. An argument
@@ -40,11 +81,23 @@ const overLimit = Object.freeze({});
 const truncated = [overLimit];
 
 function builtin(name) {
-	switch (name?.replace(/^node:/, "")) {
+	if (typeof name !== "string") return unknown;
+	switch (name.replace(/^node:/, "")) {
 		case "process":
 			return [runtime];
 		case "child_process":
 			return [methods];
+		case "vm":
+			return [vm];
+		case "worker_threads":
+			return [workers];
+		case "@actions/core":
+			return [core];
+		case "url":
+			return [new Map([["URL", [constructURL]]])];
+		case "path":
+		case "path/posix":
+			return [pathModule];
 		case "fs":
 		case "fs/promises":
 			return [writers];
@@ -99,13 +152,18 @@ export function checkNodeWarnings(
 	source,
 	report,
 	readSource,
-	{ checkWrite, checkNested } = {},
+	{ checkWrite, checkNested, githubScript = false } = {},
 ) {
 	const { checker, files } = createWarningProgram(filename, source, readSource);
 	const calls = new Map();
 	const writes = new Map();
 	const mutations = new Map();
 	const sinks = [];
+	const generated = generatedFiles((condition) => {
+		const decl = declarationOf(checker, condition);
+		if (!writes.has(decl) && !mutations.has(decl))
+			return decl ?? condition.text;
+	});
 
 	function remember(index, decl, value) {
 		if (!decl) return;
@@ -121,6 +179,12 @@ export function checkNodeWarnings(
 	// Visit every branch, including helper bodies. Keep direct call arguments
 	// and alternative assignments without running a condition or a helper.
 	function collect(node) {
+		if (
+			ts.isNewExpression(node) ||
+			ts.isImportDeclaration(node) ||
+			ts.isExportDeclaration(node)
+		)
+			sinks.push(node);
 		if (ts.isCallExpression(node)) {
 			sinks.push(node);
 			remember(calls, functionOf(checker, node.expression), node);
@@ -255,8 +319,13 @@ export function checkNodeWarnings(
 			const decl = declarationOf(checker, node);
 			// In JS files TypeScript can bind a top-level property write to the
 			// bare identifier itself. A local process binding still takes precedence.
-			if (!decl || ts.isIdentifier(decl))
-				return node.text === "process" ? [runtime] : unknown;
+			if (!decl || ts.isIdentifier(decl)) {
+				if (node.text === "require") return [loadModule];
+				if (node.text === "globalThis" || node.text === "global")
+					return [globals];
+				if (githubScript && node.text === "core") return [core];
+				return globals.get(node.text) ?? unknown;
+			}
 			if (
 				ts.isImportSpecifier(decl) ||
 				ts.isImportClause(decl) ||
@@ -274,19 +343,40 @@ export function checkNodeWarnings(
 				return select(values(object), [(decl.propertyName ?? decl.name).text]);
 			}
 			const alternatives = before(decl, node);
-			if (ts.isParameter(decl)) {
+			// A direct assignment in the enclosing block replaces an earlier
+			// destination or program. Keep conditional writes as alternatives.
+			const replacement = alternatives.findLastIndex((value) => {
+				const statement = value.parent.parent;
+				return (
+					value.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+					ts.isExpressionStatement(statement) &&
+					(ts.isBlock(statement.parent) || ts.isSourceFile(statement.parent)) &&
+					statement.end <= node.pos &&
+					ts.findAncestor(node, (ancestor) => ancestor === statement.parent) &&
+					ts.findAncestor(node, ts.isFunctionLike) ===
+						ts.findAncestor(statement, ts.isFunctionLike)
+				);
+			});
+			if (replacement >= 0) alternatives.splice(0, replacement);
+			else if (ts.isParameter(decl)) {
 				const index = decl.parent.parameters.indexOf(decl);
 				const callers =
 					decl.parent === scope ? [invocation] : (calls.get(decl.parent) ?? []);
 				for (const caller of callers)
 					alternatives.push(caller.arguments[index]);
 			}
-			let result = distinct(
-				[decl.initializer, ...alternatives].filter(Boolean).flatMap(values),
-			);
+			if (replacement < 0 && decl.initializer)
+				alternatives.unshift(decl.initializer);
+			let result = distinct(alternatives.filter(Boolean).flatMap(values));
 			// A branch may append flags or populate a local env before launch.
 			// Keep the unchanged alternative too. Never mutate a shared binding.
 			for (const change of mutations.get(decl) ?? []) {
+				if (
+					replacement >= 0 &&
+					change.pos < alternatives[0].pos &&
+					change.getSourceFile() === node.getSourceFile()
+				)
+					continue;
 				if (
 					change.pos >= node.pos &&
 					change.getSourceFile() === node.getSourceFile()
@@ -317,6 +407,9 @@ export function checkNodeWarnings(
 						(key) =>
 							warningEnvironmentKeys.includes(key) ||
 							key === "env" ||
+							key === "cwd" ||
+							key === "shell" ||
+							key === "eval" ||
 							key === "execArgv",
 					);
 					if (!names.length) continue;
@@ -391,15 +484,44 @@ export function checkNodeWarnings(
 			const callee = node.expression;
 			const name = callee.getText();
 			if (
-				(name === "require" && !declarationOf(checker, callee)) ||
-				callee.kind === ts.SyntaxKind.ImportKeyword
+				callee.kind === ts.SyntaxKind.ImportKeyword ||
+				values(callee).includes(loadModule)
 			)
-				return builtin(arg?.text);
+				return distinct(values(arg).flatMap(builtin));
+			if (values(callee).includes(joinPath))
+				return array(node.arguments).map((parts) => {
+					if (
+						!Array.isArray(parts) ||
+						parts.some((part) => part.includes(unknownWord))
+					)
+						return unknownWord;
+					if (
+						parts.reduce((length, part) => length + part.length + 1, 0) > 32768
+					)
+						return unknownWord;
+					return posix.join(...parts);
+				});
+			if (ts.isPropertyAccessExpression(callee) && callee.name.text === "join")
+				return combine(
+					values(callee.expression),
+					arg ? values(arg) : [","],
+					(items, delimiter) => {
+						if (!Array.isArray(items)) return unknownWord;
+						const separator = text(delimiter);
+						const size =
+							items.reduce((length, item) => length + item.length, 0) +
+							separator.length * (items.length - 1);
+						return size <= 32768 ? items.join(separator) : overLimit;
+					},
+				);
 			// Only the package name is needed for fork(cli, args) in local-worker.
 			// Never resolve a package, read a path or execute imported code here.
 			if (name === "import.meta.resolve" || name === "require.resolve")
 				return values(arg).map((value) => `/${text(value)}`);
-			if (name === "fileURLToPath") return values(arg);
+			if (name === "fileURLToPath")
+				return values(arg).map((path) =>
+					text(path).replace(/^file:(?:\/\/)?/, ""),
+				);
 			const fn = functionOf(checker, callee);
 			if (!fn?.body) return unknown;
 			if (!ts.isBlock(fn.body)) return values(fn.body);
@@ -413,6 +535,21 @@ export function checkNodeWarnings(
 		}
 
 		function resolve(node) {
+			if (node.kind === ts.SyntaxKind.ImportKeyword) return [importModule];
+			if (
+				ts.isNewExpression(node) &&
+				values(node.expression).includes(constructURL)
+			) {
+				const [path, base] = node.arguments ?? [];
+				return values(path).map((value) => {
+					if (typeof value !== "string" || value.includes(unknownWord))
+						return unknownWord;
+					if (/^(?:data|file):/i.test(value)) return value;
+					if (base?.getText() !== "import.meta.url") return unknownWord;
+					const directory = posix.dirname(node.getSourceFile().fileName);
+					return `file:${posix.isAbsolute(value) ? value : posix.join(directory, value)}`;
+				});
+			}
 			if (
 				node.kind === ts.SyntaxKind.TrueKeyword ||
 				node.kind === ts.SyntaxKind.FalseKeyword
@@ -433,6 +570,7 @@ export function checkNodeWarnings(
 				return distinct([...values(node.whenTrue), ...values(node.whenFalse)]);
 			if (ts.isBinaryExpression(node)) {
 				const op = node.operatorToken.getText();
+				if (op === ",") return values(node.right);
 				if (op === "+")
 					return combine(values(node.left), values(node.right), concatenate);
 				if (["||", "??", "&&"].includes(op))
@@ -456,20 +594,28 @@ export function checkNodeWarnings(
 	}
 
 	const { values, keys } = resolver();
+	const diagnostics = new Map();
 	for (const node of sinks) {
-		const messages = new Set();
 		function issue(message) {
-			if (!message || messages.has(message)) return;
-			messages.add(message);
-			const file = node.getSourceFile();
-			const { line } = file.getLineAndCharacterOfPosition(node.getStart());
-			report(line + 1, message, file.fileName);
+			if (!message) return;
+			if (!diagnostics.has(node)) diagnostics.set(node, new Set());
+			diagnostics.get(node).add(message);
 		}
 		function checkEnv(obj) {
 			if (!(obj instanceof Map)) return;
 			for (const key of warningEnvironmentKeys)
 				for (const value of obj.get(key) ?? [])
 					issue(environmentIssue(key, text(value)));
+		}
+		function checkProcess(key, field) {
+			if (key === "env") field.forEach(checkEnv);
+			if (
+				key === "noDeprecation" &&
+				field.some((value) => !["false", "0", ""].includes(value))
+			)
+				issue(
+					"Keep Node.js deprecation warnings visible. Remove process.noDeprecation or set it to false.",
+				);
 		}
 		if (ts.isBinaryExpression(node)) {
 			const targets = values(node.left.expression);
@@ -480,17 +626,57 @@ export function checkNodeWarnings(
 				)
 					for (const value of values(node.right))
 						issue(environmentIssue(key, text(value)));
-				if (targets.includes(runtime) && key === "env")
-					for (const obj of values(node.right)) checkEnv(obj);
+				if (targets.includes(runtime)) checkProcess(key, values(node.right));
 			}
 			continue;
 		}
-		const [command, second, third] = node.arguments;
+		function script(command, code, args = []) {
+			if (typeof code !== "string" || !code || code === unknownWord) return;
+			if (code.length > 32768) throw new RangeError();
+			if (command === "node") checkNested?.(["node", "-e", code], issue);
+			else if (checkNested)
+				checkNested(
+					["sh", "-c", code, ...(args.length ? ["sh", ...args] : [])],
+					issue,
+					onLaunch,
+				);
+			else
+				checkCommands(code, (_, message) => issue(message), undefined, {
+					onLaunch,
+					args,
+				});
+		}
+		let generatedDepth = 0;
+		let directories;
+		function onLaunch(argv) {
+			const target = scriptTarget(argv);
+			if (!target) return;
+			for (const source of generated.read(node, target.path, directories)) {
+				if (++generatedDepth > 8) throw new RangeError();
+				script(target.command, source, target.args);
+				generatedDepth--;
+			}
+		}
+		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+			if (!node.isTypeOnly && !node.importClause?.isTypeOnly)
+				script("node", javascriptDataURL(node.moduleSpecifier?.text));
+			continue;
+		}
+		const [command, second, third] = node.arguments ?? [];
 		if (
+			ts.isCallExpression(node) &&
 			node.expression.getText() === "Object.assign" &&
-			values(command).includes(environment)
-		)
-			for (const arg of node.arguments.slice(1)) values(arg).forEach(checkEnv);
+			!declarationOf(checker, node.expression.expression)
+		) {
+			const targets = values(command);
+			for (const arg of node.arguments.slice(1)) {
+				for (const obj of values(arg)) {
+					if (targets.includes(environment)) checkEnv(obj);
+					if (targets.includes(runtime) && obj instanceof Map)
+						for (const [key, field] of obj) checkProcess(key, field);
+				}
+			}
+		}
 		function checkLaunch(method, evaluate) {
 			function launchValues(expr) {
 				const choices = evaluate(expr);
@@ -500,48 +686,149 @@ export function checkNodeWarnings(
 					);
 				return choices;
 			}
-			if (method === writeFile) {
-				if (checkWrite)
-					for (const path of evaluate(command)) {
-						for (const source of evaluate(second))
-							issue(checkWrite(path, source));
-					}
+			if (method === constructURL || method === joinPath) return;
+			if (method === runCode || method === constructFunction) {
+				const code = method === runCode ? command : node.arguments?.at(-1);
+				// Direct eval inherits local names. Function only receives its own
+				// parameters. Preserve known shadows when parsing the embedded body.
+				const shadows = [];
+				for (const [name, builtin] of [
+					["process", runtime],
+					["require", loadModule],
+				]) {
+					let binding;
+					if (node.expression.getText() === "eval") {
+						const symbol = checker.resolveName(
+							name,
+							node,
+							ts.SymbolFlags.Value,
+							false,
+						);
+						binding = (symbol?.valueDeclaration ?? symbol?.declarations?.[0])
+							?.name;
+						if (!binding || !ts.isIdentifier(binding)) continue;
+					} else if (
+						method === constructFunction &&
+						ts.isCallExpression(node.parent) &&
+						node.parent.expression === node
+					) {
+						const index = node.arguments
+							?.slice(0, -1)
+							.findIndex(
+								(param) => ts.isStringLiteralLike(param) && param.text === name,
+							);
+						if (index === undefined || index < 0) continue;
+						binding = node.parent.arguments[index];
+					} else continue;
+					if (!evaluate(binding).includes(builtin)) shadows.push(name);
+				}
+				for (const source of launchValues(code)) {
+					if (typeof source !== "string" || source === unknownWord) continue;
+					script(
+						"node",
+						shadows.length
+							? `function scope(${shadows.join(",")}) {\n${source}\n}`
+							: source,
+					);
+				}
 				return;
 			}
-			const shell = ["exec", "execSync"].includes(method.description);
+			if (method === importModule || method === loadModule) {
+				for (const path of evaluate(command)) {
+					if (typeof path !== "string") continue;
+					if (method === importModule) script("node", javascriptDataURL(path));
+					if (!/^(?:\.\.?\/|\/|file:)/.test(path)) continue;
+					const relative = path.startsWith(".")
+						? posix.join(posix.dirname(node.getSourceFile().fileName), path)
+						: path;
+					for (const source of generated.read(node, relative))
+						script("node", source);
+				}
+				return;
+			}
+			if (method === exportVariable) {
+				for (const [key, value] of pairs(command, second))
+					for (const name of evaluate(key))
+						for (const setting of evaluate(value))
+							issue(environmentIssue(name, text(setting)));
+				return;
+			}
+			if (method === writeFile || method === appendFile) {
+				const append =
+					method === appendFile ||
+					evaluate(third).some(
+						(obj) =>
+							obj instanceof Map &&
+							obj.get("flag")?.some((flag) => text(flag).startsWith("a")),
+					);
+				const choices = pairs(command, second);
+				for (const [target, data] of choices) {
+					const paths = evaluate(target);
+					const sources = evaluate(data);
+					if (checkWrite)
+						for (const path of paths)
+							for (const source of sources) issue(checkWrite(path, source));
+					generated.write(
+						node,
+						paths,
+						sources.map(text),
+						append,
+						issue,
+						choices.length > 1,
+					);
+				}
+				return;
+			}
+			const exec = ["exec", "execSync"].includes(method.description);
 			const fork = method.description === "fork";
-			for (const [executable, argv] of shell
-				? [[command]]
-				: pairs(command, second)) {
-				for (const program of launchValues(executable)) {
-					if (typeof program !== "string") continue;
-					if (shell) {
-						if (program.length > 32768 || program.includes(unknownWord))
-							continue;
-						if (checkNested) checkNested(["sh", "-c", program], issue);
-						else checkCommands(program, (_, message) => issue(message));
-					} else {
-						for (const args of launchValues(argv)) {
-							if (!Array.isArray(args)) continue;
-							const fields = [program, ...args];
-							issue(commandIssue(fields));
-							if (!fork) checkNested?.(fields, issue);
-						}
+			let shell = exec;
+			let workerEval = false;
+			const options = (exec || method === worker ? [second] : [second, third])
+				.flatMap(launchValues)
+				.filter((obj) => obj instanceof Map);
+			directories =
+				method !== worker && options.length
+					? distinct(options.flatMap((obj) => obj.get("cwd") ?? ["."]))
+					: undefined;
+			for (const obj of options) {
+				obj.get("env")?.forEach(checkEnv);
+				if (fork || method === worker) {
+					for (const args of obj.get("execArgv") ?? []) {
+						const flags = ["node", ...(Array.isArray(args) ? args : unknown)];
+						issue(commandIssue(flags));
+						checkNested?.(flags, issue, onLaunch);
+					}
+					if (obj.get("eval")?.includes("true")) workerEval = true;
+				} else if (obj.get("shell")?.includes("true")) shell = true;
+			}
+			if (method === worker || fork) {
+				for (const program of launchValues(command)) {
+					if (method === worker && workerEval) script("node", program);
+					else {
+						if (method === worker) script("node", javascriptDataURL(program));
+						for (const source of generated.read(node, program, directories))
+							script("node", source);
 					}
 				}
+				if (method === worker) return;
 			}
-			for (const option of shell ? [second] : [second, third]) {
-				for (const obj of launchValues(option)) {
-					if (!(obj instanceof Map)) continue;
-					obj.get("env")?.forEach(checkEnv);
-					if (fork)
-						for (const args of obj.get("execArgv") ?? [])
-							issue(
-								commandIssue([
-									"node",
-									...(Array.isArray(args) ? args : unknown),
-								]),
-							);
+			if (exec) {
+				for (const program of launchValues(command)) script("sh", program);
+				return;
+			}
+			for (const [executable, argv] of pairs(command, second)) {
+				for (const program of launchValues(executable)) {
+					if (typeof program !== "string") continue;
+					for (const args of launchValues(argv)) {
+						const fields = [program, ...(Array.isArray(args) ? args : [])];
+						if (shell) script("sh", fields.join(" "));
+						else {
+							issue(commandIssue(fields));
+							if (fork) continue;
+							onLaunch(fields);
+							if (Array.isArray(args)) checkNested?.(fields, issue, onLaunch);
+						}
+					}
 				}
 			}
 		}
@@ -556,5 +843,13 @@ export function checkNodeWarnings(
 					checkLaunch(method, resolver(scope, caller).values);
 			} else checkLaunch(method, values);
 		}
+	}
+	generated.checkEnvironment();
+	for (const node of sinks) {
+		if (!diagnostics.has(node)) continue;
+		const file = node.getSourceFile();
+		const { line } = file.getLineAndCharacterOfPosition(node.getStart());
+		for (const message of diagnostics.get(node))
+			report(line + 1, message, file.fileName);
 	}
 }

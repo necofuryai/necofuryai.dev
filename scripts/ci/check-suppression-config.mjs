@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import { createSourceIndex } from "sh-syntax/sync";
+import { javascriptDataURL } from "./generated-node.mjs";
 import { checkNodeWarnings } from "./node-warning-options.mjs";
 import {
 	parseConfig,
@@ -15,14 +16,15 @@ import {
 	configSources,
 	inputs,
 } from "./warning-config-files.mjs";
+import { moduleFile } from "./warning-module-files.mjs";
 import {
 	checkCommands,
 	embeddedScript,
+	maskedShell,
 	settingIssue,
 	unknownWord,
 } from "./warning-options.mjs";
-import { assertWarningsVisible } from "./warning-policy.mjs";
-import { moduleFile } from "./warning-program.mjs";
+import { assertWarningsVisible, nodePreloads } from "./warning-policy.mjs";
 
 function* sources(tool, reader) {
 	yield* configSources(tool);
@@ -38,7 +40,7 @@ function* sources(tool, reader) {
 
 // A skipped command leaves no generated file for the runtime check. Inspect
 // literal writes to known config paths without opening their destinations.
-function generatedSetting(target, content) {
+function generatedSetting(target, content, tooLarge = false) {
 	if (
 		typeof target !== "string" ||
 		typeof content !== "string" ||
@@ -48,6 +50,7 @@ function generatedSetting(target, content) {
 		return;
 	const file = posix.normalize(target);
 	if (!Object.values(inputs).some((list) => list.includes(file))) return;
+	if (tooLarge) return `Cannot verify oversized generated ${file}.`;
 	let issue;
 	const report = (_, message) => {
 		issue ??= message;
@@ -73,40 +76,60 @@ function generatedSetting(target, content) {
 // between Node and the shell as well as the analysis within each language.
 function scriptChecks(readSource) {
 	let remaining = 128;
-	function node(file, code, report, depth = 0) {
-		if (depth > 8 || --remaining < 0)
+	let bytes = 1024 * 1024;
+	function charge(code, depth) {
+		if (depth) bytes -= Buffer.byteLength(code);
+		if (depth > 8 || --remaining < 0 || bytes < 0)
 			throw new RangeError("Too many nested scripts.");
-		function nested(argv, issue) {
+	}
+	function node(file, code, report, depth = 0, githubScript = false) {
+		charge(code, depth);
+		function nested(argv, issue, onLaunch) {
 			const command = posix.basename(argv[0]);
-			const script = embeddedScript(command, argv);
-			if (!script || script.code.includes(unknownWord)) return;
 			const relay = (_, message) => issue(message);
+			if (command === "node") {
+				for (const path of nodePreloads(argv.slice(1))) {
+					const source = javascriptDataURL(path);
+					if (source !== undefined)
+						node("inline.mjs", source, relay, depth + 1);
+					else onLaunch?.(["node", path]);
+				}
+			}
+			const script = embeddedScript(command, argv);
+			if (!script || script.code === unknownWord) return;
 			if (command === "node") node("inline.mjs", script.code, relay, depth + 1);
-			else
-				shell(script.code, relay, undefined, {
+			else {
+				const { source, resolve } = maskedShell(script.code);
+				shell(source, relay, resolve, {
 					depth: depth + 1,
 					args: script.args,
+					onLaunch,
 				});
+			}
 		}
 		checkNodeWarnings(file, code, report, depth ? undefined : readSource, {
 			checkWrite: generatedSetting,
 			checkNested: nested,
+			githubScript,
 		});
 	}
-	function shell(script, report, resolve, { depth = 0, args } = {}) {
-		if (depth > 8 || --remaining < 0)
-			throw new RangeError("Too many nested scripts.");
+	function shell(script, report, resolve, { depth = 0, args, onLaunch } = {}) {
+		charge(script, depth);
 		checkCommands(script, report, resolve, {
 			args,
+			onLaunch,
 			checkWrite: generatedSetting,
-			onNodeScript(code, offset) {
+			onNodeScript(code, offset, sourceByteOffset) {
 				const starts = [0];
 				for (const part of code.split("\n"))
 					starts.push(starts.at(-1) + Buffer.byteLength(part) + 1);
 				node(
 					"inline.mjs",
 					code,
-					(line, message) => report(offset + starts[line - 1], message),
+					(line, message) => {
+						const index = starts[line - 1] ?? 0;
+						report(sourceByteOffset?.(index) ?? offset + index, message);
+					},
 					depth + 1,
 				);
 			},
@@ -180,6 +203,7 @@ function checkWorkflow(config, report, checks) {
 								message,
 							),
 						1,
+						true,
 					);
 				}
 			}

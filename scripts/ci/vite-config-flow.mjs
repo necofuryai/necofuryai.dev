@@ -5,6 +5,8 @@ import { declarationOf } from "./warning-program.mjs";
 // field stores its source and the possible values assigned at that location.
 const unknown = new Set([undefined]);
 const missing = new Set([undefined]);
+// An absent hook or void result differs from an unresolved predicate.
+const empty = new Set([null]);
 const objectAssign = Symbol("Object.assign");
 
 function union(left, right) {
@@ -38,7 +40,7 @@ function property(keys, values, source) {
 	const props = new Map();
 	for (const key of keys) {
 		const dynamic = typeof key !== "string";
-		const entry = { values: dynamic ? unknown : values, source };
+		const entry = { values: dynamic ? unknown : values, source, dynamic };
 		props.set(
 			dynamic ? undefined : key,
 			new Set(dynamic || keys.size > 1 ? [entry, undefined] : [entry]),
@@ -111,7 +113,7 @@ function isConfigWrapper(checker, name, decl) {
 	return !decl && name.text === "defineConfig";
 }
 
-// Track strings, function declarations, arrays and object identities only.
+// Track primitive constants, function declarations, arrays and object identities.
 // Bindings and object fields are immutable across a fork, so aliases see
 // writes without mutating sibling branches.
 export function configFlow({ file, files, checker }) {
@@ -123,6 +125,26 @@ export function configFlow({ file, files, checker }) {
 	const roots = [];
 	const builtin = object();
 	write(builtin, property(["assign"], new Set([objectAssign]), file));
+	let warning;
+	const consoleLogger = record({ warn: output, error: output, log: output });
+	const astroLogger =
+		(type) =>
+		([config]) =>
+			record({ entrypoint: `astro/logger/${type}`, config });
+	const astroLoggers = record({
+		console: astroLogger("console"),
+		json: astroLogger("json"),
+		node: astroLogger("node"),
+		compose: (args, site) =>
+			record({
+				entrypoint: "astro/logger/compose",
+				config: record(
+					{ loggers: args.flatMap((values) => [...values]) },
+					site,
+				),
+			}),
+	});
+	const svelte = new Set([([options]) => new Set([{ svelte: options }])]);
 
 	function charge(cost = 1) {
 		remaining -= cost;
@@ -178,6 +200,16 @@ export function configFlow({ file, files, checker }) {
 		return result;
 	}
 
+	// Do not prune config branches. Only a handler is inspected with an
+	// actual level ("warn"), so e.g. dropping debug messages is harmless.
+	function conditional(values, first, second) {
+		if (warning && values.size === 1) {
+			if (values.has(true)) return first();
+			if (values.has(false)) return second();
+		}
+		return either(first, second);
+	}
+
 	function lookup(name) {
 		// In JS, TypeScript may classify a require() binding as an import alias.
 		const direct = checker.getSymbolAtLocation(name)?.declarations?.[0];
@@ -187,6 +219,23 @@ export function configFlow({ file, files, checker }) {
 		if (name.text === "exports" && (!decl || isMember(decl)))
 			return moduleExports(name.getSourceFile());
 		if (!decl && name.text === "Object") return builtin;
+		if (!decl && name.text === "console") return consoleLogger;
+		if (!decl && name.text === "undefined") return empty;
+		if (
+			decl &&
+			ts.isImportClause(decl) &&
+			decl.parent.moduleSpecifier.text === "@astrojs/svelte"
+		)
+			return svelte;
+		if (decl && ts.isImportSpecifier(decl)) {
+			const key = (decl.propertyName ?? decl.name).text;
+			const from = decl.parent.parent.parent.moduleSpecifier.text;
+			if (key === "svelte" && from === "@sveltejs/vite-plugin-svelte")
+				return svelte;
+			if (key === "logHandlers" && from === "astro/config") return astroLoggers;
+			if (key === "createLogger" && from === "vite")
+				return new Set([createLogger]);
+		}
 		if (decl && ts.isFunctionDeclaration(decl)) return read(decl);
 		return state.get(scope.get(decl) ?? decl) ?? unknown;
 	}
@@ -275,6 +324,26 @@ export function configFlow({ file, files, checker }) {
 		return new Set([identity]);
 	}
 
+	function record(entries, source = file) {
+		const result = object();
+		for (const [key, value] of Object.entries(entries))
+			write(
+				result,
+				property(
+					[key],
+					value instanceof Set ? value : new Set([value]),
+					source,
+				),
+			);
+		return result;
+	}
+
+	function createLogger([levels], site) {
+		const emit =
+			levels?.has("error") || levels?.has("silent") ? () => {} : output;
+		return record({ warn: emit, warnOnce: emit }, site);
+	}
+
 	function moduleExports(module) {
 		if (!state.has(module)) state.set(module, object());
 		return state.get(module);
@@ -286,11 +355,8 @@ export function configFlow({ file, files, checker }) {
 				spread(args[0], args[i], site.arguments[i]);
 			return args[0];
 		}
-		// Only the inspector's synthetic hook callback is callable JS.
-		if (typeof target === "function") {
-			target(args[0] ?? unknown, site);
-			return unknown;
-		}
+		// Only functions supplied by this inspector are callable JS.
+		if (typeof target === "function") return target(args, site) ?? unknown;
 		const fn = target?.node;
 		if (!fn?.body || active.has(fn)) return unknown;
 		if (active.size >= 24)
@@ -304,7 +370,7 @@ export function configFlow({ file, files, checker }) {
 		if (ts.isBlock(fn.body)) {
 			statements(fn.body.statements, flow);
 			if (state) {
-				flow.values.add(undefined);
+				flow.values.add(null);
 				visit?.(unknown, site);
 			}
 			state = join(flow.exits, state);
@@ -350,14 +416,35 @@ export function configFlow({ file, files, checker }) {
 		charge();
 		if (!node) return unknown;
 		if (ts.isStringLiteralLike(node)) return new Set([node.text]);
+		if (node.kind === ts.SyntaxKind.TrueKeyword) return new Set([true]);
+		if (node.kind === ts.SyntaxKind.FalseKeyword) return new Set([false]);
+		if (node.kind === ts.SyntaxKind.NullKeyword) return empty;
 		if (ts.isIdentifier(node)) return lookup(node);
 		if (ts.isFunctionLike(node)) return new Set([{ node, scope }]);
-		if (ts.isAwaitExpression(node) || unwrap(node) !== node)
+		if (
+			ts.isAwaitExpression(node) ||
+			ts.isSpreadElement(node) ||
+			unwrap(node) !== node
+		)
 			return read(unwrap(node.expression));
-		if (ts.isVoidExpression(node)) read(node.expression);
+		if (ts.isVoidExpression(node)) {
+			read(node.expression);
+			return empty;
+		}
+		if (
+			warning &&
+			ts.isPrefixUnaryExpression(node) &&
+			node.operator === ts.SyntaxKind.ExclamationToken
+		) {
+			const values = read(node.operand);
+			const [value] = values;
+			if (values.size === 1 && typeof value === "boolean")
+				return new Set([!value]);
+			return new Set([true, false]);
+		}
 		if (ts.isConditionalExpression(node)) {
-			read(node.condition);
-			return either(
+			return conditional(
+				read(node.condition),
 				() => read(node.whenTrue),
 				() => read(node.whenFalse),
 			);
@@ -367,7 +454,19 @@ export function configFlow({ file, files, checker }) {
 			if (op === "=") return assign(unwrap(node.left), read(node.right));
 			const left = read(node.left);
 			if (op === "+") return concatenate(left, read(node.right));
-			if (["&&", "||", "??"].includes(op))
+			if (op === "&&")
+				return conditional(
+					left,
+					() => read(node.right),
+					() => left,
+				);
+			if (op === "||")
+				return conditional(
+					left,
+					() => left,
+					() => read(node.right),
+				);
+			if (op === "??")
 				return either(
 					() => left,
 					() => read(node.right),
@@ -378,6 +477,18 @@ export function configFlow({ file, files, checker }) {
 					() => assign(node.left, read(node.right)),
 				);
 			const right = read(node.right);
+			if (warning && ["==", "===", "!=", "!=="].includes(op)) {
+				if (
+					[left, right].some(
+						(values) =>
+							values.size !== 1 ||
+							values.has(undefined) ||
+							values.has(warning.message),
+					)
+				)
+					return new Set([true, false]);
+				return new Set([left.isDisjointFrom(right) === op.startsWith("!")]);
+			}
 			if (ts.isAssignmentExpression(node))
 				return assign(unwrap(node.left), unknown);
 			if (op === ",") return right;
@@ -441,8 +552,8 @@ export function configFlow({ file, files, checker }) {
 			state.set(node, values);
 		} else if (ts.isBlock(node)) statements(node.statements, flow);
 		else if (ts.isIfStatement(node)) {
-			read(node.expression);
-			either(
+			conditional(
+				read(node.expression),
 				() => statement(node.thenStatement, flow),
 				() => statement(node.elseStatement, flow),
 			);
@@ -452,8 +563,14 @@ export function configFlow({ file, files, checker }) {
 				() => statement(node.catchClause?.block, flow),
 			);
 			if (state) statement(node.finallyBlock, flow);
+		} else if (warning && ts.isThrowStatement(node)) {
+			// Promoting a warning to a build failure keeps it visible.
+			state.set(warning, new Set([true]));
+			flow.values.add(true);
+			flow.exits = join(flow.exits, state);
+			state = undefined;
 		} else if (ts.isReturnStatement(node) && flow.values) {
-			const values = read(node.expression);
+			const values = node.expression ? read(node.expression) : empty;
 			flow.visit?.(values, node);
 			flow.values = union(flow.values, values);
 			flow.exits = join(flow.exits, state);
@@ -503,44 +620,139 @@ export function configFlow({ file, files, checker }) {
 	}
 	if (state.has(file)) roots.push([state.get(file), file]);
 
-	function hook(fn, astroConfig, update) {
+	function isolated(inspect) {
 		const before = state;
 		charge(before.size);
 		state = new Map(before);
-		const context = object();
-		const config = astroConfig ? new Set([astroConfig]) : object();
-		if (astroConfig)
-			state.set(
-				astroConfig,
-				combine(
-					property(["vite"], object(), fn.node),
-					state.get(astroConfig),
-					true,
-				),
-			);
-		write(context, property(["config"], config, fn.node));
-		write(context, property(["updateConfig"], new Set([update]), fn.node));
-		invoke(fn, [context], fn.node);
-		update(config, fn.node);
+		const result = inspect();
 		state = before;
+		return result;
+	}
+
+	function intact() {
+		const messages = select([warning.log], ["message"]);
+		return messages.size === 1 && messages.has(warning.message);
+	}
+
+	function output(args) {
+		if (warning)
+			for (const value of args) {
+				if (value.size !== 1) continue;
+				if (value.has(warning.message) || (value.has(warning.log) && intact()))
+					state.set(warning, new Set([true]));
+			}
+		return empty;
+	}
+
+	function forwardLog([levels, value]) {
+		if (
+			levels?.size === 1 &&
+			(levels.has("warn") || levels.has("error")) &&
+			value
+		)
+			output([value]);
+	}
+
+	// A joined state retains false if any path exits without forwarding.
+	// The log object and its message are opaque, never real project data.
+	function forwards(fn, kind) {
+		return isolated(() => {
+			const previous = warning;
+			const message = Symbol("message");
+			const log = record({ message });
+			const [identity] = log;
+			warning = { log: identity, message };
+			state.set(warning, new Set([false]));
+			const args = [log];
+			if (kind === "warn" || kind === "warnOnce") args[0] = new Set([message]);
+			if (kind === "onLog" || kind === "plugin.onLog")
+				args.unshift(new Set(["warn"]));
+			if (kind === "onLog") args.push(new Set([forwardLog]));
+			if (kind === "onwarn")
+				args.push(new Set([([value]) => output([value ?? unknown])]));
+			const results = invoke(fn, args, fn.node);
+			const forwarded = !state.get(warning).has(false);
+			const unchanged = intact();
+			warning = previous;
+			if (kind === "warningFilter")
+				return unchanged && results.size === 1 && results.has(true);
+			// A plugin passes a log on by default. Only false stops the chain.
+			if (kind === "plugin.onLog")
+				return unchanged && !results.has(false) && !results.has(undefined);
+			return forwarded;
+		});
+	}
+
+	function ensure(objects, name) {
+		for (const value of objects) {
+			const map = state.get(value);
+			if (map && !map.has(name))
+				write(new Set([value]), property([name], object(), file));
+		}
+		return select(objects, new Set([name]));
+	}
+
+	function viteDefaults(config) {
+		ensure(config, "customLogger");
+		const build = ensure(config, "build");
+		for (const name of ["rollupOptions", "rolldownOptions"])
+			ensure(ensure(build, name), "checks");
+	}
+
+	function hook(fn, astroConfig, update) {
+		isolated(() => {
+			const config = astroConfig ? new Set([astroConfig]) : object();
+			viteDefaults(astroConfig ? ensure(config, "vite") : config);
+			const context = record({
+				[astroConfig ? "config" : "vite"]: config,
+				updateConfig: ([patch], site) => update(patch ?? unknown, site),
+			});
+			invoke(fn, [context], fn.node);
+			update(config, fn.node);
+		});
+	}
+
+	// Both a mutated input and returned partial options affect the build.
+	function configure(fn, kind, original, visit) {
+		isolated(() => {
+			const config = original ? new Set([original]) : object();
+			const args = [config];
+			if (kind === "dynamicCompileOptions")
+				args[0] = record({ compileOptions: config });
+			else if (kind === "options") ensure(config, "checks");
+			else {
+				viteDefaults(config);
+				if (kind === "configEnvironment") args.unshift(unknown);
+				if (kind === "configResolved") ensure(config, "logger");
+			}
+			const patches = invoke(fn, args, fn.node);
+			for (const value of kind === "configResolved"
+				? config
+				: union(config, patches))
+				if (state.has(value)) visit(value);
+		});
 	}
 
 	function inspect(visit) {
 		for (const [values, source] of roots)
 			for (const root of values) {
-				const before = state;
-				charge(before.size);
-				state = new Map(before);
-				if (root?.node?.body) invoke(root, [], source, visit);
-				else visit([root], source);
-				state = before;
+				isolated(() => {
+					if (root?.node?.body) invoke(root, [], source, visit);
+					else visit([root], source);
+				});
 			}
 	}
 
 	return {
 		inspect,
 		hook,
+		configure,
+		forwards,
 		isObject: (value) => state.has(value),
-		fields: (value, key) => fields(state.get(value), key),
+		keys: (value) => state.get(value)?.keys() ?? [],
+		fields(value, key) {
+			charge();
+			return fields(state.get(value), key);
+		},
 	};
 }

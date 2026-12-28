@@ -31,12 +31,12 @@ Before reporting local changes as complete or opening a PR, pass every check all
 
 | Scope | Commands |
 | --- | --- |
-| Unit tests and CI scripts | `pnpm test:unit`, `node --import ./scripts/ci/check-warning-runtime.mjs --test scripts/ci/*.test.mjs` |
+| Unit tests and CI scripts | `pnpm test:unit`, `node --import ./scripts/ci/guard-generated-modules.mjs --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
 | Code quality | `node scripts/ci/check-suppression-config.mjs`, `node scripts/ci/check-suppressions.mjs`, `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
 | Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
 
-[CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
+[CI](.github/workflows/build.yml) runs the seven pnpm scripts above through `node scripts/ci/run-checked-tool.mjs pnpm <script>` to check generated modules in Node.js processes. Use the same launcher to reproduce a failure, e.g. `SITE_ASSETS_SOURCE=placeholder node scripts/ci/run-checked-tool.mjs pnpm build`. CI also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 
 For workflow changes, run `command -v shellcheck && actionlint` from the repository root. The required [quality check](.github/workflows/biome.yml) fails if ShellCheck is missing and lints all workflows on every PR to `main`. Update the Linux amd64 release checksum together with the actionlint version.
 
@@ -146,8 +146,9 @@ Variants like `lg:` require utilities or `@utility`. Utilities outrank `@layer c
 - `pnpm check` fails on Astro warnings and errors. Keep Pagefind at `--quiet` and the Worker test server at `--log-level warn` so warnings remain visible.
 - The [configuration check](scripts/ci/check-suppression-config.mjs) rejects actionlint exclusions, disabled ShellCheck integration, pnpm peer and deprecation exceptions, and Dependency Review's `warn-only: true`. Use statically verifiable warning controls, including in `container.env`. The checker parses source without executing it.
 - Keep warning checks in the steps that consume the settings. Node checks its startup flags and environment. The [tool launcher](scripts/ci/run-checked-tool.mjs) checks actionlint and Pagefind arguments and reads their config files directly, including generated and Git-ignored files. Keep the pre-install check free of package imports and never print environment values.
-- Check `config.vite.logLevel` at `astro:config:done`, before Astro supplies its own internal Vite defaults. Use `info` or `warn` after dynamic spreads.
-- The static check also covers branches skipped by CI. It follows local configuration helpers, assignments, Astro setup hooks, shell functions and Node.js child processes. Only resolve project source files without executing them. Keep branch, call and module limits bounded. Review external integrations and code generated at runtime separately.
+- Keep `vite.logLevel: "info"` explicit so vite-plugin-svelte shows compiler warnings in development and builds. The [integration](scripts/ci/vite-warning-guard.mjs) checks the Astro config, each resolved Vite build environment, Rolldown inputs and Svelte compiler options. Keep warning handlers verifiable and forward every warning. Never invoke a callback just to test its behavior.
+- The static check follows skipped branches, local imports, executable strings, generated scripts and writes to `GITHUB_ENV`. Only analyze source as data. Keep branch, call and module limits bounded.
+- The [Node preload](scripts/ci/guard-generated-modules.mjs) checks loaded project modules and JavaScript data URLs. Keep it scoped to checked commands. Review code outside the project, runtime-only evaluation and children that replace their environment separately. Never log generated code or arguments.
 - Fix diagnostics in source and test code. The required `quality` check rejects `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `svelte-ignore` and `biome-ignore` comments, including Biome file and range suppressions. It allows `@ts-check`, Markdown examples and string literals.
 - The same check rejects `# shellcheck disable=...` in `.sh` and `.bash` files and in `bash` and `sh` workflow steps. Other ShellCheck directives and literal heredoc text are allowed.
 
