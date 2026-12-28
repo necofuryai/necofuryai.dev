@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { compile } from "svelte/compiler";
 import ts from "typescript";
 
 // The Svelte options live inline in astro.config.mjs (see AGENTS.md, "Svelte
@@ -11,6 +12,22 @@ import ts from "typescript";
 
 const root = new URL("../../", import.meta.url);
 const configPath = new URL("astro.config.mjs", root);
+
+test("all Svelte components compile without warnings in runes mode for SSR and client", () => {
+	const files = globSync("src/**/*.svelte", { cwd: root });
+	assert.ok(files.length > 0, "expected Svelte components under src/");
+	const diagnostics = [];
+	for (const filename of files) {
+		const source = readFileSync(new URL(filename, root), "utf8");
+		for (const generate of ["server", "client"]) {
+			const { warnings } = compile(source, { filename, runes: true, generate });
+			for (const warning of warnings) {
+				diagnostics.push(`[${generate}] ${warning}`);
+			}
+		}
+	}
+	assert.equal(diagnostics.length, 0, diagnostics.join("\n"));
+});
 
 function findSvelteCall(node) {
 	if (

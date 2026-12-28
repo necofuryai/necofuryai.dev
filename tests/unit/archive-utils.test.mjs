@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { compile } from "svelte/compiler";
 import {
 	filterArchivePosts,
 	formatArchiveDate,
@@ -14,10 +12,6 @@ const ARCHIVE_UTILS_URL = new URL(
 	"../../src/utils/archive-utils.mjs",
 	import.meta.url,
 ).href;
-const ARCHIVE_PANEL_PATH = new URL(
-	"../../src/components/ArchivePanel.svelte",
-	import.meta.url,
-);
 
 const makePost = (slug, published, { tags = [], category = null } = {}) => ({
 	slug,
@@ -215,16 +209,4 @@ test("filterArchivePosts filters by tag, category, uncategorized, and combinatio
 		),
 		[],
 	);
-});
-
-test("ArchivePanel.svelte compiles cleanly in Svelte 5 runes mode for SSR and client", () => {
-	const source = readFileSync(ARCHIVE_PANEL_PATH, "utf8");
-	for (const generate of ["server", "client"]) {
-		const { warnings } = compile(source, {
-			filename: "src/components/ArchivePanel.svelte",
-			runes: true,
-			generate,
-		});
-		assert.deepEqual(warnings, [], `${generate} compiler warnings`);
-	}
 });
