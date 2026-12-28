@@ -84,6 +84,42 @@ test("distinguishes Svelte component comments from literal attributes and script
 	assert.deepEqual(suppressionLines("Panel.svelte", source), [3, 8, 12]);
 });
 
+test("rejects Svelte suppressions in markup and both script contexts", () => {
+	const source = [
+		'<script module lang="ts">',
+		"/* svelte-ignore state_referenced_locally */",
+		"const label = 'svelte-ignore';",
+		"</script>",
+		'<script lang="ts">',
+		"// svelte-ignore non_reactive_update",
+		"let trigger: HTMLButtonElement;",
+		"</script>",
+		"<!--",
+		"  svelte-ignore a11y_autofocus, class_directive_deprecated (reason)",
+		"-->",
+		"<button bind:this={trigger} autofocus>{label}</button>",
+		"<!-- svelte-ignore css_unused_selector -->",
+		"<style>.unused { color: red; }</style>",
+	].join("\r\n");
+	assert.deepEqual(suppressionLines("Panel.svelte", source), [2, 6, 10, 13]);
+});
+
+test("checks Svelte modules without flagging strings or explanatory comments", () => {
+	const source = [
+		'const example = "// svelte-ignore non_reactive_update";',
+		"// Explain svelte-ignore in the docs.",
+		"/* Example:",
+		"   svelte-ignore state_referenced_locally",
+		"*/",
+		"// svelte-ignore-example is not a directive",
+		"// svelte-ignore state_referenced_locally",
+		"export const initial = value;",
+	].join("\n");
+	for (const ext of ["js", "ts"]) {
+		assert.deepEqual(suppressionLines(`state.svelte.${ext}`, source), [7]);
+	}
+});
+
 test("ignores CSS and JSONC strings without skipping adjacent block comments", () => {
 	assert.deepEqual(
 		suppressionLines(
@@ -144,7 +180,8 @@ test("the CI command ignores articles, docs and test strings but rejects real te
 		mkdirSync(join(cwd, dir), { recursive: true });
 	}
 	const comment = "// biome-ignore lint: example";
-	const example = ["```ts", comment, "```"].join("\n");
+	const svelte = "<!-- svelte-ignore a11y_missing_attribute -->";
+	const example = ["```svelte", comment, svelte, "```"].join("\n");
 	for (const path of [
 		"README.md",
 		"docs/example.md",
@@ -154,16 +191,26 @@ test("the CI command ignores articles, docs and test strings but rejects real te
 		writeFileSync(join(cwd, path), example);
 	}
 	const path = join(cwd, "tests", "sample.test.mjs");
-	const fixture = `const source = \`\n${comment}\n\`;\n`;
+	const fixture = `const source = \`\n${comment}\n${svelte}\n// svelte-ignore non_reactive_update\n\`;\n`;
 	writeFileSync(path, fixture);
 	execFileSync("git", ["add", "."], { cwd });
 	const clean = check();
 	assert.equal(clean.status, 0, clean.stderr);
+	writeFileSync(
+		join(cwd, "src", "Image.svelte"),
+		`${svelte}\n<img src="a.png" />`,
+	);
+	const svelteOnly = check();
+	assert.equal(svelteOnly.status, 1, svelteOnly.stderr);
+	assert.match(svelteOnly.stderr, /Image\.svelte.*:1:/);
+	assert.doesNotMatch(svelteOnly.stderr, /\.md|sample\.test\.mjs/);
+
 	writeFileSync(path, `${fixture}${comment}\n`);
 	const rejected = check();
 	assert.equal(rejected.status, 1, rejected.stderr);
-	assert.match(rejected.stderr, /sample\.test\.mjs.*:4:/);
-	assert.doesNotMatch(rejected.stderr, /\.md|:2:/);
+	assert.match(rejected.stderr, /sample\.test\.mjs.*:6:/);
+	assert.match(rejected.stderr, /Image\.svelte.*:1:/);
+	assert.doesNotMatch(rejected.stderr, /\.md|:[234]:/);
 });
 
 test("quality rejects suppression comments and still fails on Biome warnings", () => {

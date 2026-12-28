@@ -31,7 +31,7 @@ node scripts/ci/check-biome-suppressions.mjs
 pnpm exec biome ci . --error-on-warnings
 ```
 
-CI の `quality` チェックは、Biome の警告や、ソースコードとテストに書かれた `biome-ignore` などの抑制コメントがあると失敗します。Markdown の記事やドキュメント、テスト用の文字列には記述例を載せられます。
+CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore` や `svelte-ignore` などの抑制コメントを書いた場合も同様です。Markdown の記事やドキュメント、テスト用の文字列には記述例を載せられます。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 
