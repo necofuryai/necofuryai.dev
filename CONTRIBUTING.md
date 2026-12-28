@@ -33,7 +33,9 @@ pnpm exec biome ci . --error-on-warnings
 
 CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを書いた場合も同様です。
 
-型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列には抑制コメントの記述例を載せられます。
+`.sh` と `.bash` ファイルや、GitHub Actions の `bash` と `sh` のステップでは、`# shellcheck disable=...` も禁止しています。`# shellcheck shell=bash` や `# shellcheck enable=...` は使えます。
+
+型検査を有効にする `@ts-check` は使えます。Markdown の記事やドキュメント、テスト用の文字列、ヒアドキュメントの本文には抑制コメントの記述例を載せられます。
 
 [テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 
@@ -59,7 +61,7 @@ Cloudflare へのデプロイ後は、日英の主要ページや RSS などが�
 
 | 対象 | 確認方法 |
 | --- | --- |
-| GitHub Actions | リポジトリのルートで `actionlint` を実行すると、すべてのワークフローを検査できます。ShellCheck があれば、`run` 内のシェルスクリプトも検査します。 |
+| GitHub Actions | リポジトリのルートで `command -v shellcheck && actionlint` を実行してください。CI では ShellCheck を必須とし、すべてのワークフローと `run` 内のシェルスクリプトを検査します。 |
 | 公開対象の原稿 | `pnpm check:markdown` で Markdown の構文を検査します。 |
 | サイト内検索 | `pnpm build` で検索用の索引を作成し、`pnpm preview` で検索を試します。 |
 | ページの表示と操作 | 既定の代替画像でビルドし、`pnpm test:ui` で Chromium と WebKit の両方をテストします。 |

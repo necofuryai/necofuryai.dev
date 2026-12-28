@@ -245,6 +245,130 @@ test("YAML workflow strings are not YAML comments", () => {
 	assert.deepEqual(suppressionLines("workflow.yml", source), [1, 6]);
 });
 
+test("detects ShellCheck disable keys, including multiple settings and codes", () => {
+	const source = [
+		"#!/bin/bash",
+		"# shellcheck shell=bash",
+		"# shellcheck enable=all",
+		"# shellcheck disable=SC2016",
+		"echo ok",
+		"if true; then",
+		"  #shellcheck disable=SC2086,SC2046",
+		"  echo ok",
+		"fi",
+		"# shellcheck shell=bash disable=all # reason",
+		"echo ok",
+		"# shellcheck disable='2000-2100'",
+		"echo ok",
+		"# shellcheck source='path disable=all' # disable=SC2016",
+		"echo ok",
+		"# Example: # shellcheck disable=SC2086",
+		"# shellcheck shell='bash'disable=SC2086",
+		"echo ok",
+		"# shellcheck source=example's.sh disable=SC2086",
+		"echo ok",
+	].join("\r\n");
+	for (const file of ["script.sh", "script.bash"]) {
+		assert.deepEqual(
+			suppressionLines(file, source),
+			[4, 7, 10, 12, 17, 19],
+			file,
+		);
+	}
+});
+
+test("distinguishes shell comments from quoted text and heredocs in run steps", () => {
+	const source = [
+		"# shellcheck disable=all",
+		"jobs:",
+		"  check:",
+		"    runs-on: ubuntu-latest",
+		"    env:",
+		"      EXAMPLE: |",
+		"        # shellcheck disable=all",
+		"    steps:",
+		"      - run: |-",
+		`          echo \${{ '}}' }}`,
+		"          echo '# shellcheck disable=SC2016'",
+		'          echo "example',
+		"          # shellcheck disable=SC2016",
+		'          "',
+		"          cat <<'END' <<-DATA",
+		"          # shellcheck disable=all",
+		"          END",
+		"          \t# shellcheck disable=SC2086",
+		"          \tDATA",
+		"          # shellcheck disable=SC2016",
+		"          echo ok",
+		'      - run: "#shellcheck disable=all\\necho ok"',
+		"        shell: sh",
+		"      - run: >- # folded",
+		"          echo '例 # shellcheck disable=all'",
+		"",
+		"          # shellcheck disable=SC2086",
+		"",
+		"          echo ok",
+	].join("\r\n");
+	for (const ext of ["yml", "yaml"]) {
+		const workflow = `.github/workflows/check.${ext}`;
+		assert.deepEqual(suppressionLines(workflow, source), [20, 22, 27]);
+		assert.deepEqual(suppressionLines(`tests/fixture.${ext}`, source), []);
+	}
+});
+
+test("uses workflow, job and step shell settings and ignores non-shell steps", () => {
+	const source = [
+		"defaults: { run: { shell: python } }",
+		"jobs:",
+		"  python:",
+		"    runs-on: ubuntu-latest",
+		"    steps:",
+		"      - run: |",
+		"          # shellcheck disable=all",
+		"          print('ok')",
+		"      - shell: /bin/bash --noprofile {0}",
+		"        run: |",
+		"          # shellcheck disable=SC2016",
+		"          echo ok",
+		"  shell:",
+		"    runs-on: ubuntu-latest",
+		"    defaults: { run: { shell: sh } }",
+		"    steps:",
+		"      - run: |",
+		"          # shellcheck disable=all",
+		"          echo ok",
+		"      - shell: pwsh",
+		"        run: |",
+		"          # shellcheck disable=all",
+		"          Write-Host ok",
+	].join("\n");
+	assert.deepEqual(
+		suppressionLines(".github/workflows/test.yml", source),
+		[11, 18],
+	);
+});
+
+test("checks reused scripts when a Windows job explicitly selects Bash", () => {
+	const source = [
+		"jobs:",
+		"  check:",
+		"    runs-on: { labels: [self-hosted, Windows] }",
+		"    steps:",
+		"      - run: |",
+		"          # shellcheck disable=all",
+		"          Write-Host ok",
+		"      - run: &script |",
+		"          # shellcheck disable=SC2086",
+		"          echo ok",
+		"      - run: *script",
+		"        shell: bash",
+	].join("\n");
+	assert.deepEqual(
+		suppressionLines(".github/workflows/windows.yml", source),
+		[9],
+	);
+});
+
 test("the CI command ignores articles, docs and test strings but rejects real test comments", (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), "suppression-comments-"));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -258,13 +382,20 @@ test("the CI command ignores articles, docs and test strings but rejects real te
 	const comment = "// biome-ignore lint: example";
 	const svelte = "<!-- svelte-ignore a11y_missing_attribute -->";
 	const tsComments = ["// @ts-ignore", "// @ts-expect-error", "// @ts-nocheck"];
-	const example = ["```svelte", comment, svelte, ...tsComments, "```"].join(
-		"\n",
-	);
+	const shell = "# shellcheck disable=SC2016";
+	const example = [
+		"```svelte",
+		comment,
+		svelte,
+		...tsComments,
+		shell,
+		"```",
+	].join("\n");
 	for (const path of [
 		"README.md",
 		"docs/example.md",
 		"docs/example.ts",
+		"docs/example.sh",
 		"src/content/posts/post.md",
 		"src/content/posts/example.mdx",
 	]) {
@@ -274,11 +405,31 @@ test("the CI command ignores articles, docs and test strings but rejects real te
 	const fixture = `const source = \`\n${comment}\n${svelte}\n// svelte-ignore non_reactive_update\n\`;\n`;
 	writeFileSync(path, fixture);
 	const tsPath = join(cwd, "tests", "types.test.ts");
-	const tsFixture = `// @ts-check\nconst sample = \`\n${tsComments.join("\n")}\n\`;\n`;
+	const tsFixture = `// @ts-check\nconst sample = \`\n${tsComments.join("\n")}\n${shell}\n\`;\n`;
 	writeFileSync(tsPath, tsFixture);
 	execFileSync("git", ["add", "."], { cwd });
 	const clean = check();
 	assert.equal(clean.status, 0, clean.stderr);
+	mkdirSync(join(cwd, ".github/workflows"), { recursive: true });
+	const workflow = join(cwd, ".github/workflows/lint.yml");
+	const step =
+		"jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n";
+	const heredoc = `          cat <<'END'\n          ${shell}\n          END\n`;
+	writeFileSync(workflow, step + heredoc);
+	const literal = check();
+	assert.equal(literal.status, 0, literal.stderr);
+	writeFileSync(
+		workflow,
+		`${step}${heredoc}          ${shell}\n          echo ok\n`,
+	);
+	writeFileSync(join(cwd, "check.sh"), `${shell}\necho ok\n`);
+	const shellOnly = check();
+	assert.equal(shellOnly.status, 1, shellOnly.stderr);
+	assert.match(shellOnly.stderr, /lint\.yml.*:9:.*ShellCheck/);
+	assert.match(shellOnly.stderr, /check\.sh.*:1:.*ShellCheck/);
+	assert.equal(shellOnly.stderr.trim().split("\n").length, 2);
+	writeFileSync(workflow, step + heredoc);
+	writeFileSync(join(cwd, "check.sh"), `echo '${shell}'\n`);
 	for (const directive of tsComments) {
 		writeFileSync(tsPath, `${directive}\n${tsFixture}`);
 		const rejected = check();
