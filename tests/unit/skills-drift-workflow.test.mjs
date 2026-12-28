@@ -18,17 +18,14 @@ import { extractRunScript } from "./fixtures/workflow-step.mjs";
 // shell: bash と同じ `bash --noprofile --norc -e -o pipefail` で実行して、終了コードの分類を検査する。
 // スクリプト側の契約 (diff-cloudflare-skills.test.mjs) と対にして、両側がずれたら落ちるようにしている。
 // PR #160 で直した `bash -e` によるステップの打ち切りも、ここで再発を検出できる。
-const WORKFLOW = new URL(
-	"../../.github/workflows/skills-drift.yml",
-	import.meta.url,
+const workflow = readFileSync(
+	new URL("../../.github/workflows/skills-drift.yml", import.meta.url),
+	"utf8",
 );
 const skip =
 	process.platform === "win32" ? "bash と POSIX の PATH が前提" : false;
 
-const STEP = extractRunScript(
-	readFileSync(WORKFLOW, "utf8"),
-	"Check for drift",
-);
+const STEP = extractRunScript(workflow, "Check for drift");
 assert.match(STEP, /case "\$rc" in/, "分類処理 (case) を取り出せていない");
 
 // 偽の node は stdout と stderr の両方に書く。ステップは 2>&1 で両方をレポートとして受け取り、
@@ -100,3 +97,34 @@ for (const exitCode of [1, 2, 13]) {
 		assert.match(result.stdout, /^::error::/m);
 	});
 }
+
+test("the issue body preserves the report inside a Markdown code fence", {
+	skip,
+}, () => {
+	const step = extractRunScript(workflow, "Report upstream drift as an issue");
+	const report = "first line\n100% `code` $TITLE \\n";
+	// Return no open issues and capture the body without contacting GitHub.
+	const stub = `
+		gh() {
+			if [[ "$2" == list ]]; then return 0; fi
+			while [[ "$1" != --body ]]; do shift; done
+			printf '%s' "$2"
+		}
+	`;
+	const result = spawnSync(
+		"bash",
+		["--noprofile", "--norc", "-c", `${stub}\n${step}`],
+		{
+			encoding: "utf8",
+			env: {
+				PATH: process.env.PATH,
+				REPORT: report,
+				TITLE: "Drift",
+				RUN_URL: "https://example.com/run",
+			},
+		},
+	);
+	assert.equal(result.status, 0, result.stderr);
+	const block = ["", "", "```", report, "```", "", ""].join("\n");
+	assert.ok(result.stdout.includes(block));
+});
