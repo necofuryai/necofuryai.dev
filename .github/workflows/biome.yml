@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Reject Biome suppression comments
+      - name: Reject Biome and Svelte suppression comments
         run: node scripts/ci/check-biome-suppressions.mjs
 
       # Use the Biome version pinned in package.json so CI matches local runs

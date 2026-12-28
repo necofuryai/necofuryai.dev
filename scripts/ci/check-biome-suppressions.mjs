@@ -13,7 +13,9 @@ const requireFromSanitizer = createRequire(
 );
 const sourceFile =
 	/\.(?:[cm]?[jt]s|[jt]sx|astro|svelte|html|css|jsonc?|ya?ml)$/;
-const directive = /^biome-ignore(?:-all|-start|-end)?(?=\s|:|$)/;
+const marker = /(?:biome|svelte)-ignore/;
+const biomeDirective = /^biome-ignore(?:-all|-start|-end)?(?=\s|:|$)/;
+const svelteDirective = /^svelte-ignore(?=\s|$)/;
 
 // Inspect trivia between tokens. Scanning for comment delimiters in the raw
 // text would also flag strings, regular expressions and template literals.
@@ -140,20 +142,31 @@ function componentComments(source, filename, report) {
 }
 
 export function suppressionLines(filename, source) {
-	if (!source.includes("biome-ignore")) return [];
+	if (!marker.test(source)) return [];
 	const lines = new Set();
 	function report(start, end) {
 		const comment = source.slice(start, end);
-		if (!comment.includes("biome-ignore")) return;
+		if (!marker.test(comment)) return;
 		const body = comment
 			.replace(/^(?:\/\/|\/\*|<!--|#)/, "")
 			.replace(/(?:\*\/|-->)$/, "");
 		const first = source.slice(0, start).split(/\r\n?|\n/).length;
+		// Svelte reads a directive only at the start of a comment. Biome
+		// also accepts directives on later lines of a block comment.
+		let atStart = true;
 		for (const [i, line] of body.split(/\r\n?|\n/).entries()) {
+			const trimmed = line.trimStart();
+			if (!trimmed) continue;
 			const text = comment.startsWith("/*")
-				? line.trimStart().replace(/^\*+/, "")
-				: line;
-			if (directive.test(text.trimStart())) lines.add(first + i);
+				? trimmed.replace(/^\*+\s*/, "")
+				: trimmed;
+			if (
+				(atStart && svelteDirective.test(trimmed)) ||
+				biomeDirective.test(text)
+			) {
+				lines.add(first + i);
+			}
+			atStart = false;
 		}
 	}
 	if (/\.(?:astro|svelte)$/.test(filename))
@@ -184,7 +197,7 @@ if (import.meta.main) {
 		const source = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 		for (const line of suppressionLines(file, source)) {
 			console.error(
-				`${JSON.stringify(file)}:${line}: Biome suppression comments are not allowed. Fix the underlying diagnostic.`,
+				`${JSON.stringify(file)}:${line}: Biome and Svelte suppression comments are not allowed. Fix the underlying diagnostic.`,
 			);
 			process.exitCode = 1;
 		}
