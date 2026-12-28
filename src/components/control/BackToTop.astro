@@ -52,7 +52,6 @@ import { Icon } from "astro-icon/components";
 </style>
 
 <script is:raw is:inline>
-// biome-ignore lint/correctness/noUnusedVariables: インライン onclick 属性から参照される
 function backToTop() {
     // The button disappears at the top. Restart Tab navigation at the skip link.
     if (document.activeElement?.closest('#back-to-top-btn')) {
