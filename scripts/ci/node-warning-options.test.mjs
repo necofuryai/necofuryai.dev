@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { checkSuppressionConfig } from "./check-suppression-config.mjs";
 import { checkNodeWarnings } from "./node-warning-options.mjs";
 
 function diagnostics(source, filename = "scripts/task.mjs", files = {}) {
@@ -18,6 +19,15 @@ function diagnostics(source, filename = "scripts/task.mjs", files = {}) {
 
 function lines(source, filename) {
 	return diagnostics(source, filename).map(({ line }) => line);
+}
+
+function nestedLines(statements, filename = "scripts/task.mjs") {
+	const found = [];
+	checkSuppressionConfig(filename, statements.join("\n"), (line, message) => {
+		assert.doesNotMatch(message, /private/i);
+		found.push(line);
+	});
+	return found;
 }
 
 test("checks direct and aliased warning writes on every branch", () => {
@@ -267,4 +277,238 @@ test("bounds recursive expansion and never executes source code", () => {
 	source.push("const cycle = () => cycle();");
 	source.push("process.env.NODE_OPTIONS = cycle() ?? v60;");
 	assert.deepEqual(lines(source.join("\n")), [source.length]);
+});
+
+test("checks executable strings in eval, Function, vm and Worker without executing them", () => {
+	assert.deepEqual(
+		nestedLines([
+			'import vm, { Script as Program } from "node:vm";',
+			'import { Worker as Thread } from "node:worker_threads";',
+			`const code = 'throw Error("PRIVATE"); process.env.NODE_NO_WARNINGS = 1;';`,
+			"if (false) eval(code);",
+			'(0, eval)("process.no" + "Deprecation = true");',
+			"const compile = globalThis.Function;",
+			'new compile("arg", code)();',
+			"Function(code)();",
+			"vm.runInThisContext(code);",
+			"vm.runInNewContext(code, { process });",
+			"new Program(code).runInThisContext();",
+			'require("vm").runInContext(code, ctx);',
+			"vm.compileFunction(code)();",
+			"new Thread(code, { eval: true });",
+			'new Thread("./worker.js", { execArgv: ["--disable-warning=PRIVATE"] });',
+			'new Thread("./worker.js", { argv: ["--no-warnings"], workerData: code });',
+			"const sample = { eval() {}, runInContext() {} };",
+			"sample.eval(code); sample.runInContext(code);",
+			"function example(eval, Function, vm, Worker) { eval(code); new Function(code)(); vm.runInContext(code); new Worker(code, {eval:true}); }",
+			"console.log(code);",
+		]),
+		[4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+	);
+});
+
+test("limits data URL analysis to JavaScript at module and worker entry points", () => {
+	const code = "process.noDeprecation = true";
+	const encoded = encodeURIComponent(code);
+	const base64 = Buffer.from(code).toString("base64");
+	assert.deepEqual(
+		nestedLines([
+			`const script = "data:text/javascript,${encoded}";`,
+			"await import(script);",
+			`import "data:application/javascript;charset=UTF-8;base64,${base64}";`,
+			'new (require("worker_threads").Worker)(new URL(script));',
+			`import("data:text/plain,${encoded}");`,
+			'import("data:text/javascript,%zz");',
+			"console.log(script);",
+			"new URL(script);",
+		]),
+		[2, 3, 4],
+	);
+});
+
+test("distinguishes direct eval scope and Function parameters from Node globals", () => {
+	assert.deepEqual(
+		nestedLines(
+			[
+				'const code = "process.noDeprecation = true";',
+				"function local(process) { eval(code); } local({});",
+				"function real(process) { eval(code); } real(globalThis.process);",
+				"function indirect(process) { (0, eval)(code); } indirect({});",
+				'new Function("process", code)({});',
+				'new Function("process", code)(process);',
+				"const other = \"require('process').noDeprecation = true\";",
+				'Function("require", other)(mock);',
+				'Function("require", other)(require);',
+			],
+			"scripts/task.cjs",
+		),
+		[3, 4, 6, 9],
+	);
+});
+
+test("keeps visible controls when checking deprecation settings, shell execution and partial arguments", () => {
+	const flag = "--no-warnings";
+	assert.deepEqual(
+		nestedLines([
+			'import cp from "node:child_process";',
+			'import proc from "node:process";',
+			'proc["noDeprecation"] = true;',
+			"Object.assign(process, { noDeprecation: true });",
+			"globalThis.process.noDeprecation = false;",
+			"function example(process) { process.noDeprecation = true; }",
+			`cp.execSync(\`node ${flag} \${file}\`);`,
+			`cp.exec(\`node app.js ${flag} \${file}\`);`,
+			'cp.spawn("node --no-deprecation app.js", { shell: true });',
+			'cp.execFile("echo", ["ok && node --no-warnings"], { shell: true });',
+			'cp.spawn("echo", ["ok && node --no-warnings"], { shell: false });',
+			`cp.execSync(\`echo "node --no-warnings \${file}"\`);`,
+		]),
+		[3, 4, 7, 9, 10],
+	);
+});
+
+test("checks a generated script only at a matching launch, require or import in the same source", () => {
+	assert.deepEqual(
+		nestedLines([
+			'import { writeFileSync as write, appendFileSync } from "fs";',
+			'import { execSync, spawnSync, fork } from "node:child_process";',
+			'const code = "process.noDeprecation = true;";',
+			'const file = "./scripts/run.mjs";',
+			"fork(file);",
+			"write(file, code);",
+			'spawnSync(process.execPath, ["--trace-warnings", "scripts/run.mjs"]);',
+			'await import("./run.mjs");',
+			'fork(file, ["--no-warnings"]);',
+			'execSync("node ./scripts/run.mjs");',
+			'write("scripts/run.cjs", code);',
+			'require("./run.cjs");',
+			'const url = new URL("./task-temp.mjs", import.meta.url);',
+			'await require("fs/promises").writeFile(url, code);',
+			"await import(url);",
+			'write("run.sh", "node --no-"); appendFileSync("run.sh", "warnings");',
+			'spawnSync("bash", ["./run.sh"]);',
+			'execSync("./run.sh");',
+			'spawnSync("node", ["other.mjs", "scripts/run.mjs"]);',
+			'execSync("echo node scripts/run.mjs");',
+			'write("./scripts/run.mjs", "console.log(42)");',
+			'execSync("node scripts/run.mjs");',
+			'write("examples/example.mjs", code);',
+			'await import("./example.mjs");',
+			'if (debug) write("debug.mjs", code); else fork("debug.mjs");',
+			'if (debug) fork("debug.mjs");',
+			'if (debug) write("debug.mjs", ""); else write("debug.mjs", "");',
+			'fork("debug.mjs");',
+			'function fixture() { write("fixture.mjs", code); } fork("fixture.mjs");',
+		]),
+		[7, 8, 9, 10, 12, 15, 17, 18, 26],
+	);
+});
+
+test("tracks actual GitHub env files across appends and recognizes only Actions core exports", () => {
+	const statements = [
+		'import fs from "node:fs";',
+		'import { appendFile as append } from "node:fs/promises";',
+		'import { exportVariable as set } from "@actions/core";',
+		"const { GITHUB_ENV: path } = process.env;",
+		'fs.writeFileSync(path, "OTHER<<END\\n");',
+		'fs.appendFileSync(path, "NODE_NO_WARNINGS=1\\nEND\\n");',
+		'await append(path, "NODE_OPTIONS<<FINISH\\n");',
+		'await fs.promises.appendFile(path, "--no-deprecation\\nFINISH\\n");',
+		'fs.appendFile(process.env.GITHUB_ENV, "NODE_NO_WARNINGS=1\\n", callback);',
+		'fs.appendFileSync("GITHUB_ENV", "NODE_NO_WARNINGS=1\\n");',
+		'fs.appendFileSync(process.env.GITHUB_OUTPUT, "NODE_NO_WARNINGS=1\\n");',
+		'set("NODE_" + "OPTIONS", "--no-warnings");',
+		'require("@actions/core").exportVariable("PAGEFIND_SILENT", true);',
+		'set("NODE_NO_WARNINGS", "0");',
+		'set("OTHER", "NODE_NO_WARNINGS=1");',
+		'const core = { exportVariable() {} }; core.exportVariable("NODE_NO_WARNINGS", 1);',
+	];
+	assert.deepEqual(
+		lines(statements.join("\n"), "scripts/task.ts"),
+		[7, 9, 12, 13],
+	);
+	const script = [
+		'core.exportVariable("NODE_OPTIONS", "--no-deprecation");',
+		'function example(core) { core.exportVariable("NODE_NO_WARNINGS", 1); }',
+	].join("\n");
+	assert.deepEqual(lines(script), []);
+	const found = [];
+	checkNodeWarnings(
+		"inline.mjs",
+		script,
+		(line) => found.push(line),
+		undefined,
+		{ githubScript: true },
+	);
+	assert.deepEqual(found, [1]);
+});
+
+test("keeps generated paths, contents and executions paired across branches", () => {
+	assert.deepEqual(
+		nestedLines([
+			'import { writeFileSync as write } from "node:fs";',
+			'import { fork } from "node:child_process";',
+			'const sample = "process.noDeprecation = true;";',
+			'const path = debug ? "example.js" : "app.js";',
+			'const contents = debug ? sample : "console.log(1)";',
+			"write(path, contents);",
+			'fork("app.js");',
+			'if (debug) write("debug.js", sample);',
+			'if (!debug) fork("debug.js");',
+			'debug && fork("debug.js");',
+			'switch (mode) { case "a": write("other.js", sample); break; default: fork("other.js"); }',
+			'fork("other.js");',
+			"const out = debug ? process.env.GITHUB_OUTPUT : process.env.GITHUB_ENV;",
+			'write(out, debug ? "NODE_NO_WARNINGS=1" : "OTHER=1");',
+		]),
+		[10, 12],
+	);
+});
+
+test("limits generated programs only when their contents are consumed", () => {
+	const examples = [
+		'import { writeFileSync as write } from "node:fs";',
+		'import { fork, execSync } from "node:child_process";',
+		...Array.from(
+			{ length: 7 },
+			(_, i) => `if (flag${i}) write("file.js", "");`,
+		),
+	];
+	assert.deepEqual(nestedLines(examples), []);
+	assert.throws(
+		() => nestedLines([...examples, 'fork("file.js");']),
+		RangeError,
+	);
+	assert.throws(
+		() =>
+			nestedLines([
+				...examples,
+				'write("cycle.sh", "sh cycle.sh");',
+				'execSync("sh cycle.sh");',
+			]),
+		RangeError,
+	);
+});
+
+test("resolves known child directories, preload paths and overwritten destinations", () => {
+	assert.deepEqual(
+		nestedLines([
+			'import { writeFileSync, appendFileSync } from "node:fs";',
+			'import { spawnSync, execSync } from "node:child_process";',
+			'import { join } from "node:path";',
+			'let code = "process.noDeprecation = true";',
+			'writeFileSync(join("scripts", "start.mjs"), code);',
+			'spawnSync("node", ["start.mjs"], { cwd: "scripts" });',
+			'spawnSync("node", ["--import", "./scripts/start.mjs", "main.mjs"]);',
+			'execSync("node scripts/start.mjs", { cwd: "other" });',
+			'execSync("node main.mjs --import scripts/start.mjs");',
+			'code = "console.log(1)"; eval(code);',
+			"let dest = process.env.GITHUB_ENV;",
+			"dest = process.env.GITHUB_OUTPUT;",
+			'appendFileSync(dest, "NODE_NO_WARNINGS=1");',
+			'const lines = ["NODE_OPTIONS<<EOF", "--no-deprecation", "EOF", ""];',
+			'appendFileSync(process.env.GITHUB_ENV, lines.join("\\n"));',
+		]),
+		[6, 7, 15],
+	);
 });

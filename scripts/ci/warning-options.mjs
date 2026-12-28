@@ -1,10 +1,13 @@
-import { basename } from "node:path";
+import { basename, posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { BinCmdOperator, parse, RedirOperator, walk } from "sh-syntax/sync";
+import { githubEnv, javascriptDataURL } from "./generated-node.mjs";
+import { githubEnvIssues, readGithubEnv } from "./github-env.mjs";
 import {
-	assignmentIssue,
 	commandIssue,
 	environmentIssue,
+	nodePreloads,
+	nodeValueFlags,
 	unknownWord,
 } from "./warning-policy.mjs";
 
@@ -21,42 +24,119 @@ export function settingIssue(key, value) {
 	return environmentIssue(key, /[$`]/.test(value) ? unknownWord : value);
 }
 
-const githubEnv = `${unknownWord}GITHUB_ENV`;
+// The shell parser discards NUL. Preserve the position of unresolved words
+// with a single-byte placeholder that cannot collide with the source.
+export function maskedShell(code) {
+	if (!code.includes(unknownWord)) return { source: code };
+	for (let i = 1; i < 32; i++) {
+		const marker = String.fromCharCode(i);
+		if (code.includes(marker) || /\s/.test(marker)) continue;
+		return {
+			source: code.replaceAll(unknownWord, marker),
+			resolve: (text) => text.replaceAll(marker, unknownWord),
+		};
+	}
+	throw new RangeError("Cannot represent unresolved shell words.");
+}
+
+const runnerTemp = `${unknownWord}RUNNER_TEMP`;
 const writes = new Set([
 	RedirOperator.RdrOut,
 	RedirOperator.AppOut,
 	RedirOperator.RdrAll,
 	RedirOperator.AppAll,
+	RedirOperator.RdrClob,
+	RedirOperator.DplOut,
 ]);
 
-// Check the lines written, not every printf argument as a separate setting.
-function* environmentLines([command, ...args]) {
+const maxOutput = 32768;
+
+function escapes(text) {
+	return text.replace(
+		/\\([\\nrt])/g,
+		(_, char) => ({ "\\": "\\", n: "\n", r: "\r", t: "\t" })[char],
+	);
+}
+
+// Preserve actual record boundaries: printf repeats its format and echo -n
+// need not end a line. A subsequent >> may complete the same record.
+function printed(command, args) {
 	if (command === "echo") {
-		const options = /^-[neE]+$/.test(args[0]) ? args.shift() : "";
+		let options = "";
+		while (/^-[neE]+$/.test(args[0])) options += args.shift();
 		const text = args.join(" ");
-		yield* (options.includes("e") ? text.replaceAll("\\n", "\n") : text).split(
-			"\n",
-		);
+		const expanded =
+			options.lastIndexOf("e") > options.lastIndexOf("E")
+				? escapes(text)
+				: text;
+		return options.includes("n") ? expanded : `${expanded}\n`;
 	}
-	if (command !== "printf" || !args.length) return;
 	if (args[0] === "--") args.shift();
-	const format = args.shift()?.replaceAll("\\n", "\n");
-	if (!format) return;
+	const format = escapes(args.shift() ?? "");
 	let cursor = 0;
+	let output = "";
 	do {
 		const start = cursor;
-		const text = format.replace(/%[-+ #0-9.]*[%a-zA-Z]/g, (token) => {
+		output += format.replace(/%[-+ #0-9.]*[%a-zA-Z]/g, (token) => {
 			if (token === "%%") return "%";
 			const value = args[cursor++] ?? "";
 			if (token === "%s") return value;
-			if (token === "%b") return value.replaceAll("\\n", "\n");
+			if (token === "%b") return escapes(value);
 			if (/^%[diu]$/.test(token) && /^\d+$/.test(value))
 				return String(Number(value));
 			return unknownWord;
 		});
-		yield* text.split("\n");
-		if (cursor === start) break;
+		if (cursor === start || output.length > maxOutput) break;
 	} while (cursor < args.length);
+	return output;
+}
+
+// A generated file consists only of bytes from the current shell path.
+// Ignore unrelated runtime destinations, even if they share a file name.
+function fileKey(path) {
+	if (!path || path === "/dev/null") return;
+	if (path === githubEnv) return path;
+	if (path.startsWith(`${runnerTemp}/`) && !path.slice(1).includes(unknownWord))
+		return runnerTemp + posix.normalize(path.slice(runnerTemp.length));
+	if (!path.includes(unknownWord)) return posix.normalize(path);
+}
+
+// Keep a bounded marker for large data files. Only a consumer that executes
+// or checks the contents needs to fail when the text cannot be represented.
+function tooLarge(start) {
+	return { code: "", offsets: [start], tooLarge: true };
+}
+
+function append(previous, output) {
+	if (previous?.tooLarge) return previous;
+	if (output.tooLarge) return output;
+	if (!previous?.code) return output;
+	if (!output?.code) return previous;
+	if (previous.code.length + output.code.length > maxOutput)
+		return tooLarge(previous.offsets[0]);
+	const newline = previous.code.endsWith("\n");
+	return {
+		code: previous.code + output.code,
+		offsets: previous.offsets
+			.slice(0, newline ? -1 : undefined)
+			.concat(output.offsets.slice(newline ? 0 : 1)),
+	};
+}
+
+function byteMapper({ code, offsets }) {
+	const starts = [0];
+	for (const line of code.split("\n"))
+		starts.push(starts.at(-1) + Buffer.byteLength(line) + 1);
+	return (byte) => {
+		let line = 0;
+		let high = offsets.length;
+		while (line + 1 < high) {
+			const middle = (line + high) >> 1;
+			if (starts[middle] <= byte) line = middle;
+			else high = middle;
+		}
+		return offsets[line] + (byte - starts[line]);
+	};
 }
 
 // Unsupported substitutions and arithmetic stay unknown.
@@ -68,7 +148,8 @@ function shellWords({ vars, args }, resolve) {
 			const value = resolve(literal);
 			return mode === "argument" && value !== literal ? split(value) : [value];
 		}
-		if (node.type === "SglQuoted") return [resolve(node.value)];
+		if (node.type === "SglQuoted")
+			return [resolve(node.dollar ? escapes(node.value) : node.value)];
 		if (node.type === "ParamExp") {
 			const name = node.param?.value;
 			const positional = name === "@" || name === "*";
@@ -158,46 +239,115 @@ function shellWords({ vars, args }, resolve) {
 	return { assign, expand, word };
 }
 
-// Keep offsets in sh-syntax's UTF-8 byte units, including inside nested scripts.
-export function embeddedScript(command, argv, sources, stdin) {
+// Preserve argument indexes so diagnostics can refer to the original words.
+function commandIndex(fields) {
+	let i = 0;
+	while (
+		["env", "cross-env", "exec", "command"].includes(basename(fields[i] ?? ""))
+	) {
+		const launcher = basename(fields[i++]);
+		if (launcher === "env") {
+			while (
+				["-i", "--ignore-environment", "-u", "--unset"].includes(fields[i])
+			)
+				i += fields[i] === "-u" || fields[i] === "--unset" ? 2 : 1;
+		}
+		while (/^\w+=/.test(fields[i])) i++;
+		if (fields[i] === "--") i++;
+	}
+	if (fields[i] === "pnpm") {
+		let next = i + 1;
+		while (fields[next]?.startsWith("-")) {
+			const option = fields[next++];
+			if (["--dir", "-C", "--filter", "-F"].includes(option)) next++;
+		}
+		if (fields[next] === "exec") i = next + (fields[next + 1] === "--" ? 2 : 1);
+	}
+	return i;
+}
+
+// Stop at the entry point. An application's arguments can themselves look
+// like scripts, options or paths without ever being executed.
+function entry(command, argv) {
 	const node = command === "node";
 	if (!node && command !== "bash" && command !== "sh") return;
-	for (let i = 1; i < argv.length; i++) {
+	let i = 1;
+	for (; i < argv.length; i++) {
 		const option = argv[i];
-		if (option === "-" || (!node && option === "-s")) return stdin;
-		if (!option.startsWith("-") || option === "--") return;
-		if (
-			node &&
-			/^(?:-r|-C|--(?:require|import|input-type|loader|conditions))$/.test(
-				option,
-			)
-		) {
+		if (option === "--") {
 			i++;
-			continue;
+			break;
 		}
+		if (option === "-") break;
+		if (!option.startsWith("-")) break;
 		if (
 			node
-				? !/^(?:-e|--eval)(?:=|$)/.test(option)
-				: !/^-[a-zA-Z]*c[a-zA-Z]*$/.test(option)
+				? option === "-c" || option === "--check"
+				: /^-[a-zA-Z]*n[a-zA-Z]*$/.test(option)
 		)
-			continue;
-		const prefix = option.indexOf("=") + 1;
-		const index = prefix ? i : i + 1;
-		if (argv[index] === undefined) return;
-		const source = sources?.[index];
-		const start = (source?.start ?? 0) + prefix;
-		const quoted = source?.parts.some(
-			(part) =>
-				(part.start === start || part.start === source.start) &&
-				(part.type === "SglQuoted" || part.type === "DblQuoted"),
-		);
+			return;
+		if (
+			node
+				? /^(?:-e|-p|--eval|--print)(?:=|$)/.test(option)
+				: /^-[a-zA-Z]*c[a-zA-Z]*$/.test(option)
+		) {
+			const prefix = option.indexOf("=") + 1;
+			return { index: prefix ? i : i + 1, prefix };
+		}
+		if (!node && /^-[a-zA-Z]*s[a-zA-Z]*$/.test(option))
+			return {
+				stdin: true,
+				args: argv.slice(i + (argv[i + 1] === "--" ? 2 : 1)),
+			};
+		if (
+			node
+				? nodeValueFlags.has(option.replaceAll("_", "-"))
+				: /^[-+][oO]$/.test(option)
+		)
+			i++;
+	}
+	if (i === argv.length) return { stdin: true };
+	if (argv[i] === "-" || argv[i] === "/dev/stdin")
+		return { stdin: true, args: argv.slice(i + 1) };
+	return { path: argv[i], args: argv.slice(i + 1) };
+}
+
+export function scriptTarget(fields) {
+	const argv = fields.slice(commandIndex(fields));
+	const command = basename(argv[0] ?? "");
+	if ((command === "source" || argv[0] === ".") && argv[1])
+		return { command: "sh", path: argv[1], args: argv.slice(2) };
+	if (argv[0]?.includes("/") && /\.(?:[cm]?js|(?:ba)?sh)$/.test(command)) {
 		return {
-			code: argv[index].slice(prefix),
-			start: start + (quoted ? 1 : 0),
-			args: node ? undefined : argv.slice(index + 2),
+			command:
+				command.endsWith(".sh") || command.endsWith(".bash") ? "sh" : "node",
+			path: argv[0],
+			args: argv.slice(1),
 		};
 	}
-	return stdin;
+	const program = entry(command, argv);
+	if (program?.path) return { command, path: program.path, args: program.args };
+}
+
+// Keep offsets in sh-syntax's UTF-8 byte units, including inside nested scripts.
+export function embeddedScript(command, argv, sources, stdin) {
+	const program = entry(command, argv);
+	if (!program || program.path) return;
+	if (program.stdin) return stdin && { ...stdin, args: program.args };
+	const { index, prefix } = program;
+	if (argv[index] === undefined) return;
+	const source = sources?.[index];
+	const start = (source?.start ?? 0) + prefix;
+	const quoted = source?.parts.some(
+		(part) =>
+			(part.start === start || part.start === source.start) &&
+			(part.type === "SglQuoted" || part.type === "DblQuoted"),
+	);
+	return {
+		code: argv[index].slice(prefix),
+		start: start + (quoted ? 1 : 0),
+		args: command === "node" ? undefined : argv.slice(index + 2),
+	};
 }
 
 // A path keeps the entire set of bindings together. Merging each variable
@@ -212,7 +362,7 @@ export function checkCommands(
 	script,
 	report,
 	resolve = (text) => text,
-	{ onNodeScript, checkWrite, args: initialArgs } = {},
+	{ onNodeScript, checkWrite, onLaunch, args: initialArgs } = {},
 ) {
 	const reported = new Set();
 	const embedded = new Set();
@@ -221,16 +371,55 @@ export function checkCommands(
 		"Simplify shell control flow so warning settings can be verified.",
 	);
 
-	function analyze(source, offset, stdout, depth, args) {
+	function diagnostic(start, message) {
+		if (!message) return;
+		const key = `${start}:${message}`;
+		if (reported.has(key)) return;
+		reported.add(key);
+		report(start, message);
+	}
+
+	function finish(paths) {
+		for (const { files } of paths) {
+			const pending = files.get(githubEnv);
+			if (!pending) continue;
+			for (const { line, message } of githubEnvIssues(pending.code))
+				diagnostic(pending.offsets[line - 1], message);
+		}
+	}
+
+	function checkSize(data) {
+		if (!data?.tooLarge) return;
+		diagnostic(data.offsets[0], limit.message);
+		throw limit;
+	}
+
+	function nodeScript(data) {
+		checkSize(data);
+		if (!onNodeScript || !data?.code || data.code.trim() === unknownWord)
+			return;
+		const key = `${data.offsets}:${data.code}`;
+		if (embedded.has(key)) return;
+		embedded.add(key);
+		const locate = byteMapper(data);
+		onNodeScript(data.code, locate(0), locate);
+	}
+
+	function analyze(
+		source,
+		origin,
+		stdout,
+		depth,
+		args,
+		{ files, stdin },
+		resolveWord,
+	) {
+		const bytes = Buffer.from(source);
 		const declarations = [];
 		const called = new Set();
 		let calls = 0;
 		function issue(start, message) {
-			if (!message) return;
-			const key = `${offset + start}:${message}`;
-			if (reported.has(key)) return;
-			reported.add(key);
-			report(offset + start, message);
+			diagnostic(origin(start), message);
 		}
 		function stop(start) {
 			issue(start, limit.message);
@@ -252,7 +441,8 @@ export function checkCommands(
 				const next = paths.flatMap((state) =>
 					statement(stmt, state, output, nesting),
 				);
-				if (!stmt.background) paths = unique(next, stmt.start);
+				if (stmt.background) finish(next);
+				else paths = unique(next, stmt.start);
 			}
 			return paths;
 		}
@@ -291,24 +481,140 @@ export function checkCommands(
 			return paths;
 		}
 
+		function generated(code, start, end, heredoc = false) {
+			if (code.length > maxOutput) return tooLarge(origin(start));
+			const offsets = [];
+			let position = start;
+			for (const line of code.split("\n")) {
+				// Expansions and printf escapes can change byte lengths. Prefer
+				// literal positions, falling back to the producing word or line.
+				const newline = heredoc ? bytes.indexOf(10, position) : -1;
+				const found = bytes
+					.subarray(position, newline < 0 ? end : newline)
+					.indexOf(line);
+				offsets.push(origin(found < 0 ? position : position + found));
+				if (heredoc) {
+					if (newline >= 0 && newline < end) position = newline + 1;
+				} else if (found >= 0) position += found + Buffer.byteLength(line);
+			}
+			return { code, offsets };
+		}
+
+		function readInput(input, word, state) {
+			if (input.hdoc) {
+				const code = input.hdoc.parts
+					.map((part) =>
+						part.type === "Lit" ? resolveWord(part.value) : word(part),
+					)
+					.join("");
+				return generated(
+					input.op === RedirOperator.DashHdoc
+						? code.replace(/^\t+/gm, "")
+						: code,
+					input.hdoc.start,
+					input.hdoc.end,
+					true,
+				);
+			}
+			if (input.op === RedirOperator.WordHdoc)
+				return generated(
+					`${word(input.word)}\n`,
+					input.word.start,
+					input.word.end,
+				);
+			return state.files.get(fileKey(word(input.word)));
+		}
+
+		function write(state, key, data, start) {
+			if (!key || !data) return state;
+			let content = append(state.files.get(key), data);
+			if (key === githubEnv) {
+				checkSize(content);
+				// Drop complete records so harmless writes in a loop converge.
+				const { issues, consumed } = readGithubEnv(content.code, true);
+				for (const { line, message } of issues)
+					diagnostic(content.offsets[line - 1], message);
+				if (consumed) {
+					content = {
+						code: content.code.split("\n").slice(consumed).join("\n"),
+						offsets: content.offsets.slice(consumed),
+					};
+					if (!content.code) return redirectTo(state, key, false);
+				}
+			}
+			if (state.files.size >= maxPaths && !state.files.has(key)) stop(start);
+			return { ...state, files: new Map(state.files).set(key, content) };
+		}
+
+		function checkFile(key, state) {
+			if (key === githubEnv || !checkWrite) return;
+			const content = state.files.get(key);
+			if (!content) return;
+			const { code, offsets } = content;
+			diagnostic(offsets[0], checkWrite(key, code, content.tooLarge));
+		}
+
+		function redirectTo(state, key, appending) {
+			if (appending || !state.files.has(key)) return state;
+			const files = new Map(state.files);
+			files.delete(key);
+			return { ...state, files };
+		}
+
 		function statement(stmt, state, output, nesting) {
 			if (++visits > maxVisits || nesting > maxDepth) stop(stmt.start);
-			const { cmd, redirs } = stmt;
-			const { word, expand } = shellWords(state, resolve);
-			const redirect = redirs.findLast(
-				(r) => writes.has(r.op) && (!r.n || r.n.value === "1"),
+			const { word, expand } = shellWords(state, resolveWord);
+			const redirect = stmt.redirs.findLast(
+				(r) =>
+					writes.has(r.op) &&
+					(!r.n || r.n.value === "1") &&
+					(r.op !== RedirOperator.DplOut || word(r.word) !== "1"),
+			);
+			const input = stmt.redirs.findLast(
+				(r) =>
+					(r.hdoc ||
+						r.op === RedirOperator.RdrIn ||
+						r.op === RedirOperator.WordHdoc) &&
+					(!r.n || r.n.value === "0"),
 			);
 			const destination = redirect && word(redirect.word);
-			const toEnv = redirect ? destination === githubEnv : output;
-			const visit = (stmts, paths = [state], out = toEnv) =>
+			const target =
+				redirect?.op === RedirOperator.DplOut && /^(?:\d+|-)$/.test(destination)
+					? undefined
+					: redirect
+						? fileKey(destination)
+						: output;
+			const next = redirect
+				? redirectTo(
+						state,
+						target,
+						[RedirOperator.AppOut, RedirOperator.AppAll].includes(redirect.op),
+					)
+				: state;
+			const redirected = input
+				? { ...next, stdin: readInput(input, word, state) }
+				: next;
+			const paths = execute(stmt, redirected, target, nesting, expand);
+			if (redirect && target) {
+				for (const path of paths) checkFile(target, path);
+			}
+			return input
+				? paths.map((path) => ({ ...path, stdin: state.stdin }))
+				: paths;
+		}
+
+		function execute({ cmd, redirs }, state, target, nesting, expand) {
+			const visit = (stmts, paths = [state], out = target) =>
 				statements(stmts, paths, out, nesting + 1);
+			const keepStreams = ({ files, stdin }) => ({ ...state, files, stdin });
+			const consumed = state.stdin ? { ...state, stdin: undefined } : state;
 
 			// Inspect substitutions in arguments, assignments and redirects. Their
 			// stdout and assignments do not reach the enclosing command.
 			walk([cmd, redirs], (node) => {
 				if (node.type === "Stmt") return false;
 				if (node.type === "CmdSubst" || node.type === "ProcSubst") {
-					visit(node.stmts, [state], false);
+					finish(visit(node.stmts, [consumed], false));
 					return false;
 				}
 			});
@@ -316,8 +622,7 @@ export function checkCommands(
 				case "Block":
 					return visit(cmd.stmts);
 				case "Subshell":
-					visit(cmd.stmts);
-					return [state];
+					return visit(cmd.stmts).map(keepStreams);
 				case "TimeClause":
 				case "CoprocClause":
 					return cmd.stmt ? visit([cmd.stmt]) : [state];
@@ -326,9 +631,18 @@ export function checkCommands(
 						cmd.op === BinCmdOperator.Pipe ||
 						cmd.op === BinCmdOperator.PipeAll
 					) {
-						visit([cmd.x], [state], false);
-						visit([cmd.y]);
-						return [state];
+						// Each side of the pipe runs in a subshell. Only generated
+						// bytes and file writes survive, never the shell bindings.
+						const pipe = Symbol();
+						return visit([cmd.x], [state], pipe).flatMap((left) => {
+							const right = redirectTo(keepStreams(left), pipe, false);
+							const input = { ...right, stdin: left.files.get(pipe) };
+							return visit([cmd.y], [input]).map(({ files }) => ({
+								...state,
+								files,
+								stdin: left.stdin,
+							}));
+						});
 					}
 					const left = visit([cmd.x]);
 					return [...left, ...visit([cmd.y], left)];
@@ -376,7 +690,7 @@ export function checkCommands(
 			const declaration = cmd.type === "DeclClause";
 			const assignments = declaration ? cmd.args : cmd.assigns;
 			const next = { ...state, vars: new Map(state.vars) };
-			const { assign } = shellWords(next, resolve);
+			const { assign } = shellWords(next, resolveWord);
 			const local = cmd.variant?.value === "local";
 			if (local) next.locals = new Set(state.locals);
 			for (const assignment of assignments) {
@@ -407,113 +721,140 @@ export function checkCommands(
 						if (state.vars.has(name)) vars.set(name, state.vars.get(name));
 						else vars.delete(name);
 					}
-					return { ...state, vars, functions: path.functions };
+					return {
+						...state,
+						vars,
+						functions: path.functions,
+						files: path.files,
+						stdin: path.stdin,
+					};
 				});
 			}
 
 			issue(cmd.start, commandIssue(argv));
-			if (toEnv) {
-				for (const line of environmentLines(argv))
-					issue(cmd.start, assignmentIssue(line));
-			} else if (
-				destination &&
-				checkWrite &&
-				["echo", "printf"].includes(argv[0])
-			) {
-				issue(
-					cmd.start,
-					checkWrite(destination, [...environmentLines(argv)].join("\n")),
-				);
-			}
-			inspectScript(argv, sources, redirs, word, toEnv, nesting, destination);
-			return [state];
-		}
+			onLaunch?.(argv, origin(cmd.start));
+			const index = commandIndex(argv);
+			const command = basename(argv[index] ?? "");
+			const args = argv.slice(index + 1);
 
-		function inspectScript(
-			fields,
-			sources,
-			redirs,
-			word,
-			toEnv,
-			nesting,
-			destination,
-		) {
-			// Keep the word positions aligned when stepping over launchers.
-			let index = 0;
-			while (
-				["env", "cross-env", "exec", "command"].includes(
-					basename(fields[index] ?? ""),
-				)
-			) {
-				index++;
-				while (/^\w+=/.test(fields[index])) index++;
-				if (fields[index] === "--") index++;
-			}
-			if (fields[index] === "pnpm" && fields[index + 1] === "exec") index += 2;
-			const argv = index ? fields.slice(index) : fields;
-			const command = basename(argv[0] ?? "");
-			if (!["node", "bash", "sh", "cat"].includes(command)) return;
-			const input = redirs.findLast(
-				(r) =>
-					(r.hdoc || r.op === RedirOperator.RdrIn) &&
-					(!r.n || r.n.value === "0"),
-			);
-			let stdin;
-			if (input?.hdoc) {
-				const code = input.hdoc.parts
-					.map((part) =>
-						part.type === "Lit" ? resolve(part.value) : word(part),
-					)
-					.join("");
-				stdin = { code, start: input.hdoc.start };
-				if (command === "cat" && destination && !toEnv && argv.length === 1)
-					issue(stdin.start, checkWrite?.(destination, code));
-				if (
-					command === "cat" &&
-					toEnv &&
-					(argv.length === 1 || argv.includes("-"))
-				) {
-					let start = stdin.start;
-					const bytes = Buffer.from(source);
-					for (const line of code.split("\n")) {
-						const value =
-							input.op === RedirOperator.DashHdoc
-								? line.replace(/^\t+/, "")
-								: line;
-						issue(start, assignmentIssue(value));
-						// Use original bytes: expansions can change the line length.
-						const newline = bytes.indexOf(10, start);
-						if (newline >= 0) start = newline + 1;
+			if (command === "node") {
+				for (const path of nodePreloads(args)) {
+					const code = javascriptDataURL(path);
+					if (code !== undefined) {
+						nodeScript(generated(code, cmd.start, cmd.end));
+					} else {
+						onLaunch?.(["node", path], origin(cmd.start));
+						nodeScript(
+							state.files.get(fileKey(path.replace(/^file:\/\//, ""))),
+						);
 					}
 				}
 			}
-			const nested = embeddedScript(command, argv, sources.slice(index), stdin);
-			if (nested && !nested.code.includes(unknownWord)) {
-				const start = offset + nested.start;
-				if (command === "node") {
-					const key = `${start}:${nested.code}`;
-					if (!embedded.has(key)) onNodeScript?.(nested.code, start);
-					embedded.add(key);
-				} else {
-					analyze(nested.code, start, toEnv, nesting + 1, nested.args);
+
+			if (command === "tee") {
+				let appending = false;
+				let next = consumed;
+				while (args[0]?.startsWith("-")) {
+					const flag = args.shift();
+					if (flag === "--") break;
+					if (flag === "--append" || /^-[ai]*a[ai]*$/.test(flag))
+						appending = true;
 				}
+				for (const path of args) {
+					const key = fileKey(path);
+					if (!key) continue;
+					next = write(
+						redirectTo(next, key, appending),
+						key,
+						state.stdin,
+						cmd.start,
+					);
+					checkFile(key, next);
+				}
+				return [write(next, target, state.stdin, cmd.start)];
 			}
+			if (target && (command === "echo" || command === "printf")) {
+				const data = generated(printed(command, args), cmd.start, cmd.end);
+				return [write(state, target, data, cmd.start)];
+			}
+			if (command === "cat") {
+				let next = state;
+				if (args[0] === "--") args.shift();
+				for (const file of args.length ? args : ["-"]) {
+					const reads = file === "-" || file === "/dev/stdin";
+					const data = reads ? next.stdin : state.files.get(fileKey(file));
+					next = write(
+						reads ? { ...next, stdin: undefined } : next,
+						target,
+						data,
+						cmd.start,
+					);
+				}
+				return [next];
+			}
+
+			const program = scriptTarget(argv);
+			const nested = program
+				? state.files.get(fileKey(program.path))
+				: embeddedScript(
+						command,
+						argv.slice(index),
+						sources.slice(index),
+						state.stdin,
+					);
+			checkSize(nested);
+			const after = !program && nested?.offsets ? consumed : state;
+			if (!nested?.code || nested.code.trim() === unknownWord) return [after];
+			const data = nested.offsets
+				? nested
+				: generated(nested.code, nested.start, cmd.end);
+			if ((program?.command ?? command) === "node") {
+				nodeScript(data);
+				return [after];
+			}
+			const masked = maskedShell(data.code);
+			return analyze(
+				masked.source,
+				byteMapper(data),
+				target,
+				nesting + 1,
+				program?.args ?? nested.args,
+				after,
+				masked.resolve ?? ((text) => text),
+			).map(keepStreams);
 		}
 
 		const initial = {
-			vars: new Map([["GITHUB_ENV", [githubEnv]]]),
+			vars: new Map([
+				["GITHUB_ENV", [githubEnv]],
+				["RUNNER_TEMP", [runnerTemp]],
+			]),
 			functions: new Map(),
+			files,
+			stdin,
 			args,
 		};
-		statements(parse(source).stmts, [initial], stdout, depth);
+		const paths = statements(parse(source).stmts, [initial], stdout, depth);
 		// An unused helper may contain a direct suppression. Called helpers
 		// were already checked with their actual arguments and caller's bindings.
 		for (const { body, declared } of declarations) {
-			if (!called.has(body)) statements([body], [declared], false, depth + 1);
+			if (!called.has(body))
+				finish(statements([body], [declared], false, depth + 1));
 		}
+		return paths;
 	}
 	try {
-		analyze(script, 0, false, 0, initialArgs);
+		finish(
+			analyze(
+				script,
+				(byte) => byte,
+				false,
+				0,
+				initialArgs,
+				{ files: new Map() },
+				resolve,
+			),
+		);
 	} catch (error) {
 		if (error !== limit) throw error;
 	}

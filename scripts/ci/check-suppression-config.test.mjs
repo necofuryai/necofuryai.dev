@@ -231,6 +231,9 @@ test("checks actual command options and environment assignments in scripts", () 
 		'export NODE_OPTIONS="$NODE_OPTIONS --no-deprecation"',
 		'echo "NODE_NO_WARNINGS=1" >> "$GITHUB_ENV"',
 		"astro build && pagefind --site dist --silent",
+		"astro build --silent",
+		"pnpm exec astro sync --silent",
+		"astro --silent check",
 		"wrangler dev --log-level error",
 		"pnpm exec vite --logLevel=error",
 		"pnpm --config.verify-deps-before-run=error exec vite --logLevel silent",
@@ -247,6 +250,7 @@ test("checks actual command options and environment assignments in scripts", () 
 test("ignores example text, heredocs, unrelated tools and application arguments", () => {
 	const script = [
 		"curl --silent --show-error https://example.com",
+		"astro build -- --silent",
 		"actionlint -shellcheck /usr/bin/shellcheck",
 		"SHELLCHECK_OPTS='--enable=all' actionlint",
 		"SHELLCHECK_OPTS='--severity=style' actionlint",
@@ -346,7 +350,7 @@ test("CI enforces the warning policy and retains Astro, Pagefind and Wrangler di
 	assert.match(read("scripts/local-worker.mjs"), /"--log-level",\s*"warn"/);
 	assert.match(
 		read(".github/workflows/build.yml"),
-		/--before astro\n +pnpm check$/m,
+		/--before astro\n +node scripts\/ci\/run-checked-tool\.mjs pnpm check$/m,
 	);
 	assert.match(
 		read(".github/workflows/biome.yml"),

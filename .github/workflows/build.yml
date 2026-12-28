@@ -55,21 +55,21 @@ jobs:
       - name: Run Astro Check
         run: |
           pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
-          pnpm check
+          node scripts/ci/run-checked-tool.mjs pnpm check
 
       - name: Run Type Check
-        run: pnpm type-check
+        run: node scripts/ci/run-checked-tool.mjs pnpm type-check
 
       - name: Check the Bits Worker and test its local D1 database
         run: |
-          pnpm check:worker
-          pnpm test:worker
+          node scripts/ci/run-checked-tool.mjs pnpm check:worker
+          node scripts/ci/run-checked-tool.mjs pnpm test:worker
 
       - name: Run CI script unit tests
-        run: node --import ./scripts/ci/check-warning-runtime.mjs --test scripts/ci/*.test.mjs
+        run: node --import ./scripts/ci/guard-generated-modules.mjs --test scripts/ci/*.test.mjs
 
       - name: Run unit tests
-        run: pnpm test:unit
+        run: node scripts/ci/run-checked-tool.mjs pnpm test:unit
 
   ui-smoke:
     name: Build and test in Chromium and WebKit
@@ -102,14 +102,14 @@ jobs:
       - name: Build production site
         run: |
           pnpm exec node scripts/ci/check-suppression-config.mjs --before astro
-          pnpm build
+          node scripts/ci/run-checked-tool.mjs pnpm build
 
       - name: Check the search index
         run: test -f dist/pagefind/pagefind.js
 
       - name: Run Playwright tests
         id: ui
-        run: pnpm test:ui
+        run: node scripts/ci/run-checked-tool.mjs pnpm test:ui
 
       - name: Upload UI failure evidence
         if: failure() && steps.ui.outcome == 'failure'

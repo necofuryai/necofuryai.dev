@@ -86,10 +86,8 @@ test("rejects effective tool flags and environment values without showing their 
 });
 
 test("Astro checks the updated integration config before Vite applies internal defaults", () => {
-	assert.match(
-		read("astro.config.mjs"),
-		/"astro:config:done": checkAstroWarnings/,
-	);
+	assert.match(read("astro.config.mjs"), /warningIntegration\(\)/);
+	assert.match(read("astro.config.mjs"), /logLevel: "info"/);
 	for (const level of [undefined, "info", "warn"]) {
 		assert.doesNotThrow(() =>
 			checkAstroWarnings({ config: { vite: { logLevel: level } } }),
@@ -105,6 +103,24 @@ test("Astro checks the updated integration config before Vite applies internal d
 				!error.message.includes("PRIVATE_MARKER"),
 		);
 	}
+});
+
+test("requires at least one visible Astro log destination", () => {
+	const logger = (level) => ({
+		entrypoint: "astro/logger/node",
+		config: { level },
+	});
+	const compose = (...loggers) => ({
+		entrypoint: "astro/logger/compose",
+		config: { loggers },
+	});
+	const check = (logger) => checkAstroWarnings({ config: { logger } });
+	assert.throws(() => check(logger("error")), /Astro logger/);
+	assert.throws(
+		() => check(compose(logger("silent"), logger("error"))),
+		/Astro logger/,
+	);
+	assert.doesNotThrow(() => check(compose(logger("error"), logger("warn"))));
 });
 
 test("rechecks generated configs even when Git ignores them and skips unrelated files", (t) => {
@@ -229,10 +245,26 @@ test("CI runs preflights in the jobs and steps that consume the settings", () =>
 	}
 	assert.match(quality, /run-checked-tool\.mjs actionlint -color$/m);
 	assert.match(build, /--before pnpm\s+pnpm peers check --lockfile-only/);
-	assert.match(build, /--before astro\s+pnpm build/);
 	assert.match(
 		build,
-		/--import .\/scripts\/ci\/check-warning-runtime\.mjs --test/,
+		/--before astro\s+node scripts\/ci\/run-checked-tool\.mjs pnpm build/,
+	);
+	for (const name of [
+		"check",
+		"type-check",
+		"check:worker",
+		"test:worker",
+		"test:unit",
+		"build",
+		"test:ui",
+	]) {
+		assert.ok(
+			build.includes(`node scripts/ci/run-checked-tool.mjs pnpm ${name}\n`),
+		);
+	}
+	assert.match(
+		build,
+		/--import \.\/scripts\/ci\/guard-generated-modules\.mjs --test/,
 	);
 	assert.match(
 		scripts.build,
