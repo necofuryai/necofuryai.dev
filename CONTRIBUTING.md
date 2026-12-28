@@ -24,7 +24,9 @@ pnpm check
 pnpm build
 ```
 
-コードを変更した場合は `pnpm exec biome ci .` も実行します。[テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
+コードを変更した場合は `pnpm exec biome ci . --error-on-warnings` も実行してください。Biome の警告が1件でも出ると、CI の `quality` チェックは失敗します。
+
+[テンプレート](.github/pull_request_template.md)に沿って、変更内容と理由、確認結果を PR の本文に記載してください。
 
 PR を送ったら、GitHub Actions の結果を確認してください。マージするには、最新の `main` を取り込んだ状態で必須チェックをすべて通す必要があります。
 

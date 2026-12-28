@@ -33,7 +33,7 @@ Before reporting local changes as complete or opening a PR, pass every check all
 | --- | --- |
 | Unit tests and CI scripts | `pnpm test:unit`, `node --test scripts/ci/*.test.mjs` |
 | Worker types and isolated D1 tests (no site build) | `pnpm check:worker`, `pnpm test:worker` |
-| Code quality | `pnpm exec biome ci .` (avoid `pnpm lint`, which rewrites files) |
+| Code quality | `pnpm exec biome ci . --error-on-warnings` (avoid `pnpm lint`, which rewrites files) |
 | Astro/Vite, in order | `pnpm check`, `pnpm type-check`, `SITE_ASSETS_SOURCE=placeholder pnpm build`, `pnpm test:ui` |
 
 [CI](.github/workflows/build.yml) also checks for `dist/pagefind/pagefind.js` and runs `pnpm peers check --lockfile-only` on copies of `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
