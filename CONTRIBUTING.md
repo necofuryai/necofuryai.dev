@@ -59,6 +59,7 @@ Cloudflare へのデプロイ後は、日英の主要ページや RSS などが�
 
 | 対象 | 確認方法 |
 | --- | --- |
+| GitHub Actions | リポジトリのルートで `actionlint` を実行すると、すべてのワークフローを検査できます。ShellCheck があれば、`run` 内のシェルスクリプトも検査します。 |
 | 公開対象の原稿 | `pnpm check:markdown` で Markdown の構文を検査します。 |
 | サイト内検索 | `pnpm build` で検索用の索引を作成し、`pnpm preview` で検索を試します。 |
 | ページの表示と操作 | 既定の代替画像でビルドし、`pnpm test:ui` で Chromium と WebKit の両方をテストします。 |
