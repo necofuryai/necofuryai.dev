@@ -24,14 +24,23 @@ pnpm check
 pnpm build
 ```
 
-コードを変更した場合は、次の2つも実行してください。
+`pnpm check` は Astro の警告とエラーで失敗します。ヒントだけなら成功します。コードや設定を変更した場合は、次の3つも実行してください。
 
 ```sh
+node scripts/ci/check-suppression-config.mjs
 node scripts/ci/check-suppressions.mjs
 pnpm exec biome ci . --error-on-warnings
 ```
 
-CI の `quality` チェックは、Biome の警告があると失敗します。ソースコードやテストに `biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを書いた場合も同様です。
+CI の `quality` チェックは、Biome の警告や、次のような警告を隠す設定があると失敗します。
+
+- actionlint の `-ignore` や `paths.*.ignore`、ShellCheck 連携の無効化
+- pnpm の `peerDependencyRules` による例外や `allowedDeprecatedVersions`、Dependency Review の `warn-only: true`
+- Node.js の `--no-warnings` や `NODE_NO_WARNINGS=1`、Vite の `logLevel` に指定した `error` や `silent`
+
+通常のログを減らす場合も、警告とエラーは表示してください。Pagefind には `--quiet`、Worker の統合テストには `--log-level warn` を使います。
+
+ソースコードやテストでは、`biome-ignore`、`svelte-ignore`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` などの抑制コメントを禁止しています。
 
 `.sh` と `.bash` ファイルや、GitHub Actions の `bash` と `sh` のステップでは、`# shellcheck disable=...` も禁止しています。`# shellcheck shell=bash` や `# shellcheck enable=...` は使えます。
 

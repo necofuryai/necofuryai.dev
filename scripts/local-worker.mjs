@@ -76,7 +76,7 @@ export function serve(home, assets) {
 						"--inspector-port",
 						"0",
 						"--log-level",
-						"error",
+						"warn",
 					]
 				: ["--local-protocol", "https"]),
 		],

@@ -50,6 +50,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Reject warning suppression settings
+        run: node scripts/ci/check-suppression-config.mjs
+
       - name: Reject Biome, Svelte, TypeScript and ShellCheck suppression comments
         run: node scripts/ci/check-suppressions.mjs
 
