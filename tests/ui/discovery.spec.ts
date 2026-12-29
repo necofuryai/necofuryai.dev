@@ -11,11 +11,13 @@ import {
 	bitsDirectory,
 	bitUrl,
 	cases,
+	installments,
 	type Locale,
 	locales,
 	posts,
 	postUrl,
 	SITE_ORIGIN,
+	seriesIds,
 } from "./routes";
 
 // The preview serves the same files to both browsers. Use DOMParser on the
@@ -185,6 +187,23 @@ test("sitemap lists all indexable trailing-slash pages and excludes 404 and draf
 	}
 	expect(articles.sort()).toEqual(locales.flatMap(publishedUrls).sort());
 	expect(bitDetails.sort()).toEqual(locales.flatMap(publishedBitUrls).sort());
+	const series = locs.filter((href) =>
+		/^\/(?:en\/)?series\//.test(new URL(href).pathname),
+	);
+	const expectedSeries = seriesIds.length
+		? locales.flatMap((locale) => {
+				const root =
+					SITE_ORIGIN + (locale === "en" ? "/en/series/" : "/series/");
+				return [root, ...seriesIds.map((id) => `${root}${id}/`)];
+			})
+		: [];
+	expect(series.sort()).toEqual(expectedSeries.sort());
+	if (!seriesIds.length) {
+		for (const path of ["/series/", "/en/series/"]) {
+			const response = await page.request.get(path, { maxRedirects: 0 });
+			expect(response.status(), path).toBe(404);
+		}
+	}
 });
 
 test("robots.txt keeps build assets crawlable and advertises the sitemap", async ({
@@ -573,6 +592,15 @@ function readArticle(html: string) {
 	const title = doc.querySelector("#post-container h1");
 	const body = doc.querySelector("#post-container .custom-md");
 	const actions = doc.querySelector("#post-container .post-actions");
+	const contents = doc.querySelector("#post-container nav[data-series]");
+	const current = contents?.querySelector('[aria-current="page"]');
+	const pager = doc.querySelector(
+		"#post-container nav:has(a[rel=prev], a[rel=next])",
+	);
+	const localPath = (link: Element | null | undefined) => {
+		const href = link?.getAttribute("href");
+		return href ? encodeURI(decodeURI(href)) : undefined;
+	};
 	const share = actions?.querySelector<HTMLButtonElement>(
 		"button[data-share-url]",
 	);
@@ -582,6 +610,15 @@ function readArticle(html: string) {
 		'section[aria-labelledby="related-heading"]',
 	);
 	return {
+		series: contents && {
+			id: contents.getAttribute("data-series"),
+			current: Number(current?.closest("li")?.getAttribute("value")),
+			linkedCurrent: current?.hasAttribute("href"),
+			ignored: contents.hasAttribute("data-pagefind-ignore"),
+			links: Array.from(contents.querySelectorAll("ol a"), localPath),
+		},
+		previousPart: localPath(pager?.querySelector('[rel="prev"]')),
+		nextPart: localPath(pager?.querySelector('[rel="next"]')),
 		actions: {
 			ignored: actions?.hasAttribute("data-pagefind-ignore"),
 			sourceLanguage: actions?.querySelector("#post-edit-source span")
@@ -658,7 +695,23 @@ for (const post of posts) {
 			const source = post[locale] ?? post.ja;
 			await checkGitHubCards(page, html, `posts/${source.file}`);
 			bodies[locale] = text;
+			const membership = post.ja.series;
+			const parts = installments.filter((part) => part.id === membership?.id);
+			const index = parts.findIndex((part) => part.slug === post.slug);
+			const url = (part: (typeof parts)[number]) =>
+				postUrl(part.slug, locale).pathname;
 			expect(actual, pathname).toEqual({
+				series: membership
+					? {
+							id: membership.id,
+							current: membership.order,
+							linkedCurrent: false,
+							ignored: true,
+							links: parts.filter((part) => part.slug !== post.slug).map(url),
+						}
+					: null,
+				previousPart: index > 0 ? url(parts[index - 1]) : undefined,
+				nextPart: parts[index + 1] ? url(parts[index + 1]) : undefined,
 				actions: {
 					ignored: true,
 					sourceLanguage:

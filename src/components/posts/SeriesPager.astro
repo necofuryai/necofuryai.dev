@@ -1,0 +1,57 @@
+---
+import { getLocale } from "@i18n/translation";
+import type { SeriesPart } from "@utils/post-series";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	previous?: SeriesPart;
+	next?: SeriesPart;
+}
+
+const { previous, next } = Astro.props;
+const locale = getLocale(Astro.url);
+const ja = locale === "ja";
+---
+
+{(previous || next) && (
+	<nav aria-label={ja ? "シリーズの前後の回" : "Series navigation"} data-reading-extra data-pagefind-ignore
+		class="mb-6 flex flex-col gap-3 sm:flex-row">
+		{[previous, next].map((part, index) => {
+			if (!part) return null;
+			const forward = index === 1;
+			const fallback = !ja && !part.hasEnglish;
+			const label = forward ? (ja ? "次の回" : "Next part") : (ja ? "前の回" : "Previous part");
+			return (
+				<a href={getPostUrlBySlug(part.slug, locale)} rel={forward ? "next" : "prev"}
+					class="min-w-0 flex-1 rounded-xl border border-[var(--line-color)] px-4 py-3 text-90 hover:bg-[var(--btn-plain-bg-hover)]">
+					<span class="direction">
+						<Icon name={forward ? "material-symbols:arrow-forward-rounded" : "material-symbols:arrow-back-rounded"} aria-hidden="true" class="text-lg" />
+						{label}
+					</span>
+					<strong lang={fallback ? "ja" : locale}>{part.title}</strong>
+					{fallback && <span class="text-sm text-75"> (Japanese only)</span>}
+				</a>
+			);
+		})}
+	</nav>
+)}
+
+<style>
+	a { overflow-wrap: anywhere; }
+	a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
+	.direction {
+		display: flex;
+		gap: 0.375rem;
+		align-items: center;
+		margin-bottom: 0.25rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--primary-text);
+	}
+	[rel="next"] { text-align: end; }
+	[rel="next"] .direction { flex-direction: row-reverse; }
+</style>

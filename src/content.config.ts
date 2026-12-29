@@ -4,6 +4,7 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { bitEntryId } from "./utils/bit-slug";
 import { bitSchema, validateBitIds } from "./utils/bit-source";
+import { seriesSchema } from "./utils/post-series";
 
 const bitsDirectory = "./src/content/bits";
 const bitFiles = glob({
@@ -43,6 +44,7 @@ const postsCollection = defineCollection({
 		image: z.string().optional().default(""),
 		tags: z.array(z.string()).optional().default([]),
 		category: z.string().optional().nullable().default(""),
+		series: seriesSchema.optional(),
 		lang: z.string().optional().default(""),
 
 		/* For internal use */

@@ -13,6 +13,7 @@ type Source = {
 	lang: string;
 	tags: string[];
 	category: string | null;
+	series?: { id: string; order: number; title?: string; titleEn?: string };
 	heading?: string;
 };
 
@@ -57,6 +58,7 @@ export function readPostSources(
 			published: frontmatter.published,
 			tags: frontmatter.tags ?? [],
 			category: frontmatter.category ?? null,
+			series: frontmatter.series,
 			heading: firstHeading(content),
 			lang: (frontmatter.lang || (id.startsWith("en/") ? "en" : "ja")).replace(
 				"_",

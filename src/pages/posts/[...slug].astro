@@ -4,15 +4,18 @@ import path from "node:path";
 import JsonLd from "@components/misc/JsonLd.astro";
 import License from "@components/misc/License.astro";
 import Markdown from "@components/misc/Markdown.astro";
+import ArticleSeries from "@components/posts/ArticleSeries.astro";
 import PostActions from "@components/posts/PostActions.astro";
 import PostMetadata from "@components/posts/PostMeta.astro";
 import ReadingMode from "@components/posts/ReadingMode.astro";
 import RelatedPosts from "@components/posts/RelatedPosts.astro";
+import SeriesPager from "@components/posts/SeriesPager.astro";
 import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getPostPaths } from "@utils/content-utils";
 import { getPostCard } from "@utils/post-card";
+import { seriesNeighbors } from "@utils/post-series";
 import { author } from "@utils/structured-data";
 import { getPostUrlBySlug, resolveOgImageUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
@@ -24,7 +27,8 @@ import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 export const getStaticPaths = () => getPostPaths("ja");
 
 const locale = getLocale(Astro.url);
-const { entry, related } = Astro.props;
+const { entry, related, series } = Astro.props;
+const neighbors = series && seriesNeighbors(series, entry.slug);
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
 const fallback = locale === "en" && !entry.hasEnglish;
@@ -98,6 +102,8 @@ const jsonLd = {
 
             {entry.data.promotion && <PromotionNotice class="mb-5 onload-animation" />}
 
+            {series && neighbors && <ArticleSeries series={series} current={entry.slug} order={neighbors.current.order} />}
+
             <!-- always show cover as long as it has one -->
 
             {entry.data.image &&
@@ -108,6 +114,8 @@ const jsonLd = {
             <Markdown searchable={!fallback} lang={language} githubRepos={remarkPluginFrontmatter.githubRepos} class="mb-6 markdown-content onload-animation">
                 <Content />
             </Markdown>
+
+            {neighbors && <SeriesPager previous={neighbors.previous} next={neighbors.next} />}
 
             {licenseConfig.enable && <License title={entry.data.title} lang={language} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation" />}
 

@@ -45,6 +45,7 @@ export function localizedPosts(
 ) {
 	return localizedEntries(posts, locale, includeDrafts, (original) => ({
 		category: original.data.category,
+		series: original.data.series,
 	}));
 }
 

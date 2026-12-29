@@ -9,6 +9,7 @@ import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
 import { parseCodeGroup } from "../src/utils/code-group.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseGitHubDirective } from "../src/utils/github-card.ts";
+import { groupSeries, seriesSchema } from "../src/utils/post-series.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
 const admonitions = new Set(
@@ -255,6 +256,7 @@ export async function checkMarkdown({
 	for (const collection of ["posts", "bits", "spec"]) {
 		const posts = new Map();
 		const bits = [];
+		const seriesPosts = [];
 		const isPost = collection !== "spec";
 		const isBit = collection === "bits";
 		const dir = join("src", "content", collection);
@@ -288,6 +290,20 @@ export async function checkMarkdown({
 			if (!result) continue;
 			const { frontmatter, components } = result;
 			let id;
+			if (collection === "posts" && frontmatter.series !== undefined) {
+				id = postId(path, frontmatter);
+				const series = seriesSchema.safeParse(frontmatter.series);
+				if (!series.success) {
+					issues.push({
+						file,
+						line: 1,
+						severity: "error",
+						message: `series の指定を確認してください。 ${series.error.message}`,
+					});
+				} else if (!id.startsWith("en/")) {
+					seriesPosts.push({ slug: id, data: { series: series.data } });
+				}
+			}
 			if (isBit) {
 				try {
 					id = bitEntryId(path);
@@ -322,9 +338,10 @@ export async function checkMarkdown({
 				for (const issue of result.issues) issues.push({ file, ...issue });
 			}
 		}
-		if (isBit) {
+		if (isBit || seriesPosts.length) {
 			try {
-				validateBitIds(bits);
+				if (isBit) validateBitIds(bits);
+				else groupSeries(seriesPosts);
 			} catch (error) {
 				issues.push({
 					file: dir,

@@ -7,6 +7,7 @@ import { getCategoryUrl } from "@utils/url-utils.ts";
 import { loadPostViews, type PostViews } from "./ga4-post-views";
 import { localizedBits, localizedPosts } from "./localized-posts";
 import { relatedPosts } from "./post-discovery";
+import { buildPostSeries } from "./post-series";
 
 export async function getSortedBits(
 	locale: Locale,
@@ -32,15 +33,55 @@ async function getRawSortedPosts(
 	return localizedPosts(await getCollection("posts"), locale, includeDrafts);
 }
 
+// The tabs, article cards and series routes share one published catalog per
+// language during a build. Re-read the collection on edits in the dev server.
+const seriesByLocale = new Map<
+	Locale,
+	Promise<ReturnType<typeof buildPostSeries>>
+>();
+export function getPostSeries(locale: Locale) {
+	const cached = seriesByLocale.get(locale);
+	if (cached !== undefined) return cached;
+	const catalog = getRawSortedPosts(locale, false).then((posts) =>
+		buildPostSeries(posts, locale),
+	);
+	if (import.meta.env.PROD) seriesByLocale.set(locale, catalog);
+	return catalog;
+}
+
 export async function getPostPaths(locale: Locale) {
 	const entries = await getSortedPosts(locale);
 	const published = import.meta.env.PROD
 		? entries
 		: await getRawSortedPosts(locale, false);
+	const series = await getPostSeries(locale);
 	return entries.map((entry) => ({
 		params: { slug: entry.slug },
-		props: { entry, related: relatedPosts(entry, published) },
+		props: {
+			entry,
+			related: relatedPosts(entry, published),
+			series:
+				entry.data.series && !entry.data.draft
+					? series.get(entry.data.series.id)
+					: undefined,
+		},
 	}));
+}
+
+export async function getSeriesPaths(locale: Locale) {
+	const groups = [...(await getPostSeries(locale)).values()];
+	if (!groups.length) return [];
+	groups.sort(
+		(a, b) =>
+			b.latest.getTime() - a.latest.getTime() || a.id.localeCompare(b.id),
+	);
+	return [
+		{ params: { id: undefined }, props: { groups, series: undefined } },
+		...groups.map((series) => ({
+			params: { id: series.id },
+			props: { groups: undefined, series },
+		})),
+	];
 }
 
 export async function getSortedPosts(
