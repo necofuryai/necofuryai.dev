@@ -1,6 +1,6 @@
 # Navbar and its float panels
 
-This is the detailed reference for the navbar (`src/components/Navbar.astro`), its float panels, and the search islands, moved out of `AGENTS.md`.
+[Navbar.astro](../src/components/navbar/Navbar.astro) and its language switch, theme controls, search and mobile menu live together in [`src/components/navbar/`](../src/components/navbar/).
 
 ## Keyboard navigation
 
@@ -15,6 +15,8 @@ Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. [The
 ## Layout
 
 [Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) releases its gallery before Swup replaces the article and binds to the new images on `page:view`. Keep the full viewer import deferred until someone opens an image.
+
+The article table of contents lives in [`src/components/toc/`](../src/components/toc/). Swup replaces `#toc` with the article. [TOC.astro](../src/components/toc/TOC.astro) renders the links and tracks the current section. [The floating panel](../src/components/toc/floating-toc.ts) reuses those links on smaller screens and in focus mode.
 
 At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The page links sit between the site title and the language switch. The search field stays at `w-48` from `lg` and `w-60` from `xl`, so focusing it does not move the language switch or page links. Check the row at 1024px before adding a link or lengthening the site title.
 
@@ -36,7 +38,7 @@ The navbar reads the current choices from the root element. [The settings helper
 
 ## Opening and closing the float panels
 
-The menu, display settings, search and theme picker share `activePanel` in [navbar-panels.ts](../src/components/navbar-panels.ts). Its value is the open panel's ID or `null`. Astro renders the menu and the two static switches. The Svelte islands render their own panels from the same state. Keep the display settings island directly after its button so the next Tab reaches the settings before the theme switch opens its picker.
+The menu, display settings, search and theme picker share `activePanel` in [navbar-panels.ts](../src/components/navbar/navbar-panels.ts). Its value is the open panel's ID or `null`. Astro renders the menu and the two static switches. The Svelte islands render their own panels from the same state. Keep the display settings island directly after its button so the next Tab reaches the settings before the theme switch opens its picker.
 
 Buttons expose their panel through `aria-controls` and `aria-expanded`. The desktop search field points to the same panel as the mobile search button. At widths below `lg`, the theme button only cycles through themes. On wider screens, focus entering the theme switch group opens its picker. Moving between buttons inside the group must leave the state alone.
 

@@ -10,7 +10,7 @@ import {
 	setHue,
 	setStarsVisible,
 } from "@utils/setting-utils";
-import { activePanel } from "../navbar-panels";
+import { activePanel } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
