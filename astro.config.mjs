@@ -27,7 +27,10 @@ import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
-import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
+import {
+	parseDirectiveNode,
+	remarkNumericSuffixes,
+} from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 
@@ -186,6 +189,8 @@ export default defineConfig({
 		processor: unified({
 			remarkPlugins: [
 				remarkMath,
+				remarkDirective,
+				remarkNumericSuffixes,
 				remarkBitThread,
 				remarkReadingTime,
 				remarkExcerpt,
@@ -204,12 +209,14 @@ export default defineConfig({
 						},
 					},
 				],
-				remarkDirective,
 				remarkSectionize,
 				// Astro caches rendered Markdown by serialized config, excluding
-				// plugin functions. Invalidate old markup when a client component
-				// changes the HTML it expects, even for unchanged manuscripts.
-				[parseDirectiveNode, { githubCardFormat: 1, codeCopyFormat: 1 }],
+				// plugin functions. Invalidate old HTML even for unchanged manuscripts
+				// when markup changes, including how numeric suffixes in times render.
+				[
+					parseDirectiveNode,
+					{ githubCardFormat: 1, codeCopyFormat: 1, listFormat: 1 },
+				],
 			],
 			rehypePlugins: [
 				rehypeKatex,

@@ -6,20 +6,44 @@ import {
 	parseDiagramDirective,
 } from "../utils/diagrams/registry.ts";
 import { parseGitHubDirective } from "../utils/github-card.ts";
+import {
+	listDirectives,
+	parseListDirective,
+} from "../utils/markdown-directives.mjs";
 
 function directiveSource(node, file) {
 	const { start, end } = node.position;
 	return file.value.slice(start.offset, end.offset);
 }
 
-function diagramNode(node, file) {
-	const raw = directiveSource(node, file);
-	const id = node.type === "leafDirective" && parseDiagramDirective(raw);
+// remark-directive reads the minutes in 10:15 as a directive named "15".
+// Restore the text before remarkExcerpt or mdast-to-string will drop it.
+export function remarkNumericSuffixes() {
+	return (tree, file) => {
+		visit(tree, "textDirective", (node, index, parent) => {
+			if (!/^\d/.test(node.name)) return;
+			parent.children[index] = {
+				type: "text",
+				value: directiveSource(node, file),
+				position: node.position,
+			};
+			return SKIP;
+		});
+	};
+}
+
+function contentLocale(file) {
 	const lang = file.data.astro.frontmatter.lang;
 	const english = lang
 		? /^en(?:$|[-_])/i.test(lang)
 		: /[/\\](posts|spec|bits)[/\\]en[/\\]/.test(file.path);
-	const diagram = getDiagram(id, english ? "en" : "ja");
+	return english ? "en" : "ja";
+}
+
+function diagramNode(node, file) {
+	const raw = directiveSource(node, file);
+	const id = node.type === "leafDirective" && parseDiagramDirective(raw);
+	const diagram = getDiagram(id, contentLocale(file));
 	// Keep typos visible in drafts. The published-source check reports them.
 	if (!diagram)
 		return { hName: "code", hChildren: [{ type: "text", value: raw }] };
@@ -36,12 +60,35 @@ export function parseDirectiveNode() {
 		// Leave the lookup to the pages that actually render these entries.
 		const githubRepos = [];
 		file.data.astro.frontmatter.githubRepos = githubRepos;
-		visit(tree, (node) => {
+		visit(tree, (node, index, parent) => {
 			if (
 				node.type === "containerDirective" ||
 				node.type === "leafDirective" ||
 				node.type === "textDirective"
 			) {
+				const kind = listDirectives.get(node.name);
+				if (kind) {
+					const { list } = parseListDirective(
+						node,
+						directiveSource(node, file),
+					);
+					if (!list) {
+						node.data = {
+							hName: node.type === "textDirective" ? "span" : "div",
+						};
+						return;
+					}
+					// Keep native list numbering and visit nested Markdown normally.
+					list.data = {
+						hProperties: {
+							className: [`article-${node.name}`],
+							role: "list",
+							ariaLabel: kind[contentLocale(file)],
+						},
+					};
+					parent.children[index] = list;
+					return [SKIP, index];
+				}
 				if (node.name === "github") {
 					const raw = directiveSource(node, file);
 					const repo =

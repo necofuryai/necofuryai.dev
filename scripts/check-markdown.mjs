@@ -9,6 +9,11 @@ import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
 import { parseCodeGroup } from "../src/utils/code-group.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseGitHubDirective } from "../src/utils/github-card.ts";
+import {
+	hasClosingFence,
+	listDirectives,
+	parseListDirective,
+} from "../src/utils/markdown-directives.mjs";
 import { groupSeries, seriesSchema } from "../src/utils/post-series.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
@@ -23,22 +28,14 @@ const diagramHint =
 	'図は ::diagram{id="pipeline-timeline"} の形式で単独の行に書き、登録済みの ID を1つだけ指定してください。';
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-// A container can end at EOF or at the end of its enclosing list or quote.
-// Its last child's closing fence cannot also close the parent.
-function hasClosingFence(node, raw, fence) {
-	const last = node.children?.at(-1);
-	if (last && last.position.end.line >= node.position.end.line) return false;
-	// A deeply indented fence or a literal "> ```" may itself be code.
-	if (node.value) {
-		const lines = node.position.end.line - node.position.start.line;
-		if (lines <= node.value.split("\n").length) return false;
-	}
-	const closing = raw.match(/\n[ \t>]*(:+|`+|~+|\$+)[ \t]*$/);
-	return closing?.[1].startsWith(fence);
-}
-
 function checkDirective(node, raw, error, record) {
 	const { name, type, children, attributes } = node;
+	if (listDirectives.has(name)) {
+		const parsed = parseListDirective(node, raw);
+		if (parsed.list) record(`${name}:${parsed.list.children.length}`);
+		else error(parsed.error);
+		return;
+	}
 	if (name === "diagram") {
 		// remark collapses duplicate attributes and drops empty labels.
 		const id = type === "leafDirective" && parseDiagramDirective(raw);
@@ -133,6 +130,7 @@ function malformedDirective(text) {
 	const match = text.match(/^[ \t>]*(:{2,})[ \t]*([\w-]*)[ \t]*(.*)$/);
 	if (!match) return;
 	const [, fence, name, rest] = match;
+	if (listDirectives.has(name)) return listDirectives.get(name).hint;
 	if (name === "github") return cardHint;
 	if (name === "code-group") return codeGroupHint;
 	if (name === "diagram") return diagramHint;

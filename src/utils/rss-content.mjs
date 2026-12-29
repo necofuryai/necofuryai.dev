@@ -5,6 +5,7 @@ import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
 import { parseCodeTab } from "./code-group.mjs";
 import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 import { parseGitHubDirective } from "./github-card.ts";
+import { listDirectives } from "./markdown-directives.mjs";
 
 /*
  * RSS renders post bodies with markdown-it instead of the site's unified
@@ -57,7 +58,8 @@ parser.block.ruler.before(
 			if (
 				parseDiagramDirective(part) ||
 				parseGitHubDirective(part) ||
-				/^:{3,}code-group\s*$/.test(part)
+				/^:{3,}code-group\s*$/.test(part) ||
+				listDirectives.has(part.match(/^:{3,}([\w-]+)\s*$/)?.[1])
 			)
 				containsDirective = true;
 		}
@@ -109,6 +111,14 @@ parser.renderer.rules.diagram = (
 		: "";
 	return `<p><strong>${escapeHtml(title)}</strong><br>${escapeHtml(summary)}${link}</p>\n`;
 };
+
+// Feed readers need only the ordered or unordered list inside the fences.
+for (const name of listDirectives.keys()) {
+	parser.use(container, name, {
+		validate: (params) => params.trimEnd() === name,
+		render: () => "",
+	});
+}
 
 // Feed readers get a labeled sequence. The per-render environment prevents
 // group state from leaking between entries.
@@ -203,6 +213,7 @@ export function renderFeedContent(markdown, options = {}) {
 		allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
 		allowedAttributes: {
 			...sanitizeHtml.defaults.allowedAttributes,
+			ol: ["start"],
 			a: ["href", "name", "target", "rel"],
 		},
 		transformTags: { a: markSponsoredLink },
