@@ -4,6 +4,7 @@ declare global {
 	interface Window {
 		// type from '@swup/astro' is incorrect
 		swup: AstroIntegration;
+		loadPagefind?: () => Promise<void>;
 		pagefind?: {
 			search: (
 				query: string | null,

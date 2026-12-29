@@ -30,7 +30,6 @@ let result = $state<SearchResult[]>([]);
 let notice = $state<"empty" | "error" | null>(null);
 let composingInput: HTMLInputElement | null = null;
 let searchTimer: number | undefined;
-let waitingForPagefind: (() => void) | null = null;
 let latestSearchRequest = 0;
 
 const fakeResult: SearchResult[] = [
@@ -52,6 +51,7 @@ const fakeResult: SearchResult[] = [
 ];
 
 const togglePanel = () => {
+	void window.loadPagefind?.();
 	const panel = document.getElementById("search-panel");
 	panel?.classList.toggle("float-panel-closed");
 };
@@ -68,11 +68,11 @@ function cancelPendingSearch() {
 	// Invalidate in-flight results as soon as editing starts, before the debounce.
 	latestSearchRequest++;
 	window.clearTimeout(searchTimer);
-	waitingForPagefind = null;
 }
 
 function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 	const input = event.currentTarget;
+	if (event.type === "focus") void window.loadPagefind?.();
 	cancelPendingSearch();
 	if (event.type === "compositionstart") composingInput = input;
 	if (event.type === "compositionend") {
@@ -105,15 +105,14 @@ function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 
 async function search(input: HTMLInputElement, query: string) {
 	const requestId = latestSearchRequest;
-	waitingForPagefind = null;
+	if (import.meta.env.PROD && window.pagefind === undefined) {
+		await window.loadPagefind?.();
+		if (requestId !== latestSearchRequest) return;
+	}
 	const pagefind = window.pagefind;
 	if (import.meta.env.DEV) {
 		result = fakeResult;
-	} else if (pagefind === undefined) {
-		// Retry only the most recent query when the loader finishes.
-		waitingForPagefind = () => void search(input, query);
-		return;
-	} else if (pagefind === null) {
+	} else if (!pagefind) {
 		result = [];
 		notice = "error";
 	} else {
@@ -138,19 +137,14 @@ async function search(input: HTMLInputElement, query: string) {
 
 onMount(() => {
 	// Swup keeps the navbar. Never reopen a panel for the previous page.
-	const controller = new AbortController();
-	const { signal } = controller;
-	document.addEventListener("swup:visit:start", () => {
+	const cancel = () => {
 		composingInput = null;
 		cancelPendingSearch();
-	}, { signal });
-
-	const resumeSearch = () => waitingForPagefind?.();
-	document.addEventListener("pagefindready", resumeSearch, { signal });
-	document.addEventListener("pagefindloaderror", resumeSearch, { signal });
+	};
+	document.addEventListener("swup:visit:start", cancel);
 	return () => {
 		cancelPendingSearch();
-		controller.abort();
+		document.removeEventListener("swup:visit:start", cancel);
 	};
 });
 </script>

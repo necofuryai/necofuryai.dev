@@ -635,6 +635,52 @@ test("search coalesces rapid edits and drops a scheduled query on Swup navigatio
 });
 
 for (const device of ["desktop", "mobile"]) {
+	test(`${device} loads Pagefind once on first search interaction, even across Swup visits`, async ({
+		page,
+	}) => {
+		const mobile = device === "mobile";
+		if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+		const requests: string[] = [];
+		page.on("request", (request) => {
+			const path = new URL(request.url()).pathname;
+			if (path.startsWith("/pagefind/"))
+				requests.push(`${request.method()} ${path}`);
+		});
+		await page.goto("/");
+		await waitForSwup(page);
+		await markDocument(page);
+		await page.locator('main .content-tabs a[href="/bits/"]').click();
+		await expect(
+			page.locator('main .content-tabs [aria-current="page"]'),
+		).toHaveText("Bits");
+		expect(requests).toEqual([]);
+
+		const input = page.locator(`#site-search-${device}`);
+		const open = () =>
+			mobile ? page.locator("#search-switch").click() : input.focus();
+		await open();
+		await page.waitForFunction(() => !!window.pagefind);
+		const loader = await page.evaluateHandle(() => window.loadPagefind);
+		await input.fill("depatrol");
+		await page.locator('#search-panel a[href="/about/"]').click();
+		await expect(page.locator("main #personal-projects-heading")).toBeVisible();
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-test-swup",
+			"active",
+		);
+		await open();
+		await input.fill(searchQuery);
+		await expect(
+			page.locator(`#search-panel a[href="${markdownPath}"]`),
+		).toBeVisible();
+		expect(
+			await loader.evaluate((original) => window.loadPagefind === original),
+		).toBe(true);
+		expect(
+			requests.filter((request) => request.endsWith("/pagefind.js")),
+		).toEqual(["GET /pagefind/pagefind.js"]);
+	});
+
 	test(`${device} search waits for IME confirmation and searches the final value once`, async ({
 		page,
 	}) => {
@@ -777,6 +823,7 @@ test("a failed search module does not look like zero matches", async ({
 
 // Pause a result after Pagefind finds it but before its data reaches Svelte.
 async function startPendingSearch(page: Page) {
+	await page.locator("#site-search-desktop").focus();
 	await page.waitForFunction(() => "pagefind" in window);
 	const pending = await page.evaluateHandle(() => {
 		const started = Promise.withResolvers<void>();
@@ -1341,8 +1388,6 @@ test("float panels close when a link inside them is followed", async ({
 	await expect(menuArchive).toBeHidden();
 
 	// A search still pending when the visit starts must not reopen the panel.
-	// Nor may the Pagefind loader run again: re-run on content:replace, it fired
-	// pagefindready, and the search reopened the panel with the old keyword.
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const searchInput = page.locator("#site-search-desktop");
 	const searchPanel = page.locator("#search-panel");
@@ -1356,13 +1401,6 @@ test("float panels close when a link inside them is followed", async ({
 				hooks: { once: (hook: string, handler: () => void) => void };
 			};
 		};
-		// Swup's scripts plugin replaces a script it runs again with a copy,
-		// and a copy does not keep this property
-		const loader = [...document.scripts].find((script) =>
-			script.textContent?.includes("/pagefind/pagefind.js"),
-		) as (HTMLScriptElement & { __uiSmokeOriginal?: boolean }) | undefined;
-		if (!loader) throw new Error("Pagefind loader script not found");
-		loader.__uiSmokeOriginal = true;
 		testWindow.__visitEnded = new Promise<void>((resolve) => {
 			testWindow.swup?.hooks.once("visit:end", () => resolve());
 		});
@@ -1380,14 +1418,6 @@ test("float panels close when a link inside them is followed", async ({
 	await expect(searchPanel.locator('a[href="/delayed-result/"]')).toHaveCount(
 		0,
 	);
-	expect(
-		await page.evaluate(() => {
-			const loader = [...document.scripts].find((script) =>
-				script.textContent?.includes("/pagefind/pagefind.js"),
-			) as (HTMLScriptElement & { __uiSmokeOriginal?: boolean }) | undefined;
-			return loader?.__uiSmokeOriginal;
-		}),
-	).toBe(true);
 
 	await expect(page.locator("html")).toHaveAttribute(
 		"data-test-swup",

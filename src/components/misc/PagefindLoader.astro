@@ -2,38 +2,21 @@
 import { url } from "../../utils/url-utils";
 ---
 
-{/* ナビバーは Swup の遷移後も残り、window.pagefind も同じ文書で使い続けるので、読み込みは
-    最初の 1 回だけにする。@swup/astro の reloadScripts はコンテナ外のこの script も遷移ごとに
-    再実行し、pagefindready が届くたびに Search.svelte が入力欄に残った語で検索し直して、
-    閉じた検索パネルを開き直していた。読み込み中 (undefined) と失敗 (null) を区別し、
-    読み込み失敗時に検索結果が0件と表示されないようにする。 */}
+{/* The persistent navbar shares one initialization across focus, input and Swup visits. */}
 <script is:inline data-swup-ignore-script define:vars={{ scriptUrl: url("/pagefind/pagefind.js") }}>
-async function loadPagefind() {
+let loading = null;
+window.loadPagefind = () => (loading ??= initializePagefind());
+
+async function initializePagefind() {
 	try {
-		const response = await fetch(scriptUrl, { method: "HEAD" });
-		if (!response.ok) {
-			throw new Error(`Pagefind script not found: ${response.status}`);
-		}
-
 		const pagefind = await import(scriptUrl);
-
-		await pagefind.options({
-			excerptLength: 20,
-		});
-
+		await pagefind.options({ excerptLength: 20 });
 		window.pagefind = pagefind;
-
 		document.dispatchEvent(new CustomEvent("pagefindready"));
 	} catch (error) {
 		console.error("Failed to load Pagefind:", error);
 		window.pagefind = null;
 		document.dispatchEvent(new CustomEvent("pagefindloaderror"));
 	}
-}
-
-if (document.readyState === "loading") {
-	document.addEventListener("DOMContentLoaded", loadPagefind);
-} else {
-	loadPagefind();
 }
 </script>
