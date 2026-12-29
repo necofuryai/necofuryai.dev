@@ -4,6 +4,7 @@ import sanitizeHtml from "sanitize-html";
 import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
 import { parseCodeTab } from "./code-group.mjs";
 import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
+import { parseGitHubDirective } from "./github-card.ts";
 
 /*
  * RSS renders post bodies with markdown-it instead of the site's unified
@@ -19,21 +20,27 @@ const PROMOTION_NOTICE_HTML =
 
 const parser = new MarkdownIt();
 
-// markdown-it has no remark-math equivalent here. Keep a fenced formula
-// containing directive examples literal without changing other feed content.
+// markdown-it has no remark-math equivalent here, and HTML is disabled.
+// Keep examples inside formulas or raw code blocks literal in the feed.
 parser.block.ruler.before(
 	"fence",
-	"directive_in_math",
+	"literal_directive_examples",
 	(state, line, end, silent) => {
 		if (state.sCount[line] - state.blkIndent >= 4) return false;
 		const readLine = (i) =>
 			state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]);
-		const fence = readLine(line).match(/^(\${2,})[^$]*$/)?.[1];
-		if (!fence) return false;
+		const opening = readLine(line).trimEnd();
+		const fence = opening.match(/^(\${2,})[^$]*$/)?.[1];
+		const tag = opening.match(/^<(pre|code)(?:\s[^>]*)?>$/i)?.[1];
+		const endMarker = tag ? `</${tag.toLowerCase()}>` : "-->";
+		if (!fence && !tag && opening !== "<!--") return false;
 		let containsDirective = false;
 		for (let i = line + 1; i < end; i++) {
 			const part = readLine(i);
-			if (part.startsWith(fence) && /^\$+\s*$/.test(part)) {
+			const closed = fence
+				? part.startsWith(fence) && /^\$+\s*$/.test(part)
+				: part.trimEnd().toLowerCase() === endMarker;
+			if (closed) {
 				if (!containsDirective) return false;
 				if (silent) return true;
 				state.push("paragraph_open", "p", 1);
@@ -47,7 +54,11 @@ parser.block.ruler.before(
 				state.line = i + 1;
 				return true;
 			}
-			if (parseDiagramDirective(part) || /^:{3,}code-group\s*$/.test(part))
+			if (
+				parseDiagramDirective(part) ||
+				parseGitHubDirective(part) ||
+				/^:{3,}code-group\s*$/.test(part)
+			)
 				containsDirective = true;
 		}
 		return false;
@@ -59,25 +70,28 @@ parser.block.ruler.before(
 // the indentation of directives inside lists and quotations.
 parser.block.ruler.before(
 	"fence",
-	"diagram",
+	"standalone_directive",
 	(state, line, _end, silent) => {
 		if (state.sCount[line] - state.blkIndent >= 4) return false;
 		const start = state.bMarks[line] + state.tShift[line];
-		const id = parseDiagramDirective(
-			state.src.slice(start, state.eMarks[line]),
-		);
-		const diagram = getDiagram(id, state.env.locale);
-		if (!diagram) return false;
+		const source = state.src.slice(start, state.eMarks[line]);
+		const repo = parseGitHubDirective(source);
+		const diagram = getDiagram(parseDiagramDirective(source), state.env.locale);
+		if (!repo && !diagram) return false;
 		if (silent) return true;
 
-		const token = state.push("diagram", "p", 0);
-		token.meta = diagram;
+		const token = state.push(repo ? "github" : "diagram", "p", 0);
+		token.meta = repo ?? diagram;
 		token.map = [line, line + 1];
 		state.line = line + 1;
 		return true;
 	},
 	{ alt: ["paragraph", "reference", "blockquote", "list"] },
 );
+parser.renderer.rules.github = (tokens, index) => {
+	const repo = parser.utils.escapeHtml(tokens[index].meta);
+	return `<p><a href="https://github.com/${repo}">${repo}</a></p>\n`;
+};
 parser.renderer.rules.diagram = (
 	tokens,
 	index,

@@ -136,6 +136,34 @@ test("RSS preserves code group syntax inside examples and math", () => {
 	}
 });
 
+test("GitHub directives become plain links in RSS, including in quoted Bit threads", async () => {
+	const card = '::github{repo="Acme/Example"}';
+	const html = await renderBit(`> ${card}\n\n<!-- thread -->\n\n${card}`, {
+		promotion: true,
+	});
+	assert.equal(
+		html.match(
+			/<a href="https:\/\/github.com\/Acme\/Example">Acme\/Example<\/a>/g,
+		)?.length,
+		2,
+	);
+	assert.match(html, /本記事はプロモーション.*<blockquote>.*<hr/s);
+	assert.doesNotMatch(html, /::github|api\.github\.com|<script|github-card/);
+	for (const example of [
+		`~~~md\n${card}\n~~~`,
+		`$$\n${card}\n$$`,
+		`    ${card}`,
+		`<pre>\n${card}\n</pre>`,
+		`<!--\n${card}\n-->`,
+		`Text ${card}`,
+		'::github{repo="org/bad?query"}',
+	]) {
+		const text = renderFeedContent(example);
+		assert.match(text, /::github/);
+		assert.doesNotMatch(text, /<a href=/);
+	}
+});
+
 test("renders admonition directives as blockquotes without raw markers", () => {
 	const html = renderFeedContent(":::note\n中身のテキスト\n:::\n", {});
 	assert.match(html, /<blockquote>/);

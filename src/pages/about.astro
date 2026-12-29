@@ -18,7 +18,7 @@ if (!aboutPost) {
 	throw new Error(`About page content not found for ${locale}`);
 }
 
-const { Content } = await render(aboutPost);
+const { Content, remarkPluginFrontmatter } = await render(aboutPost);
 const authorName = `${author.name} (${author.alternateName})`;
 const description =
 	locale === "ja"
@@ -43,7 +43,7 @@ const profilePage = {
 		class="relative flex min-h-32 w-full overflow-hidden rounded-[var(--radius-large)]"
 	>
 		<div data-pagefind-body class="card-base relative z-10 w-full px-5 py-6 sm:px-9">
-			<Markdown class="mt-2">
+			<Markdown githubRepos={remarkPluginFrontmatter.githubRepos} class="mt-2">
 				<Content />
 			</Markdown>
 			<ExperienceTimeline locale={locale} />

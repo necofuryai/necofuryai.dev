@@ -26,8 +26,7 @@
         }
     }
 
-    .pswp__preloader .pswp__icn,
-    .card-github.fetch-waiting :is(.gc-description, .gc-infobar, .gc-avatar) {
+    .pswp__preloader .pswp__icn {
         animation: none !important;
     }
 }

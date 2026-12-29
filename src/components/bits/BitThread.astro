@@ -7,6 +7,7 @@ import { Icon } from "astro-icon/components";
 interface Props {
 	lang: string;
 	count: number;
+	githubRepos?: string[];
 	detail: boolean;
 	searchable: boolean;
 }
@@ -17,7 +18,7 @@ const text = bitText[locale];
 ---
 
 <div class="bit-thread">
-	<Markdown lang={lang} searchable={searchable} class="bit-body">
+	<Markdown lang={lang} searchable={searchable} githubRepos={Astro.props.githubRepos} class="bit-body">
 		<slot />
 		{!detail && count > 1 && (
 			<details data-thread hidden>

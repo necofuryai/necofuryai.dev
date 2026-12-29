@@ -5,6 +5,7 @@ import {
 	getDiagram,
 	parseDiagramDirective,
 } from "../utils/diagrams/registry.ts";
+import { parseGitHubDirective } from "../utils/github-card.ts";
 
 function directiveSource(node, file) {
 	const { start, end } = node.position;
@@ -31,12 +32,38 @@ function diagramNode(node, file) {
 
 export function parseDirectiveNode() {
 	return (tree, file) => {
+		// Astro also processes drafts and caches the HTML between builds.
+		// Leave the lookup to the pages that actually render these entries.
+		const githubRepos = [];
+		file.data.astro.frontmatter.githubRepos = githubRepos;
 		visit(tree, (node) => {
 			if (
 				node.type === "containerDirective" ||
 				node.type === "leafDirective" ||
 				node.type === "textDirective"
 			) {
+				if (node.name === "github") {
+					const raw = directiveSource(node, file);
+					const repo =
+						node.type === "leafDirective" && parseGitHubDirective(raw);
+					if (!repo) {
+						node.data = {
+							hName: "code",
+							hChildren: [{ type: "text", value: raw }],
+						};
+						return SKIP;
+					}
+					const link = file.data.astro.frontmatter.draft === true;
+					node.data = {
+						hName: link ? "a" : "github-card",
+						hProperties: link
+							? { href: `https://github.com/${repo}` }
+							: { dataCard: githubRepos.length },
+						hChildren: [{ type: "text", value: repo }],
+					};
+					if (!link) githubRepos.push(repo);
+					return SKIP;
+				}
 				if (node.name === "diagram") {
 					node.data = diagramNode(node, file);
 					return SKIP;
