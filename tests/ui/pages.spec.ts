@@ -1917,7 +1917,7 @@ test("post actions copy only the canonical URL, including on English fallback pa
 });
 
 test("archive filters posts by tag after hydration", async ({ page }) => {
-	const links = page.locator("main astro-island a");
+	const links = page.locator('main astro-island a[href^="/posts/"]');
 	const tagged = posts.find((post) => post.ja?.tags.length);
 	if (tagged?.ja) {
 		const tag = tagged.ja.tags[0];
