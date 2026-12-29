@@ -23,12 +23,12 @@ export function englishPlaylist(playlist: PlaylistData): PlaylistData {
 }
 
 // Apple Music API の Artwork.url は "https://.../{w}x{h}bb.jpg" 形式のテンプレート。
-// {f} プレースホルダーを含む形式 (serialized-server-data 由来) にも備えて両方を置換する。
+// {f} を含む場合も、Apple の CDN が配信する JPEG を指定する。
 export function artworkUrl(template: string, size: number): string {
 	return template
 		.replace("{w}", String(size))
 		.replace("{h}", String(size))
-		.replace("{f}", "webp");
+		.replace("{f}", "jpg");
 }
 
 export function formatDuration(durationMs: number | null): string {

@@ -49,7 +49,7 @@ if (isLocal) {
 	// バンドルに載ってしまい、スタイルの読み込みが glob の副作用に依存してしまう。
 	// スタイルは Layout.astro で明示的に import する
 	const files = import.meta.glob<ImageMetadata>(
-		"../../**/*.{png,jpg,jpeg,webp,gif,svg,avif}",
+		"../../**/*.{png,jpg,jpeg,gif,svg,avif}",
 		{
 			import: "default",
 		},
@@ -84,6 +84,6 @@ const imageStyle = `object-position: ${position}`;
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
     <div class="transition absolute inset-0 dark:bg-black/10 pointer-events-none"></div>
-    {isLocal && img && <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle} widths={responsive?.widths} sizes={responsive?.sizes} priority={priority}/>}
+    {isLocal && img && <Image src={img} format={img.format === "svg" ? "svg" : "avif"} alt={alt || ""} class={imageClass} style={imageStyle} widths={responsive?.widths} sizes={responsive?.sizes} priority={priority}/>}
     {!isLocal && <img src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle} fetchpriority={priority ? "high" : undefined}/>}
 </div>

@@ -3261,7 +3261,7 @@ test("desktop home banner rules shift the grid and keep the sidebar sticky offse
 // こでびる様の X のプロフィール。バナーのピル、フッター、プロフィール欄が指す
 const CREDIT_HREF = "https://x.com/kodebiru2";
 
-test("banner and avatar use the prepared WebP images and credit the artist", async ({
+test("banner and avatar use the prepared AVIF images and credit the artist", async ({
 	page,
 }) => {
 	// CI は SITE_ASSETS_SOURCE=placeholder で同じ寸法の仮の画像を使う。原画が無くても
@@ -3271,6 +3271,10 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 	const banner = page.locator("#banner img");
 	await expect(banner).toHaveCount(1);
 	await expect(banner).toHaveAttribute("fetchpriority", "high");
+	await expect(banner).toHaveAttribute(
+		"src",
+		/^\/_astro\/witch-banner\.[\w-]+\.avif$/,
+	);
 	await expect(banner).toHaveAttribute("width", "3840");
 	const candidates = ((await banner.getAttribute("srcset")) ?? "")
 		.split(",")
@@ -3284,7 +3288,7 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 		"3840w",
 	]);
 	for (const [candidateUrl] of candidates) {
-		expect(candidateUrl).toMatch(/^\/_astro\/witch-banner\.[\w-]+\.webp$/);
+		expect(candidateUrl).toMatch(/^\/_astro\/witch-banner\.[\w-]+\.avif$/);
 	}
 	await expect
 		.poll(() =>
@@ -3323,9 +3327,14 @@ test("banner and avatar use the prepared WebP images and credit the artist", asy
 	await expect(avatar).toHaveAttribute("alt", "");
 	await expect(avatar).toHaveAttribute(
 		"src",
-		/^\/_astro\/witch-avatar\.[\w-]+\.webp$/,
+		/^\/_astro\/witch-avatar\.[\w-]+\.avif$/,
 	);
 	await expect(avatar).toHaveAttribute("width", "1024");
+	await avatar.scrollIntoViewIfNeeded();
+	await avatar.evaluate((img: HTMLImageElement) => img.decode());
+	expect(
+		await avatar.evaluate((img: HTMLImageElement) => img.naturalWidth),
+	).toBe(1024);
 });
 
 test("non-post pages share the prepared 1200x630 JPEG as the default social image", async ({

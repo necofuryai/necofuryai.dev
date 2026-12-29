@@ -228,7 +228,7 @@ export default defineConfig({
 				[rehypeKatexStyles, { katexFormat: 1 }],
 				rehypeSlug,
 				rehypeBitAnchors,
-				[rehypeFeedImages, { imageFormat: 2 }],
+				[rehypeFeedImages, { imageFormat: 3 }],
 				[
 					rehypeComponents,
 					{

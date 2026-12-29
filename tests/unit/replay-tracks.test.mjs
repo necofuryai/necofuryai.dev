@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	artworkUrl,
 	englishPlaylist,
 	getThreeYearReplay,
 } from "../../src/utils/playlist-utils.ts";
+
+test("artwork templates use the Apple CDN's JPEG format", () => {
+	for (const suffix of ["jpg", "{f}"]) {
+		assert.equal(
+			artworkUrl(`https://is1-ssl.mzstatic.com/{w}x{h}bb.${suffix}`, 96),
+			"https://is1-ssl.mzstatic.com/96x96bb.jpg",
+		);
+	}
+});
 
 test("English playlists localize only names and Apple Music destinations", () => {
 	const playlist = {

@@ -8,7 +8,7 @@ The commissioned banner and avatar are outside the [repository licenses](../READ
 
 | Output | Contract |
 | --- | --- |
-| Banner and avatar | Only the generated, Git-ignored `witch-banner.webp` and `witch-avatar.webp` belong in `src/assets/images/`. The image glob in `ImageWrapper` can publish every raster under `src/`. |
+| Banner and avatar | Only the generated, Git-ignored `witch-banner.avif` and `witch-avatar.avif` belong in `src/assets/images/`. The image glob in `ImageWrapper` can publish every raster under `src/`. |
 | Default social image | `public/og/witch-banner.jpg` is a 1200 × 630 JPEG. The crop uses source pixels, stays within the banner and has the exact 40:21 aspect ratio. It must be large enough to avoid upscaling. |
 | Favicons | The square avatar is resized without cropping. Each PNG in `public/favicon/` must match the size and filename declared in [`AVATAR_FAVICONS`](../src/utils/seo/favicon.mjs). The maximum size is 512 px. |
 | Article cards | The [post endpoint](../src/pages/post-cards/%5Bkey%5D.png.ts) and [Bit endpoint](../src/pages/bit-cards/%5Bkey%5D.png.ts) write 1200 × 630 PNGs under `/post-cards/` and `/bit-cards/`. The `/og/` directory is reserved for the default JPEG. |
@@ -21,12 +21,15 @@ On Workers Builds, `resolveSource()` requires `r2` on `main` and `placeholder` o
 
 ## Published output checks
 
-[ImageWrapper](../src/components/common/ImageWrapper.astro) reads the imported image's dimensions and format and passes the image object to Astro. Reading its `src` directly can cause Astro to retain the full-size WebP in the output. Paths beginning with `/` bypass Astro's conversion and responsive image generation.
+[ImageWrapper](../src/components/common/ImageWrapper.astro) reads the imported image's dimensions and format and passes the image object to Astro. Reading its `src` directly can cause Astro to retain the full-size AVIF in the output. Paths beginning with `/` bypass Astro's conversion and responsive image generation.
 
-After Astro renders the site, [the publication check](../scripts/check-published-assets.mjs) enforces two constraints.
+The build prepares high-quality AVIF files directly from the PNG originals. Astro encodes the banner widths, avatar and local raster covers as AVIF without a fallback. [Markdown images](../src/plugins/rehype-feed-images.mjs) use AVIF for local raster files and keep SVGs as vectors. RSS reuses those URLs. Files in `public/` and externally hosted images retain their own formats.
 
-- Among the supported raster files directly under `dist/_astro/`, no file may match either prepared WebP by hash. Each asset must also have at least one differently hashed output with its filename stem.
-- The entries in `dist/og/` and `dist/favicon/` must match the declared outputs exactly. Each file must match its prepared copy, dimensions and format. Copies of the originals or prepared WebPs fail the check.
+After Astro renders the site, [the publication check](../scripts/check-published-assets.mjs) verifies the following.
+
+- No WebP files appear anywhere under `dist/`.
+- No raster file directly under `dist/_astro/` may match a PNG original or prepared AVIF by hash. Each asset needs at least one transformed copy. All copies with its filename stem must have the `.avif` extension and AVIF media type.
+- The entries in `dist/og/` and `dist/favicon/` must match the declared outputs exactly. Each file must match its prepared copy, dimensions and format. Copies of the originals or prepared AVIFs fail the check.
 
 The [asset tests](../tests/unit/site-assets.test.mjs) also check crop bounds, aspect ratio and agreement with the site's social image and favicon metadata.
 
