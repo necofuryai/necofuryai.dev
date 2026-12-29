@@ -1,11 +1,11 @@
 ---
+import I18nKey from "@i18n/i18nKey";
+import { getLocale, i18n } from "@i18n/translation";
+import { getPostViews } from "@utils/content-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { viewCount, viewPeriod } from "@utils/post-discovery";
+import { getCategoryUrl, getTagUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
-import I18nKey from "../i18n/i18nKey";
-import { getLocale, i18n } from "../i18n/translation";
-import { getPostViews } from "../utils/content-utils";
-import { formatDateToYYYYMMDD } from "../utils/date-utils";
-import { viewCount, viewPeriod } from "../utils/post-discovery";
-import { getCategoryUrl, getTagUrl } from "../utils/url-utils";
 
 interface Props {
 	class: string;

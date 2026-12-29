@@ -30,7 +30,7 @@ const text = playlistText[getLocale(Astro.url)];
 </section>
 
 <script>
-import { formatDuration } from "../utils/playlist-utils";
+import { formatDuration } from "@utils/playlist-utils";
 
 function initPreview() {
 	// Swup の再訪でもイベント委譲と audio は 1 組だけ。ボタンとプレイヤーはページごとに取り直す。
