@@ -1,0 +1,75 @@
+---
+import { getLocale } from "@i18n/translation";
+import type { PostSeries } from "@utils/post-series";
+import { getSeriesUrl } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+import SeriesParts from "./SeriesParts.astro";
+
+interface Props {
+	series: PostSeries;
+	current: string;
+	order: number;
+}
+
+const { series, current, order } = Astro.props;
+const locale = getLocale(Astro.url);
+const ja = locale === "ja";
+---
+
+<nav aria-label={ja ? "シリーズの目次" : "Series contents"} data-series={series.id} data-reading-extra data-pagefind-ignore>
+	<details>
+		<summary>
+			<span class="icon">
+				<Icon name="material-symbols:library-books-outline-rounded" class="text-2xl" aria-hidden="true" />
+			</span>
+			<span class="min-w-0 grow">
+				<span class="block text-sm font-bold text-[var(--primary-text)]">
+					{ja ? `シリーズ · 第${order}回` : `Series · Part ${order}`}
+				</span>
+				<strong lang={series.lang} class="block text-90 [overflow-wrap:anywhere]">{series.title}</strong>
+			</span>
+			<Icon name="material-symbols:expand-more-rounded" class="chevron shrink-0 text-2xl text-[var(--primary-text)]" aria-hidden="true" />
+		</summary>
+		<div class="p-2">
+			<SeriesParts series={series} current={current} />
+			<a href={getSeriesUrl(series.id, locale)} class="btn-plain mt-1 min-h-11 gap-2 rounded-xl px-3 text-sm font-bold">
+				{ja ? "シリーズのページへ" : "View series"}
+				<Icon name="material-symbols:arrow-forward-rounded" class="text-lg" aria-hidden="true" />
+			</a>
+		</div>
+	</details>
+</nav>
+
+<style>
+	nav {
+		border: 1px solid var(--line-color);
+		border-radius: var(--radius-large);
+		margin-bottom: 1.5rem;
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 0.875rem;
+		padding: 0.875rem 1rem;
+		cursor: pointer;
+		border-radius: var(--radius-large);
+	}
+	summary::-webkit-details-marker { display: none; }
+	summary:hover { background: var(--btn-plain-bg-hover); }
+	summary:focus-visible, a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: -2px;
+	}
+	.icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		flex: none;
+		border-radius: 0.75rem;
+		background: var(--btn-regular-bg);
+		color: var(--btn-content);
+	}
+	details[open] summary :global(.chevron) { transform: rotate(180deg); }
+	details[open] > div { border-top: 1px solid var(--line-divider); }
+</style>

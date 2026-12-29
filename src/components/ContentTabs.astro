@@ -1,19 +1,23 @@
 ---
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
+import { getPostSeries } from "@utils/content-utils";
 import { localizedPath } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 
 interface Props {
-	active: "posts" | "bits";
+	active: "posts" | "bits" | "series";
 }
 
 const { active } = Astro.props;
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
+const showSeries = active === "series" || (await getPostSeries(locale)).size > 0;
+const seriesUrl = localizedPath("/series/", locale);
+const seriesCurrent = Astro.url.pathname === seriesUrl ? "page" : "true";
 ---
 
-<nav class="content-tabs card-base mb-4 grid grid-cols-2 p-1.5" aria-label={text.browse} data-pagefind-ignore>
+<nav class:list={["content-tabs card-base mb-4 grid p-1.5", showSeries ? "grid-cols-3" : "grid-cols-2"]} aria-label={text.browse} data-pagefind-ignore>
 	<a href={localizedPath("/", locale)} aria-current={active === "posts" ? "page" : undefined}
 		class="btn-plain h-11 gap-2 rounded-xl font-bold">
 		<Icon name="material-symbols:article-outline-rounded" class="text-xl" aria-hidden="true" />
@@ -24,6 +28,13 @@ const text = bitText[locale];
 		<Icon name="material-symbols:bolt-rounded" class="text-[1.4rem]" aria-hidden="true" />
 		Bits
 	</a>
+	{showSeries && (
+		<a href={seriesUrl} aria-current={active === "series" ? seriesCurrent : undefined}
+			class="btn-plain h-11 gap-1 sm:gap-2 rounded-xl font-bold">
+			<Icon name="material-symbols:library-books-outline-rounded" class="text-xl" aria-hidden="true" />
+			{locale === "ja" ? "シリーズ" : "Series"}
+		</a>
+	)}
 </nav>
 
 <style>

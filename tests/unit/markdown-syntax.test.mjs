@@ -281,6 +281,27 @@ function fixture(t, files) {
 	return directory;
 }
 
+test("the Markdown check validates series fields and counts only original installments", async (t) => {
+	const installment = (order, draft = false) =>
+		`---\nseries: { id: go-http, order: ${order} }\ndraft: ${draft}\n---\n\nText`;
+	const directory = fixture(t, {
+		"posts/first.md": installment(1),
+		"posts/en/first.md": installment(1),
+		"posts/next.md": installment(1, true),
+		"posts/invalid.md": installment(0, true),
+	});
+	assert.deepEqual((await checkMarkdown({ directory })).issues, []);
+	const { issues } = await checkMarkdown({ directory, includeDrafts: true });
+	assert.equal(issues.length, 2);
+	assert.ok(
+		issues.some(
+			(issue) =>
+				issue.file.endsWith("invalid.md") && /series/.test(issue.message),
+		),
+	);
+	assert.ok(issues.some((issue) => /go-http.*第1回.*重複/.test(issue.message)));
+});
+
 test("an empty blog still checks the standalone pages", async (t) => {
 	const directory = fixture(t, { "spec/privacy.md": "::github" });
 	const { checked, issues } = await checkMarkdown({ directory });

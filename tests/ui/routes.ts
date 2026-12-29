@@ -12,6 +12,14 @@ export const firstPost = hello ?? posts.find((post) => post.ja);
 export const hasPosts = Boolean(firstPost);
 export const articlePath = firstPost ? `/posts/${firstPost.slug}/` : "/about/";
 
+// Derive series coverage from published originals, independently of the build.
+export const installments = posts
+	.flatMap(({ slug, ja, en }) =>
+		ja?.series ? [{ ...ja.series, slug, ja: ja.title, en: en?.title }] : [],
+	)
+	.sort((a, b) => a.order - b.order);
+export const seriesIds = [...new Set(installments.map((part) => part.id))];
+
 export const bitsDirectory = new URL(
 	"../../src/content/bits/",
 	import.meta.url,
@@ -49,6 +57,15 @@ const japanesePages = [
 	{ path: "/playlists/", ready: "main h1" },
 	{ path: "/bits/", ready: "main h1" },
 	{ path: "/archive/", ready: listReady },
+	...(seriesIds.length
+		? [
+				{ path: "/series/", ready: "main [data-series-page] h1" },
+				...seriesIds.map((id) => ({
+					path: `/series/${id}/`,
+					ready: "main .series-parts a",
+				})),
+			]
+		: []),
 	...(hello ? [{ path: articlePath, ready: "#post-container" }] : []),
 	...(translatedBit
 		? [

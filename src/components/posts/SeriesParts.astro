@@ -1,0 +1,91 @@
+---
+import { getLocale } from "@i18n/translation";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import type { PostSeries } from "@utils/post-series";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	series: PostSeries;
+	current?: string;
+}
+
+const { series, current } = Astro.props;
+const locale = getLocale(Astro.url);
+const ja = locale === "ja";
+---
+
+<ol class="series-parts" data-pagefind-ignore>
+	{series.parts.map(part => {
+		const selected = part.slug === current;
+		const Row = selected ? "span" : "a";
+		const fallback = !ja && !part.hasEnglish;
+		const date = formatDateToYYYYMMDD(part.published);
+		return (
+			<li value={part.order}>
+				<Row class="part-row text-90" aria-current={selected ? "page" : undefined}
+					href={selected ? undefined : getPostUrlBySlug(part.slug, locale)}>
+					<span class="part-number">{ja ? `第${part.order}回` : `Part ${part.order}`}</span>
+					<span class="min-w-0 grow font-medium [overflow-wrap:anywhere]">
+						<span lang={fallback ? "ja" : locale}>{part.title}</span>
+						{fallback && <span class="text-sm font-normal text-75"> (Japanese only)</span>}
+						{!current && <time class="mt-1 block text-sm font-normal text-75" datetime={date}>{date}</time>}
+					</span>
+					{selected ? (
+						<span class="current">{ja ? "この記事" : "Current"}</span>
+					) : (
+						<Icon name="material-symbols:chevron-right-rounded" class="shrink-0 text-xl text-[var(--primary-text)]" aria-hidden="true" />
+					)}
+				</Row>
+			</li>
+		);
+	})}
+</ol>
+
+<style>
+	.series-parts {
+		display: grid;
+		gap: 0.25rem;
+	}
+	.part-row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 44px;
+		padding: 0.75rem;
+		border-radius: 0.75rem;
+	}
+	a.part-row:hover {
+		background: var(--btn-plain-bg-hover);
+	}
+	.part-row:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: -2px;
+	}
+	.part-number, .current {
+		color: var(--btn-content);
+		font-size: max(0.875rem, 13px);
+		font-weight: 700;
+		flex: none;
+	}
+	.part-number {
+		min-width: 3.5rem;
+		font-variant-numeric: tabular-nums;
+	}
+	[aria-current] {
+		background: var(--btn-regular-bg);
+		box-shadow: inset 3px 0 var(--primary-text);
+	}
+	@media (width < 30rem) {
+		.part-row {
+			flex-wrap: wrap;
+			gap: 0.25rem 0.5rem;
+		}
+		[aria-current] > :nth-child(2) {
+			order: 1;
+			width: 100%;
+		}
+		.current { margin-left: auto; }
+		a.part-row > :nth-child(2) { flex-basis: 0; }
+	}
+</style>

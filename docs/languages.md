@@ -9,7 +9,7 @@ The default language is Japanese. English pages use the same paths prefixed with
 3. Link to the English versions of other pages where available. Check relative links to images from the translated file’s directory. Keep code identifiers and URLs intact.
 4. Review both versions together when correcting technical content. The build does not translate text or update translations automatically.
 
-The original controls the publication date, tags and category. These shared values keep archive filters and pagination aligned. The promotion disclosure applies to the translation if either file sets `promotion: true`.
+The original controls the publication date, tags, category and series membership. These shared values keep archive filters, pagination and series order aligned. The promotion disclosure applies to the translation if either file sets `promotion: true`.
 
 A missing or draft original hides both versions in production. Until an English translation is published, the English route labels the article as Japanese only, displays the original, and points its canonical URL to the Japanese page. Only translated pairs have alternate language links in the page head. English search excludes fallback pages.
 
@@ -20,6 +20,14 @@ Share opens the device’s share sheet with the post title and canonical URL. If
 Choose **集中読書** or **Focus mode** next to the reading time to center the article and hide the site navigation and sidebar. The toolbar offers a table of contents when the post has at least two eligible headings. Press Escape to close an open panel first, then press it again to return to the regular layout. Focus mode applies only to the current visit. The translation notice, promotion disclosure, and license remain visible.
 
 The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits in their own language, newest first. The sitemap uses the English feed’s permalinks to exclude untranslated detail pages. If you limit feed length, change the sitemap filter at the same time.
+
+## Article series
+
+Use the [series fields](../CONTRIBUTING.md#記事をシリーズにまとめる) in Japanese originals. English pages reuse the same IDs and part numbers. They show the shared `titleEn` when supplied, otherwise the Japanese series title. An untranslated installment links to its English fallback route and carries the “Japanese only” label.
+
+The first published installment creates `/series/`, `/en/series/` and the corresponding pages for its series ID. The catalog lists series by the most recent publication date. Each series lists published installments by `order`, preserving gaps. Drafts and translations without a published original cannot create series pages.
+
+Pagefind indexes the series title on the series page. English search requires a localized title and at least one translated installment. Series navigation stays out of the article’s search text and disappears in focus mode.
 
 ## Bits
 

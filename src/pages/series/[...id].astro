@@ -1,0 +1,92 @@
+---
+import ContentTabs from "@components/ContentTabs.astro";
+import SeriesParts from "@components/posts/SeriesParts.astro";
+import { getLocale } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSeriesPaths } from "@utils/content-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { getSeriesUrl, localizedPath } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+export const getStaticPaths = () => getSeriesPaths("ja");
+
+const { groups, series } = Astro.props;
+const locale = getLocale(Astro.url);
+const ja = locale === "ja";
+const heading = ja ? "記事シリーズ" : "Article series";
+const size = (count: number) => ja ? `${count}本の記事` : `${count} ${count === 1 ? "post" : "posts"}`;
+const title = series?.title ?? heading;
+const searchable = series?.lang === locale && (ja || series.parts.some(part => part.hasEnglish));
+const description = series
+	? (ja ? `「${title}」の公開記事をシリーズ順に読めます。` : `Read the published posts in the ${title} series in order.`)
+	: (ja ? "テーマごとに記事をまとめたシリーズの一覧です。" : "Browse article series by topic.");
+---
+
+<MainGridLayout title={title} description={description}>
+	<ContentTabs active="series" />
+	<div class="card-base mb-4 px-5 py-6 sm:p-8" data-series-page={series?.id ?? ""}>
+		{series && (
+			<a class="back inline-flex min-h-11 items-center gap-1 font-medium text-[var(--primary-text)]" href={localizedPath("/series/", locale)}>
+				<Icon name="material-symbols:arrow-back-rounded" class="text-xl" aria-hidden="true" />
+				{ja ? "シリーズ一覧" : "All series"}
+			</a>
+		)}
+		<h1 lang={series?.lang ?? locale} data-pagefind-body={searchable ? "" : undefined}
+			data-pagefind-meta={searchable ? "title" : undefined}
+			class="flex items-center gap-3 text-2xl font-bold text-90 sm:text-3xl">
+			<span class="h-6 w-1 shrink-0 rounded-full bg-[var(--primary)]"></span>
+			{title}
+		</h1>
+		{series && (
+			<>
+				<p class="mt-2 ml-4 text-sm text-75">{size(series.parts.length)}</p>
+				<nav class="mt-5" aria-label={ja ? "シリーズの目次" : "Series contents"}>
+					<SeriesParts series={series} />
+				</nav>
+			</>
+		)}
+		{groups && (
+			<ul class="mt-5 grid gap-3" data-pagefind-ignore>
+				{groups.map(group => {
+					const last = formatDateToYYYYMMDD(group.latest);
+					return (
+						<li>
+							<a href={getSeriesUrl(group.id, locale)} class="series-link">
+								<span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--btn-regular-bg)] text-[var(--btn-content)]">
+									<Icon name="material-symbols:library-books-outline-rounded" class="text-2xl" aria-hidden="true" />
+								</span>
+								<span class="min-w-0 grow">
+									<strong class="text-lg text-90" lang={group.lang}>{group.title}</strong>
+									<span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-75">
+										<span class="static-label">{size(group.parts.length)}</span>
+										<span>{ja ? "最新記事" : "Latest post"} <time datetime={last}>{last}</time></span>
+									</span>
+								</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="shrink-0 text-2xl text-[var(--primary-text)]" aria-hidden="true" />
+							</a>
+						</li>
+					);
+				})}
+			</ul>
+		)}
+	</div>
+</MainGridLayout>
+
+<style>
+	h1, .series-link { overflow-wrap: anywhere; }
+	.back { margin: -0.5rem 0 0.75rem; }
+	.back:hover { text-decoration: underline; }
+	a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
+	.series-link {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 1rem;
+		border: 1px solid var(--line-color);
+		border-radius: 0.875rem;
+	}
+	.series-link:hover { background: var(--btn-plain-bg-hover); }
+</style>

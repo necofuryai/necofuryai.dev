@@ -30,6 +30,10 @@ export function getPostUrlBySlug(slug: string, locale: Locale): string {
 	return localizedPath(`/posts/${slug}/`, locale);
 }
 
+export function getSeriesUrl(id: string, locale: Locale): string {
+	return localizedPath(`/series/${id}/`, locale);
+}
+
 export function getBitUrlBySlug(slug: string, locale: Locale): string {
 	return localizedPath(`/bits/${slug}/`, locale);
 }

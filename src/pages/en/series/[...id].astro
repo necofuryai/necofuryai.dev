@@ -1,0 +1,7 @@
+---
+import { getSeriesPaths } from "@utils/content-utils";
+import SeriesPage from "../../series/[...id].astro";
+
+export const getStaticPaths = () => getSeriesPaths("en");
+---
+<SeriesPage {...Astro.props} />
