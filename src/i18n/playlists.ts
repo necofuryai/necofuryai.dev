@@ -24,6 +24,8 @@ export const playlistText = {
 		preview: (title: string, artist: string) =>
 			`${title}（${artist}）を30秒試聴`,
 		player: "試聴プレイヤー",
+		mute: "ミュート",
+		volume: "試聴の音量",
 		stop: "試聴を停止",
 		stopHint: "試聴を停止（Esc）",
 		progress: "試聴の再生位置",
@@ -49,6 +51,8 @@ export const playlistText = {
 		preview: (title: string, artist: string) =>
 			`Play a 30-second preview of ${title} by ${artist}`,
 		player: "Preview player",
+		mute: "Mute",
+		volume: "Preview volume",
 		stop: "Stop preview",
 		stopHint: "Stop preview (Esc)",
 		progress: "Preview progress",

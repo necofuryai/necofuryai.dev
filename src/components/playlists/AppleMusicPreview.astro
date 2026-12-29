@@ -1,166 +1,49 @@
 ---
 import { playlistText } from "@i18n/playlists";
 import { getLocale } from "@i18n/translation";
+import { Icon } from "astro-icon/components";
 
 const text = playlistText[getLocale(Astro.url)];
 ---
 
-<!-- 初回の試聴時に、transform のある #content-wrapper から body 直下へ移す。 -->
+<!-- The player moves under body on first play to escape the Swup transform. -->
 <section id="am-player" aria-label={text.player} hidden>
 	<div class="am-glow" aria-hidden="true">
-		<img alt="" width="96" height="96" />
+		<img alt="" width="96" height="96" hidden />
 	</div>
-	<div class="am-controls flex items-center gap-3 overflow-hidden rounded-[inherit] px-3 py-2.5">
-		<button
-			type="button"
-			aria-label={text.stop}
-			aria-keyshortcuts="Escape"
-			title={text.stopHint}
-			class="btn-regular size-[44px] shrink-0 rounded-full"
-		>
-			<span class="size-3.5 rounded-xs bg-current" aria-hidden="true" />
-		</button>
-		<div class="min-w-0 flex-1" role="status">
-			<div data-am-title class="truncate text-base font-semibold text-90 md:text-sm"></div>
-			<div data-am-artist class="truncate text-[12px] text-75"></div>
+	<div class="am-controls">
+		<div class="am-disc" aria-hidden="true">
+			<Icon name="material-symbols:music-note-rounded" class="text-2xl" />
+			<img alt="" width="96" height="96" hidden />
 		</div>
-		<span data-am-time class="shrink-0 pr-1 text-[12px] tabular-nums text-75"></span>
-		<progress aria-label={text.progress} value="0" max="30"></progress>
+		<div class="min-w-0 flex-1">
+			<div role="status">
+				<div data-am-title class="truncate text-base font-semibold text-90"></div>
+				<div data-am-artist class="truncate text-[12px] text-75"></div>
+			</div>
+			<div class="mt-1 flex items-center gap-2">
+				<progress aria-label={text.progress} value="0" max="30"></progress>
+				<span data-am-time class="shrink-0 text-[12px] tabular-nums text-75"></span>
+			</div>
+		</div>
+		<div class="flex shrink-0 items-center">
+			<button type="button" data-am-mute aria-label={text.mute} aria-pressed="false"
+				class="btn-plain size-[44px] rounded-full text-xl">
+				<Icon name="material-symbols:volume-up-rounded" class="am-audible" aria-hidden="true" />
+				<Icon name="material-symbols:volume-off-rounded" class="am-muted" aria-hidden="true" />
+			</button>
+			<input type="range" min="0" max="100" value="100" data-am-volume aria-label={text.volume}
+				class="mr-3 hidden h-[44px] w-20 cursor-pointer accent-[var(--primary-text)] sm:block" />
+			<button type="button" data-am-stop aria-label={text.stop} aria-keyshortcuts="Escape"
+				title={text.stopHint} class="btn-regular size-[44px] rounded-full text-2xl">
+				<Icon name="material-symbols:stop-rounded" aria-hidden="true" />
+			</button>
+		</div>
 	</div>
 </section>
 
 <script>
-import { formatDuration } from "@utils/playlist-utils";
-
-function initPreview() {
-	// Swup の再訪でもイベント委譲と audio は 1 組だけ。ボタンとプレイヤーはページごとに取り直す。
-	if (document.documentElement.hasAttribute("data-am-preview-ready")) return;
-	document.documentElement.setAttribute("data-am-preview-ready", "");
-
-	const audio = document.createElement("audio");
-	audio.preload = "none";
-	audio.setAttribute("data-am-preview-audio", "");
-	let current: { button: HTMLButtonElement; player: HTMLElement } | null = null;
-
-	function stop() {
-		if (!current) return;
-		const { button, player } = current;
-		current = null;
-		audio.pause();
-		audio.removeAttribute("src");
-		audio.load();
-		button.removeAttribute("aria-busy");
-		button.removeAttribute("data-am-playing");
-		button.setAttribute("aria-pressed", "false");
-		if (player.querySelector("button:focus-visible")) {
-			const collapsed = button.closest("details:not([open])");
-			(collapsed?.querySelector("summary") ?? button).focus();
-		}
-		player.hidden = true;
-	}
-
-	function updateTime() {
-		if (!current || current.player.hidden) return;
-		const { player } = current;
-		const progress = player.querySelector("progress");
-		const time = player.querySelector("[data-am-time]");
-		if (!progress || !time) return;
-		const duration = Number.isFinite(audio.duration) && audio.duration > 0
-			? audio.duration
-			: 30;
-		progress.max = duration;
-		progress.value = audio.currentTime;
-		const elapsed = formatDuration(Math.floor(audio.currentTime) * 1000);
-		time.textContent = `${elapsed} / ${formatDuration(duration * 1000)}`;
-	}
-
-	async function play(button: HTMLButtonElement) {
-		const player = document.getElementById("am-player");
-		const row = button.closest("li");
-		const url = button.dataset.amPreviewUrl;
-		const glow = player?.querySelector("img");
-		if (!player || !row || !url || !glow) return;
-		if (!audio.isConnected) document.body.append(audio);
-		if (player.parentElement !== document.body) document.body.append(player);
-
-		// A → B → A と連打した場合も、先に開始した play() の完了で今の曲を上書きしない。
-		const request = { button, player };
-		current = request;
-		button.setAttribute("aria-busy", "true");
-		audio.src = url;
-		try {
-			await audio.play();
-		} catch {
-			if (current === request) stop();
-			return;
-		}
-		if (current !== request || audio.paused) return;
-
-		button.removeAttribute("aria-busy");
-		button.setAttribute("data-am-playing", "");
-		button.setAttribute("aria-pressed", "true");
-		for (const selector of ["[data-am-title]", "[data-am-artist]"]) {
-			const field = player.querySelector(selector);
-			if (field) field.textContent = row.querySelector(selector)?.textContent ?? "";
-		}
-		// ジャケットは行と同じ画像を使う。欠落時や読み込み失敗時はテーマ色だけで光る。
-		const artwork = row.querySelector("img");
-		glow.hidden = !artwork;
-		if (artwork) {
-			glow.onerror = () => {
-				glow.hidden = true;
-			};
-			glow.src = artwork.currentSrc || artwork.src;
-		}
-		const color = getComputedStyle(row).getPropertyValue("--am-bg");
-		player.style.setProperty("--am-bg", color || "var(--primary)");
-		player.hidden = false;
-		updateTime();
-		if (button.matches(":focus-visible")) button.scrollIntoView({ block: "nearest" });
-	}
-
-	audio.addEventListener("timeupdate", updateTime);
-	audio.addEventListener("durationchange", updateTime);
-	audio.addEventListener("ended", stop);
-	audio.addEventListener("error", stop);
-	audio.addEventListener("pause", () => {
-		// 切替前の pause イベントが新しい曲の再生開始後に届くことがある。
-		if (audio.paused) stop();
-	});
-
-	document.addEventListener("click", (event) => {
-		const target = event.target;
-		if (!(target instanceof Element)) return;
-		if (target.closest("#am-player button")) {
-			stop();
-			return;
-		}
-		const button = target.closest<HTMLButtonElement>("[data-am-preview-url]");
-		if (button) {
-			const toggleOff = current?.button === button;
-			stop();
-			if (!toggleOff) void play(button);
-			return;
-		}
-		const details = target.closest("[data-am-collapse-tracks]")?.closest("details");
-		if (details) {
-			details.open = false;
-			details.querySelector("summary")?.focus();
-		}
-	});
-
-	// 一覧を閉じても、残りの全曲を Tab で移動せずに試聴を止められる。
-	document.addEventListener("keydown", (event) => {
-		if (!current || event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
-		const target = event.target;
-		if (target instanceof Element && target.closest("main, #am-player")) stop();
-	});
-
-	document.addEventListener("swup:content:replace", () => {
-		stop();
-		document.querySelector("body > #am-player")?.remove();
-	});
-}
+import { initPreview } from "./preview-player";
 
 initPreview();
 </script>
@@ -171,7 +54,7 @@ initPreview();
 		z-index: 40;
 		inset-inline: 0;
 		bottom: calc(1rem + env(safe-area-inset-bottom));
-		width: min(30rem, calc(100% - 2rem));
+		width: min(34rem, calc(100% - 2rem));
 		margin-inline: auto;
 		border-radius: var(--radius-large);
 		box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.16);
@@ -180,66 +63,88 @@ initPreview();
 		position: absolute;
 		inset: -0.25rem;
 		border-radius: inherit;
-		background: linear-gradient(120deg, var(--primary), var(--am-bg));
-		filter: blur(1rem) saturate(1.8);
 		overflow: hidden;
+		background: linear-gradient(115deg, var(--primary), var(--am-bg));
+		filter: blur(1rem) saturate(1.5);
 		pointer-events: none;
 	}
 	.am-glow img {
 		width: 100%;
 		height: 100%;
-		opacity: 0.85;
+		opacity: 0.7;
 	}
 	.am-controls {
 		position: relative;
-		background: color-mix(in oklab, var(--float-panel-bg) 94%, transparent);
+		display: flex;
+		align-items: center;
+		gap: clamp(0.5rem, 2vw, 1rem);
+		padding: 0.625rem 0.75rem;
+		border-radius: inherit;
+		background: var(--float-panel-bg);
 		border: 1px solid color-mix(in oklab, var(--card-bg) 65%, transparent);
 	}
-	progress {
+	.am-disc {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: clamp(44px, 12vw, 56px);
+		aspect-ratio: 1;
+		border: 3px solid var(--card-bg);
+		border-radius: 50%;
+		color: var(--btn-content);
+		background: var(--btn-regular-bg);
+		box-shadow: 0 1px 5px rgb(0 0 0 / 0.18);
+		overflow: hidden;
+	}
+	.am-disc img {
 		position: absolute;
-		inset: auto 0 0;
+		inset: 0;
 		width: 100%;
-		height: 3px;
+		height: 100%;
+		object-fit: cover;
+	}
+	[data-am-mute][aria-pressed="true"] :global(.am-audible),
+	[data-am-mute][aria-pressed="false"] :global(.am-muted) {
+		display: none;
+	}
+	[data-am-mute][aria-pressed="true"] + input { opacity: 0.6; }
+	@media (pointer: coarse) {
+		[data-am-volume] { display: none; }
+	}
+	progress {
+		width: 100%;
+		min-width: 0;
+		height: 4px;
 		border: 0;
+		border-radius: 2px;
+		overflow: hidden;
 		appearance: none;
 		background: var(--line-color);
 	}
-	progress::-webkit-progress-bar {
-		background: transparent;
-	}
-	progress::-webkit-progress-value {
-		background: var(--primary);
-	}
-	progress::-moz-progress-bar {
-		background: var(--primary);
-	}
+	progress::-webkit-progress-bar { background: transparent; }
+	progress::-webkit-progress-value { background: var(--primary-text); }
+	progress::-moz-progress-bar { background: var(--primary-text); }
 	:global(html:has(#am-player:not([hidden]))) {
-		scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+		scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
 	}
 	:global(body:has(> #am-player:not([hidden])) #main-grid) {
-		padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+		padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		#am-player {
-			animation: fade-in 220ms ease-out;
-		}
-		.am-glow {
-			animation: breathe 3.6s ease-in-out infinite alternate;
-		}
-		.am-glow img {
-			animation: drift 7s ease-in-out infinite alternate;
-		}
+		#am-player { animation: fade-in 220ms ease-out; }
+		.am-glow { animation: breathe 3.6s ease-in-out infinite alternate; }
+		.am-disc img { animation: spin-disc 18s linear infinite; }
 	}
 	@keyframes fade-in {
 		from { opacity: 0; }
 		to { opacity: 1; }
 	}
 	@keyframes breathe {
-		from { opacity: 0.55; transform: scale(0.98, 1); }
-		to { opacity: 0.95; transform: scale(1.02, 1.24); }
+		from { opacity: 0.5; transform: scale(0.98, 1); }
+		to { opacity: 0.85; transform: scale(1.02, 1.15); }
 	}
-	@keyframes drift {
-		from { transform: scale(1.35) translateX(-10%); }
-		to { transform: scale(1.35) translateX(10%); }
+	@keyframes spin-disc {
+		to { transform: rotate(1turn); }
 	}
 </style>

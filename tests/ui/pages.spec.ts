@@ -2444,6 +2444,10 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
 	await expect(player).toBeVisible();
 	await expect(audio).toHaveJSProperty("paused", false);
+	const mute = player.getByRole("button", { name: "ミュート" });
+	await mute.click();
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await expect(audio).toHaveJSProperty("muted", true);
 
 	await buttons.nth(1).click();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
@@ -2453,11 +2457,82 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 		"src",
 		await buttons.nth(1).getAttribute("data-am-preview-url"),
 	);
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await mute.click();
+	await expect(audio).toHaveJSProperty("muted", false);
+	await expect(audio).toHaveJSProperty("paused", false);
 
 	await player.getByRole("button", { name: "試聴を停止" }).click();
 	await expect(player).toBeHidden();
 	await expect(audio).toHaveJSProperty("paused", true);
 	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
+});
+
+test("playlist preview keeps the volume, respects motion and fits small screens @playlist-detail", async ({
+	page,
+}) => {
+	await serveSilentPreview(page);
+	await page.goto("/en/playlists/");
+	const buttons = page.locator("main [data-am-preview-url]:visible");
+	const player = page.getByRole("region", { name: "Preview player" });
+	const disc = player.locator(".am-disc img");
+	const audio = page.locator("audio[data-am-preview-audio]");
+	const mute = player.getByRole("button", { name: "Mute" });
+	const volume = player.getByRole("slider", { name: "Preview volume" });
+	// Use a local stand-in for one cover. Other artwork requests stay blocked.
+	const cover =
+		"data:image/svg+xml," +
+		encodeURIComponent(
+			'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="48"/></svg>',
+		);
+	await buttons.first().evaluate((button, src) => {
+		const image = button.closest("li")?.querySelector("img");
+		if (!image) throw new Error("Expected artwork");
+		image.src = src;
+	}, cover);
+	await buttons.first().click();
+	await expect(disc).toBeVisible();
+	await expect(disc).toHaveAttribute("src", cover);
+	await expect(disc).toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await expect(disc).not.toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await volume.fill("42");
+	await expect(audio).toHaveJSProperty("volume", 0.42);
+	await volume.press("ArrowRight");
+	await expect(volume).toHaveAttribute("aria-valuetext", "43%");
+	await volume.fill("0");
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await mute.click();
+	await expect(volume).toHaveValue("43");
+	await expect(audio).toHaveJSProperty("volume", 0.43);
+	await buttons.nth(1).click();
+	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(disc).toBeHidden();
+	await expect(player.locator(".am-glow img")).toBeHidden();
+	await expect(volume).toHaveValue("43");
+	await volume.press("Escape");
+	await expect(player).toBeHidden();
+	await expect(buttons.nth(1)).toBeFocused();
+
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await buttons.first().click();
+	await expect(disc).toBeVisible();
+	await expect(player).toBeInViewport({ ratio: 1 });
+	await expect(volume).toBeHidden();
+	await expect(mute).toBeInViewport({ ratio: 1 });
+	await expect(
+		player.getByRole("button", { name: "Stop preview" }),
+	).toBeInViewport({ ratio: 1 });
+	expect(
+		await player
+			.locator(".am-controls")
+			.evaluate((el) => el.scrollWidth - el.clientWidth),
+	).toBeLessThanOrEqual(0);
+	await mute.press("Space");
+	await expect(audio).toHaveJSProperty("muted", true);
+	await expect(audio).toHaveJSProperty("paused", false);
 });
 
 test("playlist preview recovers from media errors and quick switches, then stops on the ended event @playlist-detail", async ({
