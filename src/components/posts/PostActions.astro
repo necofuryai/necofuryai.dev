@@ -50,15 +50,20 @@ const links = shareLinks(entry.data.title, permalink.href);
 				class="shrink-0 text-xl text-[var(--primary-text)]" />
 		</a>
 	)}
-	<div class="flex flex-wrap items-center gap-2 sm:gap-3">
-		<post-share class="flex flex-wrap items-center gap-1">
-			<button type="button" lang="en" hidden data-share-title={entry.data.title} data-share-url={permalink.href}
+	<post-share lang={locale} class="flex flex-wrap items-center gap-2 sm:gap-3">
+		<div class="flex min-w-0 flex-wrap items-center gap-1">
+			<button type="button" hidden data-share-title={entry.data.title} data-share-url={permalink.href}
 				class="btn-regular min-h-[44px] gap-2 rounded-lg px-4 text-[14px] font-medium">
 				<Icon name="material-symbols:share-outline-rounded" class="text-xl" aria-hidden="true" />
-				Share
+				{japanese ? "共有" : "Share"}
 			</button>
 			<span class="text-sm font-medium text-75">{japanese ? "共有" : "Share"}</span>
-			<div class="flex items-center gap-1">
+			<button type="button" hidden data-copy
+				class="btn-regular min-h-[44px] gap-1.5 rounded-lg px-3 text-[14px] font-medium">
+				<Icon name="material-symbols:content-copy-rounded" class="text-xl" aria-hidden="true" />
+				{japanese ? "URLをコピー" : "Copy URL"}
+			</button>
+			<div data-share-links class="flex items-center gap-1">
 				<a href={links.x} target="_blank" rel="noopener noreferrer" data-no-swup
 					class="btn-regular size-[44px] rounded-lg">
 					<Icon name="fa6-brands:x-twitter" class="text-xl" aria-hidden="true" />
@@ -70,7 +75,7 @@ const links = shareLinks(entry.data.title, permalink.href);
 					<span class="sr-only">{japanese ? "はてなブックマーク" : "Hatena Bookmark"}</span>
 				</a>
 			</div>
-		</post-share>
+		</div>
 		<a href={favoritesUrl} target="_blank" rel="noopener noreferrer" data-no-swup
 			class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-black/25 bg-white px-2 text-[12px] font-medium text-black/90 hover:opacity-80 dark:border-white/30 dark:bg-black dark:text-white">
 			<Image src={googleLogo} alt="" width={24} height={24} class="shrink-0" />
@@ -79,7 +84,11 @@ const links = shareLinks(entry.data.title, permalink.href);
 				{japanese ? "お気に入りに追加" : "on Google"}
 			</span>
 		</a>
-	</div>
+		<p id="post-share-status" role="status" class="basis-full text-sm text-75 empty:sr-only" />
+		<input type="url" readonly hidden aria-label={japanese ? "記事のURL" : "Article URL"}
+			aria-describedby="post-share-status"
+			class="h-11 w-full min-w-0 rounded-lg bg-[var(--page-bg)] px-3 text-base text-75" />
+	</post-share>
 </footer>
 
 <script>
@@ -87,25 +96,69 @@ import { nativeShareData } from "@utils/share";
 
 class PostShare extends HTMLElement {
 	connectedCallback() {
-		const button = this.querySelector("button");
-		const links = this.querySelector("div");
-		if (!button || !links) return;
-		const { shareTitle: title, shareUrl: url } = button.dataset;
+		const share = this.querySelector<HTMLButtonElement>("button[data-share-url]");
+		const copy = this.querySelector<HTMLButtonElement>("button[data-copy]");
+		const links = this.querySelector<HTMLElement>("[data-share-links]");
+		const status = this.querySelector("p");
+		const input = this.querySelector("input");
+		if (!share || !copy || copy.onclick || !links || !status || !input) return;
+		const { shareTitle: title, shareUrl: url } = share.dataset;
 		if (!title || !url) return;
 
+		const japanese = this.lang === "ja";
 		const data = nativeShareData(title, url);
-		if (!data) return;
-		this.querySelector(":scope > span")?.setAttribute("hidden", "");
-		links.hidden = true;
-		button.hidden = false;
-		button.onclick = async () => {
+		let busy = false;
+		let reset: number | undefined;
+		const clearFeedback = () => {
+			window.clearTimeout(reset);
+			status.textContent = "";
+			input.hidden = true;
+		};
+		const showAlternatives = (visible: boolean) => {
+			clearFeedback();
+			copy.hidden = !visible;
+			links.hidden = !visible;
+		};
+		this.querySelector(":scope > div > span")?.setAttribute("hidden", "");
+		share.hidden = !data;
+		showAlternatives(!data);
+		share.onclick = async () => {
+			if (!data || busy) return;
+			busy = true;
 			try {
 				await navigator.share(data);
-				links.hidden = true;
+				showAlternatives(false);
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") return;
 				// A temporary denial should not prevent another native attempt.
-				links.hidden = false;
+				showAlternatives(true);
+				status.textContent = japanese
+					? "共有できませんでした。URLをコピーしてお試しください。"
+					: "Couldn’t share. Try copying the URL instead.";
+			} finally {
+				busy = false;
+			}
+		};
+		copy.onclick = async () => {
+			if (busy) return;
+			busy = true;
+			clearFeedback();
+			try {
+				await navigator.clipboard.writeText(url);
+				if (!this.isConnected) return;
+				status.textContent = japanese ? "URLをコピーしました。" : "URL copied.";
+				reset = window.setTimeout(clearFeedback, 2000);
+			} catch {
+				if (!this.isConnected) return;
+				status.textContent = japanese
+					? "URLを選択してコピーしてください。"
+					: "Select and copy the URL manually.";
+				input.value = url;
+				input.hidden = false;
+				input.focus();
+				input.select();
+			} finally {
+				busy = false;
 			}
 		};
 	}
@@ -117,7 +170,7 @@ if (!customElements.get("post-share")) {
 </script>
 
 <style>
-	.post-actions :is(a, button):focus-visible {
+	.post-actions :is(a, button, input):focus-visible {
 		outline: 2px solid var(--primary-text);
 		outline-offset: 2px;
 	}

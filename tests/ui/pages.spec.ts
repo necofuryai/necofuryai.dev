@@ -1737,7 +1737,7 @@ test("post actions invoke native sharing directly after Swup navigation", async 
 		actions.getByRole("link", { name: /Google で.*お気に入りに追加/ }),
 	).toBeVisible();
 	const title = await page.locator("#post-container h1").innerText();
-	const trigger = actions.getByRole("button", { name: "Share" });
+	const trigger = actions.getByRole("button", { name: "共有" });
 	await expect(trigger).not.toHaveAttribute("aria-haspopup");
 	await trigger.press("Enter");
 	await expect(page.locator("html")).toHaveAttribute(
@@ -1754,7 +1754,7 @@ test("post actions invoke native sharing directly after Swup navigation", async 
 	);
 });
 
-test("post actions keep Share on cancellation and offer direct links on failure", async ({
+test("post actions keep Share on cancellation and offer copying and a retry on failure", async ({
 	page,
 }) => {
 	if (!firstPost?.ja) return test.skip(true, "No published post to share.");
@@ -1762,6 +1762,14 @@ test("post actions keep Share on cancellation and offer direct links on failure"
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.addInitScript(() => {
 		let calls = 0;
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (url: string) => {
+					document.documentElement.dataset.attempted = url;
+					throw new DOMException("Blocked", "NotAllowedError");
+				},
+			},
+		});
 		Object.defineProperty(navigator, "canShare", { value: () => true });
 		Object.defineProperty(navigator, "share", {
 			value: async (data: ShareData) => {
@@ -1774,6 +1782,8 @@ test("post actions keep Share on cancellation and offer direct links on failure"
 	await page.goto(`/en${articlePath}?ref=test#section`);
 	const actions = page.locator("#post-container .post-actions");
 	const share = actions.getByRole("button", { name: "Share" });
+	const copy = actions.getByRole("button", { name: "Copy URL" });
+	const status = actions.getByRole("status");
 	await expect(share).toBeVisible();
 	await expect(
 		actions.getByRole("link", { name: "Suggest an edit on GitHub" }),
@@ -1802,24 +1812,49 @@ test("post actions keep Share on cancellation and offer direct links on failure"
 	);
 	await expect(share).toBeVisible();
 	await expect(actions.getByRole("link")).toHaveCount(2);
+	await expect(copy).toBeHidden();
+	await expect(status).toBeEmpty();
 	await share.press("Enter");
 	await expect(share).toBeFocused();
+	await expect(copy).toBeVisible();
+	await expect(status).toContainText("Couldn’t share");
+	await expect(page.locator("html")).not.toHaveAttribute("data-attempted");
 	await expect(actions.getByRole("link", { name: "Share on X" })).toBeVisible();
 	await expect(
 		actions.getByRole("link", { name: "Hatena Bookmark" }),
 	).toBeVisible();
+	await copy.press("Enter");
+	await expect(page.locator("html")).toHaveAttribute("data-attempted", url);
+	await expect(status).toHaveText("Select and copy the URL manually.");
+	const input = actions.getByRole("textbox", { name: "Article URL" });
+	await expect(input).toHaveValue(url);
+	await expect(input).toHaveJSProperty("readOnly", true);
+	await expect(input).toBeFocused();
+	expect(
+		await input.evaluate((el: HTMLInputElement) => [
+			el.selectionStart,
+			el.selectionEnd,
+		]),
+	).toEqual([0, url.length]);
+	expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+		true,
+	);
 	await share.press("Enter");
 	await expect(actions.getByRole("link")).toHaveCount(2);
+	await expect(copy).toBeHidden();
+	await expect(input).toBeHidden();
+	await expect(status).toBeEmpty();
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("post actions offer direct links when the device cannot share", async ({
+test("post actions offer direct links and manual copying without share or clipboard support", async ({
 	page,
 }) => {
 	test.skip(!hasPosts, "No published post to share.");
 	await page.setViewportSize({ width: 320, height: 640 });
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, "canShare", { value: () => false });
+		Object.defineProperty(navigator, "clipboard", { value: undefined });
 		Object.defineProperty(navigator, "share", {
 			value: async () => {
 				document.documentElement.dataset.shared = "unexpected";
@@ -1832,11 +1867,53 @@ test("post actions offer direct links when the device cannot share", async ({
 	await expect(
 		actions.getByRole("link", { name: "はてなブックマーク" }),
 	).toBeVisible();
-	await expect(actions.getByRole("button")).toHaveCount(0);
+	await expect(actions.getByRole("button", { name: "共有" })).toBeHidden();
+	await actions.getByRole("button", { name: "URLをコピー" }).click();
+	const input = actions.getByRole("textbox", { name: "記事のURL" });
+	await expect(input).toHaveValue(new URL(articlePath, SITE_ORIGIN).href);
+	await expect(input).toBeFocused();
+	await expect(input).toHaveAccessibleDescription(
+		"URLを選択してコピーしてください。",
+	);
 	await expect(page.locator("html")).not.toHaveAttribute("data-shared");
 	expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
 		true,
 	);
+});
+
+test("post actions copy only the canonical URL, including on English fallback pages", async ({
+	page,
+}) => {
+	const post = posts.find((item) => item.ja && !item.en) ?? firstPost;
+	if (!post) return test.skip(true, "No published post to share.");
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "share", { value: undefined });
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (url: string) => {
+					document.documentElement.dataset.copied = url;
+				},
+			},
+		});
+	});
+	for (const locale of ["ja", "en"] as const) {
+		const path = postUrl(post.slug, locale).pathname;
+		await page.goto(`${path}?ref=test#section`);
+		const actions = page.locator("#post-container .post-actions");
+		const copy = actions.getByRole("button", {
+			name: locale === "ja" ? "URLをコピー" : "Copy URL",
+		});
+		await copy.press("Enter");
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-copied",
+			postUrl(post.slug, post.en ? locale : "ja").href,
+		);
+		await expect(actions.getByRole("status")).toHaveText(
+			locale === "ja" ? "URLをコピーしました。" : "URL copied.",
+		);
+		await expect(copy).toBeFocused();
+		await expect(actions.getByRole("textbox")).toHaveCount(0);
+	}
 });
 
 test("archive filters posts by tag after hydration", async ({ page }) => {

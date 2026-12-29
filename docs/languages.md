@@ -15,7 +15,7 @@ A missing or draft original hides both versions in production. Until an English 
 
 The [post footer](../src/components/posts/PostActions.astro) shows the language and file path of the displayed manuscript and links to its GitHub editor. On an English fallback page, the controls stay in English and point to the Japanese manuscript and canonical URL.
 
-Share opens the device’s share sheet with the post title and canonical URL. If the Web Share API is unavailable or the browser blocks sharing, readers can use direct links to X and Hatena Bookmark. The [Google Favorites link](https://developers.google.com/search/docs/appearance/favorites) uses the same site domain in both languages.
+**Share** opens the device’s share sheet with the post title and canonical URL. Cancelling leaves **Share** available. If sharing is unavailable or fails, readers can choose **Copy URL** or use direct links to X and Hatena Bookmark. They can retry **Share** after a failure. If the browser blocks clipboard access, the canonical URL is selected for manual copying. The direct links also work without JavaScript. The [Google Favorites link](https://developers.google.com/search/docs/appearance/favorites) uses the same site domain in both languages.
 
 Choose **集中読書** or **Focus mode** next to the reading time to center the article and hide the site navigation and sidebar. The toolbar offers a table of contents when the post has at least two eligible headings. Press Escape to close an open panel first, then press it again to return to the regular layout. Focus mode applies only to the current visit. The translation notice, promotion disclosure, and license remain visible.
 
