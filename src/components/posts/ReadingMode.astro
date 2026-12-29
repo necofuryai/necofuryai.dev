@@ -1,0 +1,158 @@
+---
+import { getLocale } from "@i18n/translation";
+import { Icon } from "astro-icon/components";
+
+const ja = getLocale(Astro.url) === "ja";
+const label = ja ? "集中読書モード" : "Focus mode";
+---
+
+<post-reader class="ml-auto shrink-0" data-pagefind-ignore>
+	<button type="button" class="btn-regular" aria-label={label} title={label}>
+		<Icon name="material-symbols:menu-book-outline-rounded" class="text-xl" aria-hidden="true" />
+		{ja ? "集中読書" : "Focus mode"}
+	</button>
+	<template>
+		<div id="reading-mode-bar" data-pagefind-ignore>
+			<div class="reader-row">
+				<span class="reader-name flex items-center gap-2 font-bold text-90">
+					<Icon name="material-symbols:menu-book-rounded" class="text-xl text-[var(--primary-text)]" aria-hidden="true" />
+					{label}
+				</span>
+				<div data-reader-toc></div>
+				<button type="button" class="btn-plain" aria-keyshortcuts="Escape">
+					<Icon name="material-symbols:close-rounded" class="text-xl" aria-hidden="true" />
+					{ja ? "通常表示に戻る" : "Exit focus mode"}
+					<kbd aria-hidden="true" class="hidden md:block">Esc</kbd>
+				</button>
+			</div>
+		</div>
+	</template>
+</post-reader>
+
+<script>
+import "./reading-mode";
+</script>
+
+<style>
+	post-reader:not(:defined) {
+		visibility: hidden;
+	}
+	button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding-inline: 0.75rem;
+		min-height: 44px;
+		border-radius: 999px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+	button:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
+	#reading-mode-bar {
+		position: fixed;
+		inset: 0 0 auto;
+		z-index: 50;
+		padding-top: env(safe-area-inset-top);
+		border-bottom: 1px solid var(--line-divider);
+		background: var(--card-bg);
+	}
+	.reader-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		max-width: 48rem;
+		min-height: 56px;
+		margin-inline: auto;
+		padding-inline: 1.5rem 0.75rem;
+		font-size: 14px;
+	}
+	.reader-row button {
+		color: var(--primary-text);
+	}
+	.reader-name {
+		margin-right: auto;
+	}
+	@media (width < 48rem) {
+		.reader-row:has([data-reader-toc]:not(:empty)) {
+			padding-inline-start: 0.75rem;
+		}
+		.reader-row:has([data-reader-toc]:not(:empty)) .reader-name {
+			display: none;
+		}
+	}
+	kbd {
+		margin-left: 0.25rem;
+		padding: 0 0.375rem;
+		font: 12px/1.5 ui-monospace, monospace;
+		border: 1px solid var(--line-color);
+		border-radius: 0.25rem;
+	}
+	@media (width >= 48rem) {
+		.reader-row {
+			padding-inline: 2.25rem 1.5rem;
+		}
+	}
+	@media print {
+		post-reader, #reading-mode-bar {
+			display: none;
+		}
+	}
+</style>
+
+<style is:global>
+	@media screen {
+		/* WebKit can follow the sidebar's entrance animation on exit,
+		   shifting the article after its reading position was restored. */
+		#main-grid:has(post-reader) #sidebar {
+			overflow-anchor: none;
+		}
+		:root[data-reading-mode] {
+			--reader-top: calc(57px + env(safe-area-inset-top));
+			background: var(--card-bg);
+		}
+		:root[data-reading-mode] :is(
+			#top-row, #banner-wrapper, #banner-credit, #sidebar, .back-to-top-wrapper,
+			[data-reading-extra], .post-actions, [aria-labelledby="related-heading"]
+		) {
+			display: none;
+		}
+		/* Preserve measurements for the wide TOC's active indicator. */
+		:root[data-reading-mode] #toc-wrapper,
+		:root[data-reading-mode] #toc-wrapper * {
+			visibility: hidden;
+		}
+		:root[data-reading-mode] #main-panel {
+			position: static;
+			padding-top: var(--reader-top);
+		}
+		:root[data-reading-mode] #main-grid {
+			display: block;
+			max-width: 48rem;
+			padding-inline: 0;
+		}
+		:root[data-reading-mode] #post-container .markdown-content {
+			font-size: max(16px, 1.0625rem);
+			line-height: 1.9;
+		}
+		:root[data-reading-mode] #post-container :is(h1, h2, h3, h4, h5, h6) {
+			text-wrap: balance;
+			overflow-wrap: anywhere;
+		}
+		:root[data-reading-mode] #post-container .custom-md :is(h1, h2, h3, h4, h5, h6)[id] {
+			scroll-margin-top: calc(var(--reader-top) + 1rem);
+		}
+		#reading-mode-bar .toc-trigger {
+			position: static;
+			border: 0;
+			padding-inline: 0.75rem;
+			box-shadow: none;
+		}
+		#reading-mode-bar #post-toc-panel {
+			inset: calc(var(--reader-top) + 0.5rem) max(var(--toc-edge), (100% - 48rem) / 2 + 2.25rem) auto auto;
+			max-height: min(32rem, 100dvh - var(--reader-top) - var(--toc-bottom) - 0.5rem);
+		}
+	}
+</style>
