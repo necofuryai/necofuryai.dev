@@ -102,6 +102,40 @@ test("leaves other external links without rel", () => {
 	assert.doesNotMatch(html, /rel=/);
 });
 
+const codeGroup = [
+	":::code-group",
+	'~~~sh [AWS CLI & <img>] title="run.sh"',
+	"echo '<test>'",
+	"~~~",
+	"```js [JavaScript]",
+	"console.log(1)",
+	"```",
+	":::",
+].join("\n");
+
+test("RSS labels every grouped fence in order and leaves ordinary fences alone", async () => {
+	const html = await renderBit(
+		`${codeGroup}\n\n<!-- thread -->\n\n~~~sh [ordinary]\nplain\n~~~`,
+		{ locale: "en", promotion: true },
+	);
+	assert.match(html, /promotional referral links/);
+	assert.match(html, /本記事はプロモーション/);
+	assert.match(
+		html,
+		/<strong>AWS CLI &amp; &lt;img&gt;<\/strong>.*?&lt;test&gt;.*?<strong>JavaScript<\/strong>.*?console\.log\(1\).*?<hr.*?plain/s,
+	);
+	assert.equal(html.match(/<pre>/g)?.length, 3);
+	assert.doesNotMatch(html, /<img|ordinary|:::|run\.sh|role="tab/);
+});
+
+test("RSS preserves code group syntax inside examples and math", () => {
+	for (const fence of ["~~~~", "$$"]) {
+		const html = renderFeedContent(`${fence}\n${codeGroup}\n${fence}`);
+		assert.match(html, /:::code-group/);
+		assert.doesNotMatch(html, /<strong>/);
+	}
+});
+
 test("renders admonition directives as blockquotes without raw markers", () => {
 	const html = renderFeedContent(":::note\n中身のテキスト\n:::\n", {});
 	assert.match(html, /<blockquote>/);

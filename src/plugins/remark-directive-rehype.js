@@ -1,13 +1,18 @@
 import { h } from "hastscript";
 import { SKIP, visit } from "unist-util-visit";
+import { parseCodeGroup } from "../utils/code-group.mjs";
 import {
 	getDiagram,
 	parseDiagramDirective,
 } from "../utils/diagrams/registry.ts";
 
-function diagramNode(node, file) {
+function directiveSource(node, file) {
 	const { start, end } = node.position;
-	const raw = file.value.slice(start.offset, end.offset);
+	return file.value.slice(start.offset, end.offset);
+}
+
+function diagramNode(node, file) {
+	const raw = directiveSource(node, file);
 	const id = node.type === "leafDirective" && parseDiagramDirective(raw);
 	const lang = file.data.astro.frontmatter.lang;
 	const english = lang
@@ -34,6 +39,27 @@ export function parseDirectiveNode() {
 			) {
 				if (node.name === "diagram") {
 					node.data = diagramNode(node, file);
+					return SKIP;
+				}
+				if (node.name === "code-group") {
+					const tabs = parseCodeGroup(node, directiveSource(node, file));
+					if (!tabs) {
+						node.data = {
+							hName: node.type === "textDirective" ? "span" : "div",
+						};
+						return;
+					}
+					// Keep regular mdast code nodes for highlighting and expose
+					// every labeled example even before the custom element loads.
+					node.data = { hName: "code-tabs" };
+					node.children = tabs.map(({ label, code }) => ({
+						type: "codePanel",
+						data: { hName: "div" },
+						children: [
+							{ type: "strong", children: [{ type: "text", value: label }] },
+							code,
+						],
+					}));
 					return SKIP;
 				}
 				node.data ||= {};
