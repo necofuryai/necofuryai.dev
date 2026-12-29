@@ -53,7 +53,7 @@ Selecting “Copy URL” on a Bit copies only the Bit’s URL to your device’s
 
 ## Display preferences
 
-This site saves your theme preference (light, dark, or system) and theme color in your browser’s local storage. It does not send these settings to external servers.
+This site saves your theme (light, dark, or system), theme color, and preference for showing stars on the banner in your browser’s local storage. It does not send these settings to external servers.
 
 You can remove these preferences in your browser settings.
 
