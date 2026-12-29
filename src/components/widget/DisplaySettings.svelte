@@ -1,8 +1,15 @@
 <script lang="ts">
+import { HUE_MAX, HUE_STEP } from "@constants/constants";
 import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
-import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import {
+	getDefaultHue,
+	getHue,
+	getStarsVisible,
+	setHue,
+	setStarsVisible,
+} from "@utils/setting-utils";
 import { activePanel } from "../navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
@@ -17,30 +24,28 @@ let hue = $state(getHue());
 const panelOpen = $derived($activePanel === "display-setting");
 const defaultHue = getDefaultHue();
 let slider = $state<HTMLInputElement | undefined>();
-let showStars = $state(!document.documentElement.hasAttribute("data-hide-stars"));
+let showStars = $state(getStarsVisible());
 
 function setStars(visible: boolean) {
 	showStars = visible;
-	document.documentElement.toggleAttribute("data-hide-stars", !visible);
-	if (visible) localStorage.removeItem("hideBannerStars");
-	else localStorage.setItem("hideBannerStars", "true");
+	setStarsVisible(visible);
+}
+
+// 初期表示では、読み込めなかった保存値を既定値で上書きしない。
+function changeHue(value: number) {
+	hue = value;
+	setHue(value);
 }
 
 // 既定の色ではリセットしても何も変わらないので、ボタンは invisible で Tab 順からも外す
 // (transition-all で、消えるときも visibility をフェードの終わりまで保つ)。
 // 押すと自分が隠れてフォーカスの行き先がなくなるため、キーボードで押したときはスライダーへ移す
 function resetHue(event: MouseEvent) {
-	hue = getDefaultHue();
+	changeHue(defaultHue);
 	if (document.activeElement === event.currentTarget) {
 		slider?.focus();
 	}
 }
-
-// スライダーの値が変わるたびに CSS 変数へ反映する。
-// 旧 `$: if (hue || hue === 0)` のガードは hue が数値である限り常に真なので落とした。
-$effect(() => {
-	setHue(hue);
-});
 </script>
 
 <div id="display-setting" inert={!panelOpen} class={[
@@ -72,8 +77,9 @@ $effect(() => {
         </div>
     </div>
     <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded-sm select-none">
-        <input aria-label={i18n(I18nKey.themeColor, locale)} type="range" min="0" max="360" bind:value={hue}
-               class="slider" id="colorSlider" step="5" style="width: 100%" bind:this={slider}>
+        <input aria-label={i18n(I18nKey.themeColor, locale)} type="range" min="0" max={HUE_MAX} step={HUE_STEP} value={hue}
+               oninput={(event) => changeHue(event.currentTarget.valueAsNumber)}
+               class="slider" id="colorSlider" style="width: 100%" bind:this={slider}>
     </div>
     {#if hasBanner}
         <label class="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-[var(--line-divider)] pt-2 text-sm font-medium text-90">

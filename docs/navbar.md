@@ -26,6 +26,12 @@ The navbar's height (`h-[4.5rem]`) also sets where `#banner-credit` is hidden at
 
 Below `lg`, the link includes the space around the label. Each tap target is 44px high and 44px wide. Width drops to 38px below 375px and 32px below 360px to keep the targets separate from the title and search.
 
+## Display preferences
+
+[Layout.astro](../src/layouts/Layout.astro) reads `theme`, `hue` and `hideBannerStars` independently before the first paint. Missing, unreadable or invalid values fall back to the system color scheme, the configured hue and visible stars, respectively. The slider and the initial color use the same step size.
+
+The navbar reads the current choices from the root element. [The settings helpers](../src/utils/setting-utils.ts) apply each user edit before trying to save it. Loading a page and following a system color change never write preferences. Swup keeps unsaved choices within the current document. A reload or language change reads storage again.
+
 ## Opening and closing the float panels
 
 The menu, display settings, search and theme picker share `activePanel` in [navbar-panels.ts](../src/components/navbar-panels.ts). Its value is the open panel's ID or `null`. Astro renders the menu and the two static switches. The Svelte islands render their own panels from the same state. Keep the display settings island directly after its button so the next Tab reaches the settings before the theme switch opens its picker.

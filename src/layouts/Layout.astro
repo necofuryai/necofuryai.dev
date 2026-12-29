@@ -10,14 +10,17 @@ import "../styles/variables.css";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import { getLocale } from "@i18n/translation";
-import { profileConfig, siteConfig } from "@/config";
+import { expressiveCodeConfig, profileConfig, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_EXTEND,
 	BANNER_HEIGHT_HOME,
 	DARK_MODE,
+	DARK_MODE_QUERY,
 	DEFAULT_THEME,
+	HUE_MAX,
+	HUE_STEP,
 	LIGHT_MODE,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 	PAGE_WIDTH,
@@ -130,6 +133,7 @@ const gaInlineScript = gaMeasurementId
 
 <!DOCTYPE html>
 <html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
+	  data-theme={expressiveCodeConfig.theme}
 	  data-overlayscrollbars-initialize
 >
 	<head>
@@ -193,29 +197,35 @@ const gaInlineScript = gaMeasurementId
 			/>
 		))}
 
-		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
-			switch (theme) {
-				case LIGHT_MODE:
-					document.documentElement.classList.remove('dark');
-					break
-				case DARK_MODE:
-					document.documentElement.classList.add('dark');
-					break
-				case AUTO_MODE:
-					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-						document.documentElement.classList.add('dark');
-					} else {
-						document.documentElement.classList.remove('dark');
-					}
+		<!-- Read once before paint. Swup keeps the current document's choices
+		     even if the browser could not save them. -->
+		<script is:inline data-swup-ignore-script define:vars={{
+			DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, DARK_MODE_QUERY,
+			configHue, HUE_STEP, HUE_MAX, BANNER_HEIGHT_EXTEND,
+		}}>
+			function readSetting(key) {
+				try {
+					return localStorage.getItem(key);
+				} catch {
+					return null;
+				}
 			}
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
-			document.documentElement.style.setProperty('--hue', hue);
-			document.documentElement.toggleAttribute('data-hide-stars', localStorage.getItem('hideBannerStars') === 'true');
+			const root = document.documentElement;
+			const storedTheme = readSetting('theme');
+			const theme = [LIGHT_MODE, DARK_MODE, AUTO_MODE].includes(storedTheme)
+				? storedTheme : DEFAULT_THEME;
+			root.dataset.colorMode = theme;
+			root.classList.toggle('dark', theme === DARK_MODE ||
+				(theme === AUTO_MODE && window.matchMedia(DARK_MODE_QUERY).matches));
+
+			// Match the slider's rounding before Svelte mounts. Zero is a valid hue.
+			const rawHue = readSetting('hue');
+			const storedHue = rawHue && /^\d+$/.test(rawHue) ? Number(rawHue) : null;
+			const hue = storedHue !== null && storedHue <= HUE_MAX
+				? Math.round(storedHue / HUE_STEP) * HUE_STEP : configHue;
+			root.style.setProperty('--hue', String(hue));
+			root.toggleAttribute('data-hide-stars', readSetting('hideBannerStars') === 'true');
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
 			let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
@@ -345,7 +355,6 @@ import {
 	BANNER_HEIGHT_HOME,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT
 } from "../constants/constants";
-import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
 import {localizedPath, pathsEqual, url} from "../utils/url-utils";
 
 /* Preload fonts */
@@ -393,15 +402,6 @@ function disableAnimation() {
 */
 
 const bannerEnabled = !!document.getElementById('banner-wrapper')
-
-function loadTheme() {
-	const theme = getStoredTheme()
-	setTheme(theme)
-}
-
-function loadHue() {
-	setHue(getHue())
-}
 
 function initCustomScrollbar() {
 	const bodyElement = document.querySelector('body');
@@ -482,13 +482,10 @@ function showBanner() {
 
 function init() {
 	// disableAnimation()()		// TODO
-	loadTheme();
-	loadHue();
 	initCustomScrollbar();
 	showBanner();
 }
 
-/* Load settings when entering the site */
 init();
 
 const setup = () => {

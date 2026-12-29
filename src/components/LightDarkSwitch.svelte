@@ -3,11 +3,7 @@ import { AUTO_MODE, DARK_MODE, LIGHT_MODE } from "@constants/constants.ts";
 import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
-import {
-	applyThemeToDocument,
-	getStoredTheme,
-	setTheme,
-} from "@utils/setting-utils.ts";
+import { getTheme, setTheme, watchSystemTheme } from "@utils/setting-utils";
 import { onMount } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
 import type { LIGHT_DARK_MODE } from "@/types/config.ts";
@@ -22,27 +18,12 @@ let {
 	$props();
 
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
-let mode = $state<LIGHT_DARK_MODE>(AUTO_MODE);
+let mode = $state(getTheme());
 const desktop = new MediaQuery(DESKTOP_QUERY);
 const panelOpen = $derived($activePanel === "light-dark-panel");
 let schemeSwitchButton = $state<HTMLButtonElement | undefined>();
 
-onMount(() => {
-	mode = getStoredTheme();
-	const darkModePreference = window.matchMedia("(prefers-color-scheme: dark)");
-	const changeThemeWhenSchemeChanged: Parameters<
-		typeof darkModePreference.addEventListener<"change">
-	>[1] = (_e) => {
-		applyThemeToDocument(mode);
-	};
-	darkModePreference.addEventListener("change", changeThemeWhenSchemeChanged);
-	return () => {
-		darkModePreference.removeEventListener(
-			"change",
-			changeThemeWhenSchemeChanged,
-		);
-	};
-});
+onMount(watchSystemTheme);
 
 function switchScheme(newMode: LIGHT_DARK_MODE) {
 	mode = newMode;
