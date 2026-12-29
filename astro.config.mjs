@@ -32,6 +32,7 @@ import {
 	remarkBlockDirectives,
 } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
+import { remarkMermaid } from "./src/plugins/remark-mermaid.mjs";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 
 // The English feed lists every published translation, excluding Japanese
@@ -216,6 +217,7 @@ export default defineConfig({
 					parseDirectiveNode,
 					{ githubCardFormat: 1, codeCopyFormat: 1, listFormat: 1 },
 				],
+				[remarkMermaid, { mermaidFormat: 1 }],
 			],
 			rehypePlugins: [
 				rehypeKatex,

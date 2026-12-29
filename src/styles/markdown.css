@@ -134,6 +134,73 @@
         }
     }
 
+    .mermaid-diagram {
+        --zoom-width: 7.5rem;
+        margin-block: 1.5rem;
+        border: 1px solid var(--line-divider);
+        border-radius: 1rem;
+
+        > .article-figure {
+            background: #f8fafc;
+            border-radius: 1rem 1rem 0 0;
+            margin: 0;
+            padding: 1rem 0.75rem 0.75rem;
+            break-inside: avoid;
+            @media screen {
+                html.dark & {
+                    background: #0f141c;
+                }
+            }
+            > .figure-zoom {
+                inset: calc(100% + 1px) 0 auto auto;
+                width: var(--zoom-width);
+                padding-inline: 0.25rem;
+                border-radius: 0 0 1rem 0;
+                font-size: 0.875rem;
+                outline-offset: -3px;
+            }
+        }
+        &:has(.figure-zoom) > details > summary {
+            margin-inline-end: var(--zoom-width);
+            border-end-end-radius: 0;
+        }
+        &:has(> details[open]) :is(.figure-zoom, summary) {
+            border-radius: 0;
+        }
+        > details {
+            border-top: 1px solid var(--line-divider);
+            > summary {
+                @apply cursor-pointer px-4 py-2 text-sm font-medium text-[var(--primary-text)];
+                min-height: 44px;
+                line-height: 1.75rem;
+                border-radius: 0 0 1rem 1rem;
+                &:hover {
+                    background: var(--btn-plain-bg-hover);
+                }
+                &:focus-visible {
+                    outline: 2px solid currentColor;
+                    outline-offset: -3px;
+                }
+            }
+            > .expressive-code {
+                margin: 0.5rem;
+            }
+        }
+        /* PhotoSwipe adds a keyboard button after each image. Hide the
+           inactive theme's button together with the image, even after Swup. */
+        @media screen {
+            html:not(.dark) & :is(.mermaid-dark, .mermaid-dark + .figure-zoom),
+            html.dark & :is(.mermaid-light, .mermaid-light + .figure-zoom) {
+                display: none;
+            }
+        }
+        @media print {
+            .mermaid-dark, .figure-zoom, > details {
+                display: none;
+            }
+        }
+    }
+
     .article-image-grid {
         container-type: inline-size;
         display: flex;
@@ -188,10 +255,12 @@
             overflow-wrap: anywhere;
         }
         > .figure-zoom {
-            @apply absolute top-2 start-2 min-h-[44px] rounded-lg px-3 font-medium
-                outline-2 outline-[var(--primary-text)];
+            @apply absolute top-2 start-2 min-h-[44px] rounded-lg px-3 font-medium;
+            &:focus-visible {
+                @apply outline-2 outline-[var(--primary-text)];
+            }
         }
-        > .figure-zoom:not(:focus-visible) {
+        &:not(.mermaid-diagram > *) > .figure-zoom:not(:focus-visible) {
             @apply sr-only;
         }
     }

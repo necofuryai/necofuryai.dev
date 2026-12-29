@@ -28,7 +28,7 @@ export function remarkBlockDirectives() {
 	extensions.push({ flow });
 }
 
-function contentLocale(file) {
+export function contentLocale(file) {
 	const lang = file.data.astro.frontmatter.lang;
 	const english = lang
 		? /^en(?:$|[-_])/i.test(lang)
