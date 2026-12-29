@@ -224,6 +224,43 @@ test("English TOC fits a narrow dark viewport and hands off to the wide TOC on r
 	await expect(panel).toBeVisible();
 });
 
+test("the wide TOC indicator follows the same section across resizes without scrolling", async ({
+	page,
+}) => {
+	await serveArticle(page);
+	await page.setViewportSize({ width: 1535, height: 840 });
+	await page.goto(`/en${articlePath}`);
+	await expect(page.locator(".toc-trigger")).toBeVisible();
+	const active = page.locator('#toc a[href="#Section-4"]');
+	// Keep the same section in view so no intersection change can mask a
+	// stale measurement. The link wraps only at the narrower sidebar width.
+	await active.locator(".text-50").evaluate((label) => {
+		label.textContent = "Comparing cold and warm starts";
+	});
+	await page.locator("#Section-4").evaluate((heading) => {
+		const section = heading.closest("section");
+		if (!section) throw new Error("Missing section");
+		section.style.minHeight = "150vh";
+		section.scrollIntoView({ block: "center", behavior: "instant" });
+	});
+	await expect(active).toHaveClass(/\bvisible\b/);
+	await expect(active).toBeHidden();
+
+	const indicator = page.locator("#active-indicator");
+	for (const width of [1536, 2048]) {
+		await page.setViewportSize({ width, height: 840 });
+		await expect(active).toBeInViewport({ ratio: 1 });
+		const link = await active.boundingBox();
+		if (!link) throw new Error("Missing TOC link");
+		await expect
+			.poll(async () => {
+				const box = await indicator.boundingBox();
+				return box && [box.y, box.height];
+			})
+			.toEqual([link.y, link.height]);
+	}
+});
+
 test("the floating TOC remembers a fragment below the scroll margin at the end of a post", async ({
 	page,
 }) => {
