@@ -16,6 +16,7 @@ import {
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 } from "../constants/constants";
 import { getLocale } from "../i18n/translation";
+import katexStyles from "../styles/markdown/katex.css?url";
 import type { OgImageSource } from "../utils/url-utils";
 import Layout from "./Layout.astro";
 
@@ -24,6 +25,7 @@ interface Props {
 	banner?: string;
 	description?: string;
 	hasEnglish?: boolean;
+	hasKatex?: boolean;
 	setOGTypeArticle?: boolean;
 	headings?: MarkdownHeading[];
 	image?: OgImageSource;
@@ -56,7 +58,10 @@ const mainPanelTop = siteConfig.banner.enable
 
 <Layout title={title} banner={banner} description={description} hasEnglish={hasEnglish} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
 
-<slot slot="head" name="head"></slot>
+<Fragment slot="head">
+    {Astro.props.hasKatex && <link rel="stylesheet" href={katexStyles} data-katex />}
+    <slot name="head" />
+</Fragment>
 
 <a id="skip-to-content" href="#swup-container" data-no-swup
    class="fixed top-0 z-[60] -translate-y-[200%] focus:translate-y-[5.25rem] transition-none

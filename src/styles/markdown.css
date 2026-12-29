@@ -365,13 +365,5 @@
         p:before, p:after {
             @apply content-none;
         }
-
     }
-
-    .katex-display-container {
-        max-width: 100%;
-        overflow-x: auto;
-        margin: 1em 0;
-    }
-    
 }

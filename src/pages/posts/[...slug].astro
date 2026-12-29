@@ -45,7 +45,8 @@ const jsonLd = {
 	image: resolveOgImageUrl(image, Astro.site),
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}>
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}
+    hasKatex={remarkPluginFrontmatter.hasKatex}>
     <JsonLd slot="head" data={jsonLd} />
     {fallback && <p class="card-base mb-4 px-6 py-4">This post is currently available in Japanese only.</p>}
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">

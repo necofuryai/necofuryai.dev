@@ -25,6 +25,7 @@ import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badg
 import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { rehypeFeedImages } from "./src/plugins/rehype-feed-images.mjs";
+import { rehypeKatexStyles } from "./src/plugins/rehype-katex-styles.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
 import { rehypeTables } from "./src/plugins/rehype-tables.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
@@ -223,6 +224,7 @@ export default defineConfig({
 			rehypePlugins: [
 				[rehypeTables, { tableFormat: 1 }],
 				rehypeKatex,
+				[rehypeKatexStyles, { katexFormat: 1 }],
 				rehypeSlug,
 				rehypeBitAnchors,
 				[rehypeFeedImages, { imageFormat: 2 }],

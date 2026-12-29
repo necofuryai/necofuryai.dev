@@ -23,6 +23,12 @@ The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits i
 
 Markdown images resolve relative to each manuscript, including translations and posts with custom slugs. [The image plugin](../src/plugins/rehype-feed-images.mjs) marks local images with their index in Astro's collected paths. For entries with images, the RSS endpoint uses `experimental_AstroContainer` at build time to match those paths to the optimized URLs in the rendered HTML. When upgrading Astro, check that the indices still match and the feeds use the same images as the published pages.
 
+## Math styles
+
+The [KaTeX plugin](../src/plugins/rehype-katex-styles.mjs) records whether the rendered Markdown contains inline or display math. When rendering a new Markdown page, pass `remarkPluginFrontmatter.hasKatex` from the displayed entry to [MainGridLayout](../src/layouts/MainGridLayout.astro). An English fallback uses the Japanese entry's flag. A Bits list checks every rendered thread, including collapsed parts.
+
+Keep the [math stylesheet](../src/styles/markdown/katex.css) separate from the global CSS. Its link in the document head works without JavaScript and follows Swup visits. Article cards and other lists showing only excerpts do not need it.
+
 ## Article series
 
 Use the [series fields](../CONTRIBUTING.md#記事をシリーズにまとめる) in Japanese originals. English pages reuse the same IDs and part numbers. They show the shared `titleEn` when supplied, otherwise the Japanese series title. An untranslated installment links to its English fallback route and carries the “Japanese only” label.

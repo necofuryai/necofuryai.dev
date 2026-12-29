@@ -1,4 +1,5 @@
 ---
+import { render } from "astro:content";
 import BitCard from "@components/bits/BitCard.astro";
 import BitFilters from "@components/bits/BitFilters.svelte";
 import ContentTabs from "@components/ContentTabs.astro";
@@ -14,15 +15,20 @@ const locale = getLocale(Astro.url);
 const text = bitText[locale];
 const chronological = await getSortedBits(locale);
 const latest = chronological.find(entry => !entry.data.draft);
-const bits = chronological.map((entry, dateOrder) => ({ entry, dateOrder }))
-	.sort((a, b) => compareBitOrder(a.entry.data, b.entry.data, "newest"));
+// Share the render result with BitCard. Even collapsed parts need the
+// stylesheet when the reader expands them without another page load.
+const bits = await Promise.all(chronological.map(async (entry, dateOrder) => ({
+	entry, dateOrder, rendered: await render(entry),
+})));
+bits.sort((a, b) => compareBitOrder(a.entry.data, b.entry.data, "newest"));
+const hasKatex = bits.some(({ rendered }) => rendered.remarkPluginFrontmatter.hasKatex);
 ---
 
-<MainGridLayout title={text.title}>
+<MainGridLayout title={text.title} hasKatex={hasKatex}>
 	<ContentTabs active="bits" />
 	<BitFilters client:load locale={locale} icons={reactionIcons}>
-		{bits.length ? bits.map(({ entry, dateOrder }) => (
-			<BitCard entry={entry} dateOrder={dateOrder} latest={entry === latest} />
+		{bits.length ? bits.map(({ entry, dateOrder, rendered }) => (
+			<BitCard entry={entry} dateOrder={dateOrder} rendered={rendered} latest={entry === latest} />
 		)) : (
 			<div data-empty-bits class="card-base flex flex-col items-center gap-4 px-5 py-12 text-center">
 				<Icon name="material-symbols:forum-outline-rounded" class="text-4xl text-[var(--primary-text)]" aria-hidden="true" />
