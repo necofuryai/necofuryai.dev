@@ -18,6 +18,7 @@ bitId: ${randomUUID()}
 title: "${slug}"
 published: ${new Date().toISOString()}
 tags: []
+pinned: false
 draft: true
 ---
 

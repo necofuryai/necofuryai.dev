@@ -348,6 +348,69 @@ test("Bits reaction catalog lists only published originals and their unique tags
 	expect(catalog).toEqual(expect.arrayContaining(expected));
 });
 
+test("home links to the latest published Bits by date without duplicating the threads", async ({
+	page,
+}) => {
+	const published = bits
+		.flatMap(({ ja }) => (ja ? [ja.published.getTime()] : []))
+		.sort((a, b) => b - a);
+	for (const locale of locales) {
+		const path = locale === "ja" ? "/" : "/en/";
+		const response = await page.request.get(path, { maxRedirects: 0 });
+		expect(response.status(), path).toBe(200);
+		const actual = await page.evaluate(
+			(html) => {
+				const doc = new DOMParser().parseFromString(html, "text/html");
+				const section = doc.querySelector(
+					'main section[aria-labelledby="latest-bits-heading"]',
+				);
+				return {
+					sections: doc.querySelectorAll("main #latest-bits").length,
+					ignored: section?.hasAttribute("data-pagefind-ignore"),
+					cards: section?.querySelectorAll(
+						"article, [data-bit-reactions], [data-bit-part]",
+					).length,
+					links: Array.from(
+						doc.querySelectorAll("main #latest-bits a"),
+						(link) => ({
+							href: link.getAttribute("href"),
+							title: link.querySelector("[lang]")?.textContent?.trim(),
+							lang: link.querySelector("[lang]")?.getAttribute("lang"),
+							date: Date.parse(link.querySelector("time")?.dateTime ?? ""),
+							fallback: link
+								.querySelector("[lang] + span")
+								?.textContent?.trim(),
+						}),
+					),
+				};
+			},
+			await response.text(),
+		);
+		expect(actual.sections).toBe(published.length ? 1 : 0);
+		expect(actual.links.map((link) => link.date)).toEqual(
+			published.slice(0, 3),
+		);
+		if (!published.length) continue;
+		expect(actual.ignored).toBe(true);
+		expect(actual.cards).toBe(0);
+		expect(new Set(actual.links.map((link) => link.href)).size).toBe(
+			actual.links.length,
+		);
+		for (const link of actual.links) {
+			const bit = bits.find(
+				(bit) => bit.ja && bitUrl(bit.slug, locale).pathname === link.href,
+			);
+			const source = bit?.[locale] ?? bit?.ja;
+			expect(link.title).toBe(source?.title.trim());
+			expect(link.date).toBe(bit?.ja?.published.getTime());
+			expect(link.lang).toBe(source?.lang);
+			expect(link.fallback).toBe(
+				locale === "en" && !bit?.en ? "Japanese only" : undefined,
+			);
+		}
+	}
+});
+
 test("Bits indexes link to all published originals in the current locale", async ({
 	page,
 }) => {
@@ -355,34 +418,74 @@ test("Bits indexes link to all published originals in the current locale", async
 		const path = locale === "en" ? "/en/bits/" : "/bits/";
 		const response = await page.request.get(path, { maxRedirects: 0 });
 		expect(response.status(), path).toBe(200);
-		const { title, links, shareUrls, searchable, bitIds } = await page.evaluate(
-			(html) => {
-				const doc = new DOMParser().parseFromString(html, "text/html");
-				const hrefs = Array.from(
-					doc.querySelectorAll("main article[data-bit] > header h2 a[href]"),
-					(a) => a.getAttribute("href") ?? "",
-				).filter((href) => /^\/(?:en\/)?bits\/.+/.test(href));
-				return {
-					title: doc.querySelector("main h1")?.textContent?.trim(),
-					links: [...new Set(hrefs)],
-					bitIds: Array.from(
-						doc.querySelectorAll<HTMLElement>("main article[data-bit]"),
-						(card) => [card.dataset.bit, card.dataset.bitId],
-					),
-					shareUrls: Array.from(
-						doc.querySelectorAll<HTMLButtonElement>(
-							"main article[data-bit] button[data-share-url]",
+		const { title, links, shareUrls, searchable, bitIds, order } =
+			await page.evaluate(
+				(html) => {
+					const doc = new DOMParser().parseFromString(html, "text/html");
+					const hrefs = Array.from(
+						doc.querySelectorAll("main article[data-bit] > header h2 a[href]"),
+						(a) => a.getAttribute("href") ?? "",
+					).filter((href) => /^\/(?:en\/)?bits\/.+/.test(href));
+					return {
+						title: doc.querySelector("main h1")?.textContent?.trim(),
+						links: [...new Set(hrefs)],
+						order: Array.from(
+							doc.querySelectorAll<HTMLElement>("main article[data-bit]"),
+							(card) => ({
+								slug: card.dataset.bit,
+								pinned: card.hasAttribute("data-pinned"),
+								label: card
+									.querySelector("header [data-bit-pin]")
+									?.textContent?.trim(),
+								latest: card
+									.querySelector("header [data-bit-latest]")
+									?.textContent?.trim(),
+								date: Date.parse(
+									card.querySelector<HTMLTimeElement>("header time")
+										?.dateTime ?? "",
+								),
+							}),
 						),
-						(button) => button.dataset.shareUrl,
-					),
-					searchable: !!doc.querySelector("[data-pagefind-body]"),
-				};
-			},
-			await response.text(),
-		);
+						bitIds: Array.from(
+							doc.querySelectorAll<HTMLElement>("main article[data-bit]"),
+							(card) => [card.dataset.bit, card.dataset.bitId],
+						),
+						shareUrls: Array.from(
+							doc.querySelectorAll<HTMLButtonElement>(
+								"main article[data-bit] button[data-share-url]",
+							),
+							(button) => button.dataset.shareUrl,
+						),
+						searchable: !!doc.querySelector("[data-pagefind-body]"),
+					};
+				},
+				await response.text(),
+			);
 		expect(title, path).toBe(
 			locale === "en" ? "Bits" : "あたらしいインターネッツ",
 		);
+		const dates = bits.flatMap(({ ja }) =>
+			ja ? [{ pinned: ja.pinned, date: ja.published.getTime() }] : [],
+		);
+		const latest = Math.max(...dates.map((part) => part.date));
+		dates.sort(
+			(a, b) => Number(b.pinned) - Number(a.pinned) || b.date - a.date,
+		);
+		expect(order.map(({ pinned, date }) => ({ pinned, date }))).toEqual(dates);
+		expect(
+			order.filter((item) => item.latest).map((item) => item.date),
+		).toEqual(dates.length ? [latest] : []);
+		const originals = new Map(bits.map((bit) => [bit.slug, bit.ja]));
+		for (const item of order) {
+			const original = originals.get(item.slug ?? "");
+			expect(item.pinned).toBe(original?.pinned);
+			expect(item.date).toBe(original?.published.getTime());
+			expect(item.label).toBe(
+				item.pinned ? (locale === "ja" ? "固定" : "Pinned") : undefined,
+			);
+			if (item.latest)
+				expect(item.latest).toBe(locale === "ja" ? "最新" : "Latest");
+		}
 		expect(searchable, path).toBe(false);
 		expect(bitIds.sort(), path).toEqual(
 			bits

@@ -1,0 +1,88 @@
+---
+import { bitText } from "@i18n/bits";
+import { getLocale } from "@i18n/translation";
+import { getSortedBits } from "@utils/content-utils";
+import { getBitUrlBySlug, localizedPath } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+const locale = getLocale(Astro.url);
+const text = bitText[locale];
+// The home page always follows publication time, independent of list pins.
+const latest = (await getSortedBits(locale, false)).slice(0, 3);
+const date = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", {
+	timeZone: "Asia/Tokyo",
+	year: "numeric",
+	month: locale === "ja" ? "2-digit" : "short",
+	day: "2-digit",
+});
+---
+
+{latest.length > 0 && (
+	<section class="card-base mb-4 px-3 pb-3 pt-1.5 sm:px-4" aria-labelledby="latest-bits-heading" data-pagefind-ignore>
+		<header class="flex items-center justify-between gap-2">
+			<h2 id="latest-bits-heading" class="flex items-center gap-1.5 pl-2 text-lg font-bold text-90">
+				<Icon name="material-symbols:bolt-rounded" class="text-xl text-[var(--primary-text)]" aria-hidden="true" />
+				{text.latestBits}
+			</h2>
+			<a class="btn-plain min-h-[44px] gap-1 rounded-xl px-3 text-sm font-medium text-[var(--primary-text)]!" href={localizedPath("/bits/", locale)}>
+				{text.viewAll}
+				<Icon name="material-symbols:arrow-forward-rounded" class="text-lg" aria-hidden="true" />
+			</a>
+		</header>
+		<ol id="latest-bits">
+			{latest.map(({slug, data, hasEnglish}) => (
+				<li>
+					<a class="latest-link" href={getBitUrlBySlug(slug, locale)}>
+						<time datetime={data.published.toISOString()} class="text-sm tabular-nums text-75">{date.format(data.published)}</time>
+						<span class="min-w-0">
+							<span lang={data.lang} class="line-clamp-2 text-balance font-medium text-90 [overflow-wrap:anywhere]">{data.title}</span>
+							{locale === "en" && !hasEnglish && <span class="text-[length:max(0.75rem,12px)] text-75">Japanese only</span>}
+						</span>
+					</a>
+				</li>
+			))}
+		</ol>
+	</section>
+)}
+
+<style>
+	#latest-bits {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+	}
+	li + li {
+		border-inline-start: 1px dashed var(--line-divider);
+	}
+	.latest-link {
+		display: flex;
+		height: 100%;
+		min-height: 44px;
+		flex-direction: column;
+		gap: 0.25rem;
+		border-radius: 0.75rem;
+		padding: 0.5rem 0.875rem;
+	}
+	.latest-link:hover {
+		background: var(--btn-plain-bg-hover);
+	}
+	a:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: -2px;
+	}
+	@media (width < 48rem) {
+		#latest-bits {
+			grid-auto-flow: row;
+		}
+		li + li {
+			border-inline-start: 0;
+			border-top: 1px dashed var(--line-divider);
+		}
+		.latest-link {
+			flex-direction: row;
+			align-items: center;
+			gap: 0.75rem;
+		}
+		time { flex: none; }
+	}
+</style>

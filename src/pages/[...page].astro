@@ -1,4 +1,5 @@
 ---
+import LatestBits from "@components/bits/LatestBits.astro";
 import ContentTabs from "@components/ContentTabs.astro";
 import EmptyPosts from "@components/posts/EmptyPosts.astro";
 import PostPage from "@components/posts/PostPage.astro";
@@ -34,6 +35,7 @@ const description = locale === "en"
     <!-- 記事一覧に視覚的な見出しはないため、スクリーンリーダー向けの h1 のみ置く -->
     <h1 class="sr-only">{siteConfig.title}</h1>
     <ContentTabs active="posts" />
+    {isHome && <LatestBits />}
     {len === 0 ? <EmptyPosts /> : (
         <>
             <PostPage page={page} />

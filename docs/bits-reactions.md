@@ -26,6 +26,8 @@ Open `/bits/` or `/en/bits/` on the local HTTPS server with at least one publish
 
 The [list](../src/components/bits/BitFilters.svelte) fetches one batch for the visible page. With `?sort=popular`, it requests a ranked page first, then loads the matching counts and selections. A change to a reaction refreshes that ranking. Switching the tag display order alone does not change the ranking. Ordinary posts, drafts and builds without `PUBLIC_BITS_REACTIONS=true` make no reaction requests.
 
+Pins affect only newest-first order, including the fallback when ranking fails. The list applies pins after filtering and before pagination, so the batch includes only visible threads. Neither the Worker catalog nor the ranking uses the pin flag.
+
 If the API fails or the returned IDs disagree with the static page, the list removes the controls and offers a retry. It keeps the tags and page, falling back from reaction order to newest first. A retry reloads reactions without changing the current date order. Reading, expanding threads and sharing remain available. The [client](../src/utils/bit-reactions.ts) never fills missing counts with zeros.
 
 The browser tests in [bit-reactions.spec.ts](../tests/ui/bit-reactions.spec.ts) and [bit-ranking.spec.ts](../tests/ui/bit-ranking.spec.ts) supply local fixtures on the static preview, even when no Bits have been published. Use `pnpm dev:worker` to check the real cookie exchange and database.

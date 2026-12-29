@@ -18,6 +18,8 @@ type Card = {
 	element: HTMLElement;
 	tags: string[];
 	published: number;
+	pinned: boolean;
+	dateOrder: number;
 	id: string;
 	target: HTMLElement | null;
 };
@@ -46,7 +48,7 @@ const loaded = $derived(result?.query === query ? result : undefined);
 const visible = $derived(loaded?.page ?? matches.slice(start, start + PAGE_SIZE));
 const bars = new Map<Card, ReturnType<typeof mount>>();
 
-function prepareCard(element: HTMLElement): Card {
+function prepareCard(element: HTMLElement, index: number): Card {
 	// Keep the whole thread in static HTML for readers without JavaScript.
 	const details = element.querySelector<HTMLDetailsElement>("details[data-thread][hidden]");
 	if (details) {
@@ -64,6 +66,8 @@ function prepareCard(element: HTMLElement): Card {
 		target: element.querySelector<HTMLElement>("footer [data-bit-reactions]"),
 		tags: JSON.parse(element.dataset.tags ?? "[]"),
 		published: Date.parse(element.querySelector("time")?.dateTime ?? ""),
+		pinned: element.hasAttribute("data-pinned"),
+		dateOrder: Number(element.dataset.dateOrder ?? index),
 	};
 }
 

@@ -16,14 +16,16 @@ import ReactionBar from "./ReactionBar.svelte";
 interface Props {
 	entry: LocalizedBit;
 	detail?: boolean;
+	latest?: boolean;
+	dateOrder?: number;
 	rendered?: Awaited<ReturnType<typeof render>>;
 }
 
-const { entry, detail = false } = Astro.props;
+const { entry, detail = false, latest = false } = Astro.props;
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
 const { Content, remarkPluginFrontmatter } = Astro.props.rendered ?? await render(entry);
-const { title, published, lang, promotion } = entry.data;
+const { title, published, lang, promotion, pinned } = entry.data;
 const fallback = locale === "en" && !entry.hasEnglish;
 const searchable = detail && !fallback && !entry.data.draft;
 const reactions = !entry.data.draft && import.meta.env.PUBLIC_BITS_REACTIONS === "true";
@@ -41,14 +43,29 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 ---
 
 <article data-bit={entry.slug} data-bit-id={entry.data.draft ? undefined : entry.data.bitId} data-tags={JSON.stringify(tags)}
+	data-pinned={pinned ? "" : undefined} data-date-order={Astro.props.dateOrder}
 	class="card-base relative px-5 py-6 [overflow-wrap:anywhere] sm:px-9 sm:py-7">
 	<header class="mb-4">
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-75">
-			<div class="bit-author flex items-center gap-2 font-medium">
-				{profileConfig.avatar && (
-					<ImageWrapper src={profileConfig.avatar} alt="" class="size-7 shrink-0 rounded-full" />
+			<div class="flex flex-wrap items-center gap-2">
+				<div class="bit-author flex items-center gap-2 font-medium">
+					{profileConfig.avatar && (
+						<ImageWrapper src={profileConfig.avatar} alt="" class="size-7 shrink-0 rounded-full" />
+					)}
+					{profileConfig.name}
+				</div>
+				{pinned && (
+					<span class="static-label gap-1 text-[length:max(0.75rem,12px)]" data-bit-pin data-pagefind-ignore>
+						<Icon name="material-symbols:keep-rounded" class="text-base" aria-hidden="true" />
+						{text.pinned}
+					</span>
 				)}
-				{profileConfig.name}
+				{latest && (
+					<span class="inline-flex items-center gap-1 text-sm font-bold text-[var(--primary-text)]" data-bit-latest data-pagefind-ignore>
+						<Icon name="material-symbols:bolt-rounded" class="text-lg" aria-hidden="true" />
+						{text.latest}
+					</span>
+				)}
 			</div>
 			<time datetime={published.toISOString()} class="tabular-nums">{date} JST</time>
 		</div>

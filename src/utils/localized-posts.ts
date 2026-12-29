@@ -56,6 +56,7 @@ export function localizedBits(
 ) {
 	return localizedEntries(bits, locale, includeDrafts, (original) => ({
 		bitId: original.data.bitId,
+		pinned: original.data.pinned,
 	}));
 }
 

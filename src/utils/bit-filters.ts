@@ -60,9 +60,31 @@ export function bitTags(
 	);
 }
 
-export function filterBits<
-	T extends { tags: readonly string[]; published: number },
->(items: readonly T[], filters: BitFilters): T[] {
+type BitOrder = {
+	published: Date | number;
+	pinned?: boolean;
+	dateOrder?: number;
+};
+
+// Use the same comparison for Astro's initial list and Svelte's filtered
+// pages. Popular order comes from the Worker, without any pin adjustment.
+export function compareBitOrder(
+	a: BitOrder,
+	b: BitOrder,
+	sort: BitFilters["sort"],
+) {
+	if (sort === "newest" && !!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+	const difference = b.published.valueOf() - a.published.valueOf();
+	if (difference) return sort === "oldest" ? -difference : difference;
+	// Astro's initial HTML already puts pins first. Restore the original tie
+	// order when the reader switches to oldest first.
+	return (a.dateOrder ?? 0) - (b.dateOrder ?? 0);
+}
+
+export function filterBits<T extends BitOrder & { tags: readonly string[] }>(
+	items: readonly T[],
+	filters: BitFilters,
+): T[] {
 	const { tags, match, sort } = filters;
 	const matches = items.filter((item) => {
 		if (!tags.length) return true;
@@ -72,7 +94,5 @@ export function filterBits<
 	});
 	// The Worker ranks the entire filtered set for popular. Until that page
 	// arrives, keep a readable date-ordered fallback.
-	return matches.sort((a, b) =>
-		sort === "oldest" ? a.published - b.published : b.published - a.published,
-	);
+	return matches.sort((a, b) => compareBitOrder(a, b, sort));
 }

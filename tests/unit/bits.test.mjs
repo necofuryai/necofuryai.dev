@@ -50,12 +50,15 @@ test("Bits require a stable UUID, a nonempty title, a date and valid tags", () =
 		{ title: "  " },
 		{ tags: [" "] },
 		{ draft: "false" },
+		{ pinned: "true" },
+		{ pinned: 1 },
 		{ slug: "other" },
 	]) {
 		assert.throws(() => bit("one", invalid));
 	}
 	assert.deepEqual(bit("one").data.tags, []);
 	assert.equal(bit("one").data.draft, false);
+	assert.equal(bit("one").data.pinned, false);
 });
 
 test("only translations of the same Bit share an ID, even if drafts load first", () => {
@@ -117,6 +120,28 @@ test("translations use original IDs, tags and timestamps, preserving the chosen 
 	assert.equal(en[1].data.promotion, true);
 	assert.equal(en[1].body, translated.body);
 	assert.deepEqual(translated.data.tags, ["Other"]);
+});
+
+test("only Japanese originals set pins and they do not reorder the latest feed", () => {
+	const entries = [
+		bit("old", { pinned: true }),
+		bit("en/old", { pinned: false }),
+		bit("new", { bitId: secondId, published: new Date("2026-03-01") }),
+		bit("en/new", { bitId: secondId, pinned: true }),
+		bit("hidden", { pinned: true, draft: true }),
+		bit("en/hidden"),
+		bit("en/orphan", { pinned: true }),
+	];
+	for (const locale of ["ja", "en"]) {
+		const list = localizedBits(entries, locale, false);
+		assert.deepEqual(
+			list.map((item) => [item.slug, item.data.pinned]),
+			[
+				["new", false],
+				["old", true],
+			],
+		);
+	}
 });
 
 test("draft originals hide both versions and draft or missing translations fall back", () => {

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
 	bitSearch,
 	bitTags,
+	compareBitOrder,
 	filterBits,
 	parseBitFilters,
 } from "../../src/utils/bit-filters.ts";
@@ -113,4 +114,68 @@ test("Bits retain input order on date ties and leave pagination to the caller", 
 		"other",
 	]);
 	assert.deepEqual(ids("?tag=Go&sort=oldest"), ["go", "both"]);
+});
+
+test("only newest order prioritizes matching pins before pagination", () => {
+	const items = Object.freeze([
+		{ id: "new", tags: ["Go"], published: 500 },
+		{ id: "pin", tags: ["Go", "AWS"], published: 300, pinned: true },
+		{ id: "regular", tags: ["Go"], published: 400, pinned: false },
+		{ id: "older-pin", tags: ["AWS"], published: 200, pinned: true },
+		{ id: "first", tags: ["AWS"], published: 100 },
+	]);
+	const ordered = (search) =>
+		filterBits(items, parseBitFilters(search)).map((bit) => bit.id);
+	assert.deepEqual(ordered(""), [
+		"pin",
+		"older-pin",
+		"new",
+		"regular",
+		"first",
+	]);
+	assert.deepEqual(ordered("?tag=Go&page=2"), ["pin", "new", "regular"]);
+	assert.deepEqual(ordered("?tag=AWS&tag=Go&match=all"), ["pin"]);
+	assert.deepEqual(ordered("?tag=missing"), []);
+	assert.deepEqual(ordered("?sort=oldest"), [
+		"first",
+		"older-pin",
+		"pin",
+		"regular",
+		"new",
+	]);
+	assert.deepEqual(ordered("?sort=popular"), [
+		"new",
+		"regular",
+		"pin",
+		"older-pin",
+		"first",
+	]);
+	assert.equal(items[0].id, "new");
+});
+
+test("the build and the browser agree on pin priority with equal timestamps", () => {
+	const items = [
+		{ id: "regular", tags: [], published: new Date(10) },
+		{ id: "first-pin", tags: [], published: new Date(10), pinned: true },
+		{ id: "second-pin", tags: [], published: new Date(10), pinned: true },
+		{ id: "older", tags: [], published: new Date(5), pinned: true },
+	];
+	const initial = items.toSorted((a, b) => compareBitOrder(a, b, "newest"));
+	assert.deepEqual(
+		initial.map((bit) => bit.id),
+		["first-pin", "second-pin", "older", "regular"],
+	);
+	const cards = initial.map((bit) => ({
+		...bit,
+		dateOrder: items.indexOf(bit),
+		published: bit.published.getTime(),
+	}));
+	assert.deepEqual(
+		filterBits(cards, parseBitFilters("")).map((bit) => bit.id),
+		initial.map((bit) => bit.id),
+	);
+	assert.deepEqual(
+		filterBits(cards, parseBitFilters("?sort=oldest")).map((bit) => bit.id),
+		["older", "regular", "first-pin", "second-pin"],
+	);
 });

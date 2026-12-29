@@ -61,7 +61,13 @@ export async function mockUrlCopy(page: Page) {
 
 // Keep the real filter, sharing and reaction controls. Only replace the
 // manuscripts in the static slot so the suite also works on an empty blog.
-export async function sampleList(page: Page, { reactions = false } = {}) {
+export async function sampleList(
+	page: Page,
+	{
+		reactions = false,
+		pinned = [],
+	}: { reactions?: boolean; pinned?: number[] } = {},
+) {
 	await page.route(
 		(url) =>
 			(url.hostname === "127.0.0.1" || url.hostname === "localhost") &&
@@ -73,7 +79,7 @@ export async function sampleList(page: Page, { reactions = false } = {}) {
 					[["Go", "AWS"], ["AWS"], ["C++", "Go"], ["日本語 & #1"]][index] ?? [];
 				const date = new Date(Date.UTC(2026, 11, 20 - index)).toISOString();
 				return `<article class="card-base relative px-5 py-6 sm:px-9 sm:py-7"
-					data-bit="b${index}" data-bit-id="${bitId(index)}" data-tags='${JSON.stringify(tags)}'>
+					data-bit="b${index}" data-bit-id="${bitId(index)}" data-tags='${JSON.stringify(tags)}'${pinned.includes(index) ? " data-pinned" : ""}>
 					<header><time datetime="${date}">${date.slice(0, 10)}</time>
 					<h2><a href="${pathname}b${index}/">Bit ${index}</a></h2></header>
 					<div class="bit-body"><div data-bit-part="1">First ${index} <a href="#note-${index}">脚注</a></div>
