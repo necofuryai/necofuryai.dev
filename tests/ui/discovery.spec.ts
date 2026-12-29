@@ -304,13 +304,12 @@ test("pages declare UTF-8 as the first element of head, inside the first 1024 by
 	}
 });
 
-test("only pages with rendered math load the KaTeX stylesheet", async ({
+test("Markdown and KaTeX styles load only on the routes that use them", async ({
 	page,
 	request,
 }) => {
-	// Inspect the actual CSS too: a global import would bundle KaTeX into
-	// a shared stylesheet even with no dedicated link in the head.
-	const containsKatex = new Map<string, boolean>();
+	// Check the CSS itself, since a global import can hide in a shared bundle.
+	const cache = new Map<string, string>();
 	const paths = new Set(cases.map(({ path }) => path));
 	for (const locale of locales) {
 		for (const post of posts)
@@ -321,11 +320,17 @@ test("only pages with rendered math load the KaTeX stylesheet", async ({
 	for (const path of paths) {
 		const response = await request.get(path);
 		expect(response.status(), path).toBe(200);
-		const { math, links } = await page.evaluate(
+		const { markdown, math, links, styles } = await page.evaluate(
 			(html) => {
 				const doc = new DOMParser().parseFromString(html, "text/html");
 				return {
+					// The Bits index imports BitCard even with an empty catalog.
+					markdown: !!doc.querySelector("main .custom-md, [data-empty-bits]"),
 					math: !!doc.querySelector(".custom-md .katex > .katex-mathml"),
+					styles: Array.from(
+						doc.head.querySelectorAll("style"),
+						(style) => style.textContent ?? "",
+					),
 					links: Array.from(
 						doc.head.querySelectorAll('link[rel="stylesheet"]'),
 						(link) => link.getAttribute("href"),
@@ -334,17 +339,23 @@ test("only pages with rendered math load the KaTeX stylesheet", async ({
 			},
 			await response.text(),
 		);
-		let count = 0;
 		for (const href of links) {
 			if (!href?.startsWith("/_astro/")) continue;
-			if (!containsKatex.has(href)) {
-				const css = await request.get(href);
-				expect(css.status(), href).toBe(200);
-				containsKatex.set(href, (await css.text()).includes("KaTeX_Main"));
+			let css = cache.get(href);
+			if (css === undefined) {
+				const response = await request.get(href);
+				expect(response.status(), href).toBe(200);
+				css = await response.text();
+				cache.set(href, css);
 			}
-			if (containsKatex.get(href)) count++;
+			styles.push(css);
 		}
-		expect(count, path).toBe(math ? 1 : 0);
+		const count = (marker: string) =>
+			styles.filter((css) => css.includes(marker)).length;
+		expect(count("KaTeX_Main"), path).toBe(math ? 1 : 0);
+		for (const marker of ["--tw-prose-body", ".article-steps", ".bdm-title"]) {
+			expect(count(marker), `${path} ${marker}`).toBe(markdown ? 1 : 0);
+		}
 	}
 });
 
