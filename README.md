@@ -26,8 +26,13 @@ necofuryai の技術ブログです。日々の開発で得た知見や技術メ
 
 ## Credits
 
-Built on [fuwari](https://github.com/saicaca/fuwari) by [saicaca](https://github.com/saicaca) (MIT License), imported at commit `6d39b0d`.
+Built on [Fuwari](https://github.com/saicaca/fuwari) by [saicaca](https://github.com/saicaca) (MIT License), imported at commit `6d39b0d`.
 
-The playlist preview controls, component organization, animated banner, and [code tabs](CONTRIBUTING.md#コード例をタブで切り替える) were inspired by [Firefly](https://github.com/CuteLeaf/Firefly) by [CuteLeaf](https://github.com/CuteLeaf).
+Thanks to [CuteLeaf](https://github.com/CuteLeaf) for [Firefly](https://github.com/CuteLeaf/Firefly). The theme inspired this site's component structure and the following features.
+
+- The playlist preview controls and animated stars on the banner
+- The floating table of contents, focus mode, [code tabs](CONTRIBUTING.md#コード例をタブで切り替える), and [article series navigation](CONTRIBUTING.md#記事をシリーズにまとめる)
+- [Fetching GitHub card metadata at build time](CONTRIBUTING.md#github-リポジトリをカードで紹介する)
+- [Pinned Bits](CONTRIBUTING.md#bits-を一覧の先頭に固定する) and the latest Bits on the home page
 
 The Claude Code skills in `.claude/skills/` are vendored from [cloudflare/skills](https://github.com/cloudflare/skills) by Cloudflare (Apache License 2.0).

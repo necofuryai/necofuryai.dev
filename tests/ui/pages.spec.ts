@@ -2058,6 +2058,53 @@ test("links use the readable --primary-text color in both themes", async ({
 	]);
 });
 
+test("footer distinguishes the base theme, design inspiration and illustrator", async ({
+	page,
+}) => {
+	for (const [path, width] of [
+		["/en/", 1280],
+		["/", 390],
+		["/en/", 320],
+	] as const) {
+		await page.setViewportSize({ width, height: 720 });
+		await page.goto(path, { waitUntil: "load" });
+		const footer = page.locator(".footer:visible");
+		const powered = footer.getByText("Powered by Astro & Fuwari", {
+			exact: true,
+		});
+		const inspired = footer.getByText("Inspired by Firefly", { exact: true });
+		const fuwari = powered.getByRole("link", { name: "Fuwari" });
+		await expect(fuwari).toHaveAttribute(
+			"href",
+			"https://github.com/saicaca/fuwari",
+		);
+		const firefly = inspired.getByRole("link", { name: "Firefly" });
+		await expect(firefly).toHaveAttribute(
+			"href",
+			"https://github.com/CuteLeaf/Firefly",
+		);
+		await expect(firefly).toHaveAttribute("rel", /\bnoopener\b/);
+		const separator = footer.getByText("·", { exact: true });
+		await expect(separator).toBeVisible({ visible: width === 1280 });
+		const [base, inspiration, artist] = await Promise.all(
+			[fuwari, firefly, footer.getByRole("link", { name: "こでびる" })].map(
+				(credit) =>
+					credit.evaluate((el) => {
+						const { top, bottom } = el.getBoundingClientRect();
+						return { top, bottom };
+					}),
+			),
+		);
+		if (width === 1280) expect(inspiration.top).toBe(base.top);
+		else expect(inspiration.top).toBeGreaterThanOrEqual(base.bottom);
+		expect(artist.top).toBeGreaterThanOrEqual(inspiration.bottom);
+		const privacy = footer.getByRole("link", {
+			name: /プライバシーポリシー|Privacy Policy/,
+		});
+		expect(await privacy.evaluate((el) => el.getClientRects().length)).toBe(1);
+	}
+});
+
 test("footer and profile links inside text keep an underline in both themes", async ({
 	page,
 }) => {
@@ -2783,9 +2830,10 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	await expect(page.locator("#navbar")).toHaveAttribute("lang", "ja");
 	await expect(page.locator("#sidebar")).toHaveAttribute("lang", "ja");
 	await expect(page.locator("#banner-credit")).toHaveAttribute("lang", "ja");
-	await expect(
-		page.locator(".footer").filter({ visible: true }).locator("[lang]"),
-	).toHaveAttribute("lang", "ja");
+	await expect(page.locator(".footer:visible > [lang]")).toHaveAttribute(
+		"lang",
+		"ja",
+	);
 
 	const homeLink = page.locator('#navbar a[aria-label="Home"]');
 	await Promise.all([
