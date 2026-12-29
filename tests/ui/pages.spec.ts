@@ -3150,6 +3150,28 @@ test("search finds About and posts only in the current language", async ({
 	}
 });
 
+test("the navbar follows the home breakpoint and stays reachable in landscape", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1024, height: 800 });
+	await page.goto("/en/");
+	await waitForSwup(page);
+	// Supply scroll room even when the post list is empty.
+	await page.locator("main").evaluate((el) => {
+		el.style.minHeight = "200vh";
+	});
+	await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+	const navbar = page.locator("#navbar-wrapper");
+	await page.setViewportSize({ width: 1023, height: 800 });
+	await expect(navbar).toHaveClass(/navbar-hidden/);
+	await page.setViewportSize({ width: 1024, height: 800 });
+	await expect(navbar).not.toHaveClass(/navbar-hidden/);
+	await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+	await page.setViewportSize({ width: 667, height: 320 });
+	await expect(navbar).not.toHaveClass(/navbar-hidden/);
+	await expect(page.locator("#nav-menu-switch")).toBeInViewport();
+});
+
 test("desktop home banner rules shift the grid and keep the sidebar sticky offset", async ({
 	page,
 }) => {

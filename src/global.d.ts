@@ -1,9 +1,8 @@
-import type { AstroIntegration } from "@swup/astro";
+import type { Swup } from "@swup/astro/client";
 
 declare global {
 	interface Window {
-		// type from '@swup/astro' is incorrect
-		swup: AstroIntegration;
+		swup?: Swup;
 		loadPagefind?: () => Promise<void>;
 		pagefind?: {
 			search: (

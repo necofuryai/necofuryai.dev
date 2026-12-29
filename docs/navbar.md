@@ -10,9 +10,11 @@ Keep `tabindex="-1"` on `body` too. OverlayScrollbars tests focus on a temporary
 
 ## Reduced motion
 
-Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. `Layout.astro` uses the same animation flag to decide whether to extend the page and hide the table of contents during navigation. `src/styles/transition.css` limits entrance effects and smooth table-of-contents scrolling to `no-preference`. Keep content visible and the table of contents usable even when an animation never starts or is cancelled.
+Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. [The transition hooks](../src/utils/swup-lifecycle.ts) use the same animation flag to decide whether to extend the page and hide the table of contents during navigation. `src/styles/transition.css` limits entrance effects and smooth table-of-contents scrolling to `no-preference`. Keep content visible and the table of contents usable even when an animation never starts or is cancelled.
 
 ## Layout
+
+[Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) releases its gallery before Swup replaces the article and binds to the new images on `page:view`. Keep the full viewer import deferred until someone opens an image.
 
 At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The page links sit between the site title and the language switch. The search field stays at `w-48` from `lg` and `w-60` from `xl`, so focusing it does not move the language switch or page links. Check the row at 1024px before adding a link or lengthening the site title.
 
