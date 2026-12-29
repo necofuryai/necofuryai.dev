@@ -70,6 +70,7 @@ class TableOfContents extends HTMLElement {
     tocEl: HTMLElement | null = null;
     visibleClass = "visible";
     observer: IntersectionObserver;
+    resizeObserver: ResizeObserver;
     anchorNavTarget: HTMLElement | null = null;
     headingIdxMap = new Map<string, number>();
     headings: (HTMLElement | undefined)[] = [];
@@ -84,6 +85,11 @@ class TableOfContents extends HTMLElement {
         this.observer = new IntersectionObserver(
             this.markVisibleSection, { threshold: 0 }
         );
+        // Revealing the wide TOC or reflowing its links can change their
+        // geometry without changing which article sections intersect.
+        this.resizeObserver = new ResizeObserver(([entry]) => {
+            if (entry.contentRect.width > 0) this.update();
+        });
     };
 
     markVisibleSection = (entries: IntersectionObserverEntry[]) => {
@@ -249,6 +255,7 @@ class TableOfContents extends HTMLElement {
         this.sections.forEach((section) => {
             if (section) this.observer.observe(section);
         });
+        this.resizeObserver.observe(this.tocEl);
 
         this.fallback();
         this.update();
@@ -260,6 +267,7 @@ class TableOfContents extends HTMLElement {
             if (section) this.observer.unobserve(section);
         });
         this.observer.disconnect();
+        this.resizeObserver.disconnect();
         this.tocEl?.removeEventListener("click", this.handleAnchorClick, true);
     };
 }
