@@ -1,12 +1,12 @@
 ---
 import LatestBits from "@components/bits/LatestBits.astro";
-import ContentTabs from "@components/ContentTabs.astro";
+import ContentTabs from "@components/common/ContentTabs.astro";
+import JsonLd from "@components/common/JsonLd.astro";
+import Pagination from "@components/common/Pagination.astro";
 import EmptyPosts from "@components/posts/EmptyPosts.astro";
 import PostPage from "@components/posts/PostPage.astro";
 import { getLocale } from "@i18n/translation";
 import type { GetStaticPaths } from "astro";
-import Pagination from "../components/control/Pagination.astro";
-import JsonLd from "../components/misc/JsonLd.astro";
 import { profileConfig, siteConfig } from "../config";
 import { PAGE_SIZE } from "../constants/constants";
 import MainGridLayout from "../layouts/MainGridLayout.astro";

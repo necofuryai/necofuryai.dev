@@ -37,7 +37,8 @@ const sky = {
 	))}
 </div>
 
-<style>
+<style is:global>
+	/* Swup retains the banner across visits, including older Astro scope IDs. */
 	#banner-stars {
 		/* The wrapper scrolls partway off-screen except on the wide home page. */
 		--extra: 0px;
@@ -58,7 +59,7 @@ const sky = {
 		--credit-height: 1.5rem;
 	}
 	@media (min-width: 1024px) {
-		:global(.lg\:is-home) #banner-stars {
+		.lg\:is-home #banner-stars {
 			--extra: var(--banner-height-extend);
 			--image-shift: 0px;
 		}
@@ -69,7 +70,7 @@ const sky = {
 			--credit-height: 3.25rem;
 		}
 	}
-	:global(html[data-hide-stars]) #banner-stars { display: none; }
+	html[data-hide-stars] #banner-stars { display: none; }
 	@media (height < 596px), (forced-colors: active) {
 		#banner-stars { display: none; }
 	}
@@ -79,28 +80,28 @@ const sky = {
 		container-type: size;
 		overflow: clip;
 	}
-	.north {
+	#banner-stars .north {
 		inset: 0 var(--side) calc(var(--center-from-bottom) + 140 * var(--pixel));
 	}
-	.south {
+	#banner-stars .south {
 		left: var(--side);
 		right: max(var(--side), var(--credit-width), 50% - var(--page-width) / 2 + var(--credit-width));
 		bottom: 0;
 		height: max(0px, var(--center-from-bottom) - 180 * var(--pixel));
 	}
-	.west { inset: 0 auto 0 0; width: var(--side); }
-	.east { inset: 0 0 var(--credit-height) auto; width: var(--side); }
+	#banner-stars .west { inset: 0 auto 0 0; width: var(--side); }
+	#banner-stars .east { inset: 0 0 var(--credit-height) auto; width: var(--side); }
 
 	/* On wide screens the illustration also shows beside the navbar and cards. */
-	.northwest, .northeast, .southwest, .southeast {
+	#banner-stars :is(.northwest, .northeast, .southwest, .southeast) {
 		width: clamp(0px, 50% - var(--page-width) / 2, var(--side));
 	}
-	.northwest, .northeast { bottom: 100%; height: 4.5rem; }
-	.southwest, .southeast { top: 100%; height: var(--banner-fade-length); }
-	.northwest, .southwest { left: 0; }
-	.northeast, .southeast { right: 0; }
+	#banner-stars :is(.northwest, .northeast) { bottom: 100%; height: 4.5rem; }
+	#banner-stars :is(.southwest, .southeast) { top: 100%; height: var(--banner-fade-length); }
+	#banner-stars :is(.northwest, .southwest) { left: 0; }
+	#banner-stars :is(.northeast, .southeast) { right: 0; }
 
-	span {
+	#banner-stars span {
 		position: absolute;
 		font-size: min(var(--size), max(9px, 11cqw), 60cqh);
 		width: 1em;
@@ -112,30 +113,30 @@ const sky = {
 		opacity: 0.8;
 		background: radial-gradient(closest-side, currentColor, transparent);
 	}
-	span:nth-child(3n) { color: #b6f6ff; --period: 5.3s; }
-	span:nth-child(4n) { color: #eed2ff; --period: 6.6s; }
+	#banner-stars span:nth-child(3n) { color: #b6f6ff; --period: 5.3s; }
+	#banner-stars span:nth-child(4n) { color: #eed2ff; --period: 6.6s; }
 	@container (width < 180px) or (height < 52px) {
-		span:nth-child(even) { display: none; }
+		#banner-stars span:nth-child(even) { display: none; }
 	}
 	@container (width < 80px) {
-		span:not(:nth-child(1), :nth-child(7), :nth-child(11)) { display: none; }
+		#banner-stars span:not(:nth-child(1), :nth-child(7), :nth-child(11)) { display: none; }
 	}
 	@container (width < 18px) or (height < 12px) {
-		span { display: none; }
+		#banner-stars span { display: none; }
 	}
 
 	/* A bright, tapered four-point star with a pair of smaller flecks. */
-	span::before, span::after {
+	#banner-stars span::before, #banner-stars span::after {
 		content: "";
 		position: absolute;
 		inset: 0;
 	}
-	span::before {
+	#banner-stars span::before {
 		background: linear-gradient(currentColor, white 38% 62%, currentColor);
 		clip-path: polygon(50% 0, 57% 33%, 65% 43%, 95% 50%, 65% 57%, 57% 67%,
 			50% 100%, 43% 67%, 35% 57%, 5% 50%, 35% 43%, 43% 33%);
 	}
-	span::after {
+	#banner-stars span::after {
 		margin: auto;
 		width: 0.13em;
 		height: 0.13em;
@@ -144,21 +145,21 @@ const sky = {
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		span { animation: twinkle var(--period, 4.7s) ease-in-out var(--phase) infinite; }
+		#banner-stars span { animation: banner-stars-twinkle var(--period, 4.7s) ease-in-out var(--phase) infinite; }
 	}
 	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
 		/* Wait for the banner's 700ms slide. Changing the animation target
 		   restarts the fade only when Swup changes the banner height. */
-		:global(.lg\:is-home) #banner-stars,
-		:global(body:not(.lg\:is-home)) #banner-stars > div {
-			animation: reveal 300ms ease-out 700ms backwards;
+		.lg\:is-home #banner-stars,
+		body:not(.lg\:is-home) #banner-stars > div {
+			animation: banner-stars-reveal 300ms ease-out 700ms backwards;
 		}
 	}
-	@keyframes reveal {
+	@keyframes banner-stars-reveal {
 		from { opacity: 0; }
 		to { opacity: 1; }
 	}
-	@keyframes twinkle {
+	@keyframes banner-stars-twinkle {
 		0%, 80%, 100% { opacity: 0.18; transform: scale(0.42) rotate(-12deg); }
 		36% { opacity: 1; transform: scale(1) rotate(6deg); }
 		52% { opacity: 0.6; transform: scale(0.72); }

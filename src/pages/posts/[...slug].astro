@@ -1,10 +1,12 @@
 ---
 import { render } from "astro:content";
 import path from "node:path";
-import JsonLd from "@components/misc/JsonLd.astro";
-import License from "@components/misc/License.astro";
-import Markdown from "@components/misc/Markdown.astro";
+import ImageWrapper from "@components/common/ImageWrapper.astro";
+import JsonLd from "@components/common/JsonLd.astro";
+import PromotionNotice from "@components/common/PromotionNotice.astro";
+import Markdown from "@components/markdown/Markdown.astro";
 import ArticleSeries from "@components/posts/ArticleSeries.astro";
+import License from "@components/posts/License.astro";
 import PostActions from "@components/posts/PostActions.astro";
 import PostMetadata from "@components/posts/PostMeta.astro";
 import ReadingMode from "@components/posts/ReadingMode.astro";
@@ -20,8 +22,6 @@ import { author } from "@utils/structured-data";
 import { getPostUrlBySlug, resolveOgImageUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { licenseConfig, siteConfig } from "@/config";
-import ImageWrapper from "../../components/misc/ImageWrapper.astro";
-import PromotionNotice from "../../components/PromotionNotice.astro";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export const getStaticPaths = () => getPostPaths("ja");
