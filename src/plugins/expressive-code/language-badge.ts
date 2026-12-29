@@ -10,7 +10,7 @@ export function pluginLanguageBadge(): ReturnType<typeof definePlugin> {
       [data-language]::before {
         position: absolute;
         z-index: 2;
-        right: 0.5rem;
+        left: 0.75rem;
         top: 0.5rem;
         padding: 0.1rem 0.5rem;
         content: attr(data-language);
@@ -22,27 +22,10 @@ export function pluginLanguageBadge(): ReturnType<typeof definePlugin> {
         background: oklch(0.33 0.035 var(--hue));
         border-radius: 0.5rem;
         pointer-events: none;
-        transition: opacity 0.3s;
         opacity: 0;
       }
-      .frame:not(.has-title):not(.is-terminal) {
-        @media (hover: none) {
-          & [data-language]::before {
-            opacity: 1;
-            margin-right: 3rem;
-          }
-          & [data-language]:active::before {
-            opacity: 0;
-          }
-        }
-        @media (hover: hover) {
-          & [data-language]::before {
-            opacity: 1;
-          }
-          &:hover [data-language]::before {
-            opacity: 0;
-          }
-        }
+      .frame:not(.has-title):not(.is-terminal) [data-language]::before {
+        opacity: 1;
       }
     `,
 	});

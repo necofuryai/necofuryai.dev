@@ -2856,11 +2856,8 @@ test("playlist controls survive a Swup revisit @playlist-chromium", async ({
 test("the code copy button copies once per click after Swup revisits", async ({
 	page,
 }) => {
-	// Markdown.astro registers the copy handler on document. The build inlines
-	// that script, and reloadScripts runs it again on each Swup visit to a page
-	// that renders Markdown, so every arrival at About could add a listener.
-	// Starting on Archive, which has no Markdown, also checks that a Swup
-	// arrival still registers the handler at all
+	// Start without Markdown. Swup must load the custom element on arrival
+	// at About, without duplicating the copy handler on subsequent visits.
 	type CopySmoke = Window & {
 		__uiSmokeCopyCalls?: string[];
 		__uiSmokePageLoads?: number;
@@ -2913,15 +2910,18 @@ test("the code copy button copies once per click after Swup revisits", async ({
 		code.append(line);
 		const button = document.createElement("button");
 		button.className = "copy-btn";
-		button.setAttribute("aria-label", "Copy code");
 		// The reset CSS leaves an empty button 0px wide, which cannot be clicked
 		button.textContent = "Copy";
-		pre.append(code, button);
+		const control = document.createElement("code-copy");
+		const status = document.createElement("span");
+		status.setAttribute("role", "status");
+		control.append(button, status);
+		pre.append(code, control);
 		main.append(pre);
 	});
 	const copyButton = page
 		.locator("pre[data-ui-smoke-copy]")
-		.getByRole("button", { name: "Copy code" });
+		.getByRole("button", { name: "コードをコピー" });
 	await copyButton.click();
 	await expect(copyButton).toHaveClass(/\bsuccess\b/);
 	expect(

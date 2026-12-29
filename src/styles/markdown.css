@@ -68,36 +68,63 @@
         }
     }
 
-    .copy-btn {
-        all: initial;
-        @apply flex items-center justify-center
-        bg-[oklch(0.45_0.01_var(--hue))] hover:bg-[oklch(0.50_0.01_var(--hue))] active:bg-[oklch(0.55_0.01_var(--hue))]
-        dark:bg-[oklch(0.30_0.02_var(--hue))] dark:hover:bg-[oklch(0.35_0.03_var(--hue))] dark:active:bg-[oklch(0.40_0.03_var(--hue))]
-        opacity-0 shadow-lg shadow-black/50 absolute active:scale-90 h-8 w-8 top-3 right-3 text-sm rounded-lg transition-all ease-in-out z-20 cursor-pointer;
-    }
-    .frame:hover .copy-btn {
-        opacity: 1;
-    }
-    /* 旧 @apply btn-regular-dark が展開していた .btn-regular-dark.success 相当 (コピー成功時のグリーン) */
-    .copy-btn.success {
-        @apply bg-[oklch(0.75_0.14_var(--hue))] dark:bg-[oklch(0.75_0.14_var(--hue))];
+    /* Expressive Code resets display on every descendant of its frame. */
+    .expressive-code code-copy {
+        display: none;
     }
 
-    .copy-btn-icon {
-        @apply absolute top-1/2 left-1/2 transition -translate-x-1/2 -translate-y-1/2 w-4 h-4 fill-white pointer-events-none;
+    @media screen {
+        .expressive-code code-copy:defined {
+            display: block;
+            position: absolute;
+            z-index: 3;
+            top: 0;
+            right: 0.25rem;
+            color: white;
+        }
     }
-    .copy-btn .copy-icon {
-        @apply opacity-100 fill-white dark:fill-white/75;
+
+    .copy-btn {
+        all: initial;
+        @apply flex items-center justify-center size-[44px] cursor-pointer rounded-lg;
+
+        &:focus-visible {
+            outline: 2px solid white;
+            outline-offset: -3px;
+        }
+        &[aria-busy] {
+            cursor: progress;
+        }
+        > .copy-btn-icon {
+            @apply flex items-center justify-center size-8 rounded-lg transition
+                bg-[oklch(0.45_0.01_var(--hue))] dark:bg-[oklch(0.30_0.02_var(--hue))];
+        }
+        &:hover > .copy-btn-icon {
+            @apply bg-[oklch(0.50_0.01_var(--hue))] dark:bg-[oklch(0.40_0.03_var(--hue))];
+        }
+        svg {
+            @apply size-4 fill-white;
+        }
+        .success-icon {
+            display: none;
+        }
+        &.success {
+            > .copy-btn-icon {
+                background: oklch(0.75 0.14 var(--hue));
+            }
+            .copy-icon {
+                display: none;
+            }
+            .success-icon {
+                display: block;
+                fill: var(--deep-text);
+            }
+        }
     }
-    .copy-btn.success .copy-icon {
-        @apply opacity-0
-    }
-    .copy-btn .success-icon {
-        @apply opacity-0 fill-white;
-    }
-    /* 成功時の明るい背景に白のチェックは 2.1〜2.4:1 しかないため、見えている側の印を濃くする */
-    .copy-btn.success .success-icon {
-        @apply opacity-100 fill-[var(--deep-text)]
+
+    code-copy [role="status"]:not(:empty) {
+        @apply pointer-events-none absolute right-full top-1/2 -translate-y-1/2 w-max px-2 py-1 rounded-md
+            font-sans text-sm leading-5 text-white bg-zinc-800 shadow-md;
     }
 
     .expressive-code {
