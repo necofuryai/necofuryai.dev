@@ -46,6 +46,53 @@ test.afterEach(async ({ page }) => {
 	await page.unrouteAll({ behavior: "wait" });
 });
 
+test("a page without article images skips the lightbox until a Swup visit needs it", async ({
+	page,
+}) => {
+	const modules: string[] = [];
+	page.on("request", (request) => {
+		const name = new URL(request.url()).pathname;
+		if (/\/(image-lightbox|photoswipe\.esm)\./.test(name)) modules.push(name);
+	});
+	await page.goto("/archive/");
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	expect(modules).toEqual([]);
+
+	// This test's image fixture is served only for articlePath.
+	await page.locator(`a[href="${articlePath}"]:visible`).first().click();
+	await expect(
+		page.locator("[data-test-images] .figure-zoom").first(),
+	).toBeAttached();
+	expect(modules).toHaveLength(1);
+	expect(modules[0]).toContain("/image-lightbox.");
+	await page.locator("[data-test-images] img").first().click();
+	await expect(page.locator(".pswp")).toBeVisible();
+	expect(modules.at(-1)).toContain("/photoswipe.esm.");
+});
+
+test("clicking a figure during the lightbox download opens it once", async ({
+	page,
+}) => {
+	const release = Promise.withResolvers<void>();
+	const start = page.waitForRequest("**/_astro/image-lightbox.*.js");
+	await page.route("**/_astro/image-lightbox.*.js", async (route) => {
+		await release.promise;
+		await route.fallback();
+	});
+	try {
+		await page.goto(articlePath);
+		await start;
+		await page.getByRole("img", { name: "Build chart" }).click();
+		await expect(page.locator(".pswp")).toHaveCount(0);
+	} finally {
+		release.resolve();
+	}
+	await expect(page.locator(".pswp")).toHaveCount(1);
+	await expect(page.locator(".pswp")).toHaveCSS("position", "fixed");
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".pswp")).toHaveCount(0);
+});
+
 test("a captioned image keeps its alt in PhotoSwipe and can be enlarged with the keyboard", async ({
 	page,
 }) => {
@@ -88,6 +135,7 @@ test("a grid keeps working across Swup visits in English", async ({ page }) => {
 	await expect(
 		page.locator(".pswp__img:not(.pswp__img--placeholder)").last(),
 	).toHaveAttribute("alt", "Chart 1");
+	await expect(page.locator(".pswp")).toHaveCSS("position", "fixed");
 	await page.keyboard.press("Escape");
 	await expect(button).toBeFocused();
 });
