@@ -25,6 +25,7 @@ const messages = {
 
 const SEARCH_DELAY_MS = 300;
 
+let ready = $state(false);
 // Keep the query and its results together across desktop/mobile resizes.
 let keyword = $state("");
 const panelOpen = $derived($activePanel === "search-panel");
@@ -174,6 +175,7 @@ async function search(input: HTMLInputElement, query: string) {
 }
 
 onMount(() => {
+	ready = true;
 	// Swup keeps the navbar. Never reopen a panel for the previous page.
 	const cancel = () => {
 		composingInput = null;
@@ -202,7 +204,7 @@ onMount(() => {
 ">
     <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
     <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search, locale)}</label>
-    <input id="site-search-desktop" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+    <input id="site-search-desktop" disabled={!ready} type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
            oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
            aria-controls="search-panel" oninput={handleSearchInput} onfocus={handleSearchInput} onkeydown={handleSearchKey} onclick={reopenResults}
            class="h-full w-48 xl:w-60 pl-10 pr-3 text-sm text-75 bg-transparent outline-0"
@@ -210,7 +212,7 @@ onMount(() => {
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button type="button" onclick={toggleSearch} aria-label={locale === "ja" ? "検索パネル" : "Search Panel"} id="search-switch"
+<button type="button" disabled={!ready} onclick={toggleSearch} aria-label={locale === "ja" ? "検索パネル" : "Search Panel"} id="search-switch"
         aria-controls="search-panel" aria-expanded={panelOpen}
         class="btn-plain scale-animation lg:hidden! rounded-lg w-11 h-11 active:scale-90">
     <Icon icon={icons.search} class="text-[1.25rem]"></Icon>

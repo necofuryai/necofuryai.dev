@@ -1052,7 +1052,6 @@ test("the navbar row fits its card and moves the links into the menu below lg", 
 	] as const) {
 		await page.setViewportSize({ width, height });
 		await page.goto("/", { waitUntil: "load" });
-		// The theme switch and the search toggle are client:only islands
 		await expect(page.locator("#scheme-switch")).toBeVisible();
 		const aboutLink = page.locator('#navbar a[aria-label="About"]');
 		const menuSwitch = page.locator("#nav-menu-switch");

@@ -5,7 +5,7 @@ export const DESKTOP_QUERY = "(min-width: 64rem)";
 type PanelId =
 	"nav-menu-panel" | "display-setting" | "search-panel" | "light-dark-panel";
 
-// The navbar and its client-only islands survive same-language Swup visits.
+// The navbar and its islands survive same-language Swup visits.
 export const activePanel = writable<PanelId | null>(null);
 
 export function togglePanel(id: PanelId) {

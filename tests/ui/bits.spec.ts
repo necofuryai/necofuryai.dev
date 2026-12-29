@@ -262,12 +262,11 @@ test("tag combinations, date order and locale links follow the Bits URL across v
 	await expect(visible).toHaveAttribute("data-bit", "b0");
 	await page.getByLabel("タグの並び順").selectOption("count");
 	await expect(tag("Go")).toHaveAccessibleDescription("2件");
-	await expect(page.locator("fieldset button span:first-child")).toHaveText([
-		"AWS",
-		"Go",
-		"C++",
-		"日本語 & #1",
-	]);
+	await expect(
+		page
+			.getByRole("group", { name: "タグで絞り込む" })
+			.locator("button span:first-child"),
+	).toHaveText(["AWS", "Go", "C++", "日本語 & #1"]);
 	const url = "/bits/?tag=Go&tag=AWS&match=all&sort=oldest&tagSort=count";
 	await expect(page).toHaveURL(url);
 	const english = page.locator('.language-switch a[hreflang="en"]');

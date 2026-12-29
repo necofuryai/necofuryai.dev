@@ -18,6 +18,8 @@ Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. [The
 
 The article table of contents lives in [`src/components/toc/`](../src/components/toc/). Swup replaces `#toc` with the article. [TOC.astro](../src/components/toc/TOC.astro) renders the links and tracks the current section. [The floating panel](../src/components/toc/floating-toc.ts) reuses those links on smaller screens and in focus mode.
 
+Astro prerenders search and the theme switch so the navbar keeps its width while the Svelte islands load. Both controls are disabled until they can handle input. The theme icon follows the root element's `data-color-mode` from the first paint. Display settings stay client-only because the closed panel takes no space in the row.
+
 At `lg` and above, links with an `icon` (RSS and GitHub) sit to the right of the theme switch. The page links sit between the site title and the language switch. The search field stays at `w-48` from `lg` and `w-60` from `xl`, so focusing it does not move the language switch or page links. Check the row at 1024px before adding a link or lengthening the site title.
 
 Below `lg`, the menu shows the configured links in order and a toggle replaces the search field. The language switch stays visible in the navbar. The menu scrolls on short screens, leaving room for its 5.25rem top offset and 1rem below. Below 400px the title drops its home icon. Below 360px the icon buttons use 2.5rem squares and the card has narrower padding to fit at 320px. The top row animates its height only. Animating font size or padding can briefly push the menu outside the card when crossing `md`.

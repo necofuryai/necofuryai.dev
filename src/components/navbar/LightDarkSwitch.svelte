@@ -18,12 +18,16 @@ let {
 	$props();
 
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
-let mode = $state(getTheme());
+let mode = $state<LIGHT_DARK_MODE>();
 const desktop = new MediaQuery(DESKTOP_QUERY);
+const hasPicker = $derived(mode !== undefined && desktop.current);
 const panelOpen = $derived($activePanel === "light-dark-panel");
 let schemeSwitchButton = $state<HTMLButtonElement | undefined>();
 
-onMount(watchSystemTheme);
+onMount(() => {
+	mode = getTheme();
+	return watchSystemTheme();
+});
 
 function switchScheme(newMode: LIGHT_DARK_MODE) {
 	mode = newMode;
@@ -52,7 +56,7 @@ function handleFocusIn(event: FocusEvent) {
 	const wrapper = event.currentTarget as HTMLElement;
 	const previous = event.relatedTarget;
 	if (previous instanceof Node && wrapper.contains(previous)) return;
-	if (desktop.current) activePanel.set("light-dark-panel");
+	if (hasPicker) activePanel.set("light-dark-panel");
 }
 
 function handleFocusOut(event: FocusEvent) {
@@ -65,7 +69,7 @@ function handleFocusOut(event: FocusEvent) {
 
 function handleMouseEnter() {
 	// Crossing the switch while typing must not cancel a pending search.
-	if (!desktop.current || $activePanel || document.activeElement instanceof HTMLInputElement) return;
+	if (!hasPicker || $activePanel || document.activeElement instanceof HTMLInputElement) return;
 	activePanel.set("light-dark-panel");
 }
 
@@ -92,20 +96,17 @@ function handleMouseLeave(event: MouseEvent) {
     <button type="button" id="scheme-switch" bind:this={schemeSwitchButton}
             aria-label={locale === "ja" ? "表示テーマ" : "Light/Dark Mode"}
             class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
-            aria-controls={desktop.current ? "light-dark-panel" : undefined}
-            aria-expanded={desktop.current ? panelOpen : undefined}
+            disabled={mode === undefined}
+            aria-controls={hasPicker ? "light-dark-panel" : undefined}
+            aria-expanded={hasPicker ? panelOpen : undefined}
             onclick={toggleScheme}
             onmouseenter={handleMouseEnter}
     >
-        <div class={["absolute", { "opacity-0": mode !== LIGHT_MODE }]}>
-            <Icon icon={icons.light} class="text-[1.25rem]"></Icon>
-        </div>
-        <div class={["absolute", { "opacity-0": mode !== DARK_MODE }]}>
-            <Icon icon={icons.dark} class="text-[1.25rem]"></Icon>
-        </div>
-        <div class={["absolute", { "opacity-0": mode !== AUTO_MODE }]}>
-            <Icon icon={icons.auto} class="text-[1.25rem]"></Icon>
-        </div>
+        {#each seq as option (option)}
+            <span class="absolute" data-mode={option}>
+                <Icon icon={icons[option]} class="text-[1.25rem]" />
+            </span>
+        {/each}
     </button>
 
     <!-- 閉じている間は .float-panel-closed の visibility: hidden で隠れる。遷移の種類は変化後の
@@ -158,3 +159,16 @@ function handleMouseLeave(event: MouseEvent) {
         </div>
     </div>
 </fieldset>
+
+<style>
+  /* Layout sets the root preference before paint, including before hydration. */
+  [data-mode] {
+    display: none;
+  }
+  :global(html[data-color-mode="light"]) [data-mode="light"],
+  :global(html[data-color-mode="dark"]) [data-mode="dark"],
+  :global(html[data-color-mode="auto"]) [data-mode="auto"],
+  :global(html:not([data-color-mode])) [data-mode="auto"] {
+    display: block;
+  }
+</style>
