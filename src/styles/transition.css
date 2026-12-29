@@ -50,9 +50,6 @@
 #sidebar {
     animation-delay: 100ms
 }
-#content-wrapper {
-    animation-delay: var(--content-delay);
-}
 .footer {
     animation-delay: 250ms;
 }
@@ -60,11 +57,15 @@
     animation-delay: 400ms;
 }
 
-/* Post content */
-#post-container :nth-child(1) { animation-delay: calc(var(--content-delay) + 0ms) }
-#post-container :nth-child(2) { animation-delay: calc(var(--content-delay) + 50ms) }
-#post-container :nth-child(3) { animation-delay: calc(var(--content-delay) + 100ms) }
-#post-container :nth-child(4) { animation-delay: calc(var(--content-delay) + 175ms) }
-#post-container :nth-child(5) { animation-delay: calc(var(--content-delay) + 250ms) }
-#post-container :nth-child(6) { animation-delay: calc(var(--content-delay) + 325ms) }
-
+/* Only stagger article sections after Swup replaces the content. */
+#content-wrapper {
+    --post-card-interval: 20ms;
+}
+#content-wrapper.swup-visit {
+    --post-card-interval: 50ms;
+}
+.swup-visit #post-container > .onload-animation:nth-child(2) { animation-delay: 50ms }
+.swup-visit #post-container > .onload-animation:nth-child(3) { animation-delay: 100ms }
+.swup-visit #post-container > .onload-animation:nth-child(4) { animation-delay: 175ms }
+.swup-visit #post-container > .onload-animation:nth-child(5) { animation-delay: 250ms }
+.swup-visit #post-container > .onload-animation:nth-child(6) { animation-delay: 325ms }
