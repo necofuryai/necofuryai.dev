@@ -6,6 +6,7 @@ import { visit } from "unist-util-visit";
 import { splitBitThread } from "../src/plugins/remark-bit-thread.js";
 import { bitEntryId } from "../src/utils/bit-slug.ts";
 import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
+import { parseCodeGroup } from "../src/utils/code-group.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
@@ -14,6 +15,8 @@ const admonitions = new Set(
 );
 const cardHint =
 	'GitHub カードは ::github{repo="owner/repo"} の形式で単独の行に書いてください。';
+const codeGroupHint =
+	":::code-group と ::: の間にコードブロックを2つ以上置き、各言語名の後に [npm] のように異なるタブ名を書いてください。";
 const diagramHint =
 	'図は ::diagram{id="pipeline-timeline"} の形式で単独の行に書き、登録済みの ID を1つだけ指定してください。';
 const repoName = /^[a-z0-9][a-z0-9_-]*\/(?!\.{1,2}$)[a-z0-9_.-]+$/i;
@@ -51,6 +54,19 @@ function checkDirective(node, raw, error, record) {
 			error(cardHint);
 		} else {
 			record(`github:${attributes.repo.toLowerCase()}`);
+		}
+		return;
+	}
+	if (name === "code-group") {
+		const fence = raw.match(/^:+/)[0];
+		if (type === "containerDirective" && !hasClosingFence(node, raw, fence)) {
+			error(
+				`${fence}code-group の閉じ忘れです。末尾に ${fence} を追加してください。`,
+			);
+		} else if (parseCodeGroup(node, raw)) {
+			record(`code-group:${children.length}`);
+		} else {
+			error(codeGroupHint);
 		}
 		return;
 	}
@@ -123,6 +139,7 @@ function malformedDirective(text) {
 	if (!match) return;
 	const [, fence, name, rest] = match;
 	if (name === "github") return cardHint;
+	if (name === "code-group") return codeGroupHint;
 	if (name === "diagram") return diagramHint;
 	if (
 		admonitions.has(name) ||

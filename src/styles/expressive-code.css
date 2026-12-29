@@ -7,3 +7,124 @@
         font-family: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
 }
+
+.custom-md code-tabs {
+    --tab-height: max(44px, 2.75rem);
+    display: block;
+    margin-block: 1.5rem;
+
+    > div > strong {
+        overflow-wrap: anywhere;
+    }
+
+    > div:not([role]) .copy-btn {
+        display: none;
+    }
+
+    /* Keep the language badge clear of a long first line, including
+       touchscreens where the badge stays visible while reading. */
+    .frame:not(.has-title):not(.is-terminal) pre[data-language] {
+        padding-top: 1.5rem;
+
+        &::before {
+            margin-right: 0;
+        }
+    }
+
+    > [role="tablist"] {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        color-scheme: dark;
+        margin-inline-end: 3rem;
+        border-top-left-radius: 0.75rem;
+    }
+
+    [role="tab"] {
+        flex: none;
+        max-width: 100%;
+        min-height: var(--tab-height);
+        overflow-wrap: anywhere;
+        padding: 0.625rem 1rem;
+        border-bottom: 3px solid transparent;
+        color: rgb(255 255 255 / 78%);
+        font: 600 0.875rem/1.5 "JetBrains Mono Variable", ui-monospace, monospace;
+    }
+
+    [role="tab"]:hover {
+        background: rgb(255 255 255 / 7%);
+    }
+
+    [role="tab"][aria-selected="true"] {
+        color: white;
+        background: var(--codeblock-bg);
+        border-color: var(--primary);
+    }
+
+    [role="tab"]:focus-visible {
+        outline: 2px solid white;
+        outline-offset: -5px;
+    }
+
+    [role="tabpanel"]:focus-visible {
+        outline: 2px solid var(--primary-text);
+        outline-offset: 2px;
+    }
+
+    .copy-btn:focus-visible {
+        opacity: 1;
+        outline: 2px solid white;
+    }
+}
+
+@media screen {
+    .custom-md code-tabs:has(> [role="tablist"]) {
+        background: var(--codeblock-topbar-bg);
+        border-radius: 0.75rem;
+    }
+
+    .custom-md code-tabs > [role="tabpanel"] {
+        background: var(--codeblock-bg);
+        border-radius: 0 0 0.75rem 0.75rem;
+
+        > strong {
+            display: none;
+        }
+
+        .expressive-code {
+            margin-block: 0;
+        }
+
+        .frame .header,
+        .frame pre {
+            border-start-start-radius: 0;
+            border-start-end-radius: 0;
+        }
+
+        .frame.is-terminal:not(.has-title) .header {
+            display: none;
+        }
+
+        /* Keep the original button inside its pre for the copy handler.
+           The frame starts directly below the tab bar. */
+        .frame .copy-btn {
+            top: calc(-0.5 * var(--tab-height) - 1rem);
+            right: 0.5rem;
+            opacity: 1;
+        }
+    }
+}
+
+@media print {
+    .custom-md code-tabs > [role="tablist"],
+    .custom-md code-tabs .copy-btn {
+        display: none;
+    }
+
+    /* Override Tailwind's important [hidden] rule in the same layer. */
+    @layer base {
+        code-tabs > [role="tabpanel"][hidden] {
+            display: block !important;
+        }
+    }
+}

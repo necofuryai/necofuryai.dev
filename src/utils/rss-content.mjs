@@ -2,13 +2,14 @@ import MarkdownIt from "markdown-it";
 import container from "markdown-it-container";
 import sanitizeHtml from "sanitize-html";
 import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
+import { parseCodeTab } from "./code-group.mjs";
 import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 
 /*
  * RSS renders post bodies with markdown-it instead of the site's unified
  * pipeline (per Astro's recommended feed setup), so the pieces that must not
  * be lost in feeds are reproduced here: the legal promotion notice, the
- * rel="sponsored" marking, and plain-HTML fallbacks for admonitions and diagrams.
+ * rel="sponsored" marking, and plain-HTML fallbacks for custom directives.
  */
 
 const ADMONITION_NAMES = ["note", "tip", "important", "warning", "caution"];
@@ -19,21 +20,21 @@ const PROMOTION_NOTICE_HTML =
 const parser = new MarkdownIt();
 
 // markdown-it has no remark-math equivalent here. Keep a fenced formula
-// containing a diagram example literal without changing other feed content.
+// containing directive examples literal without changing other feed content.
 parser.block.ruler.before(
 	"fence",
-	"diagram_in_math",
+	"directive_in_math",
 	(state, line, end, silent) => {
 		if (state.sCount[line] - state.blkIndent >= 4) return false;
 		const readLine = (i) =>
 			state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]);
 		const fence = readLine(line).match(/^(\${2,})[^$]*$/)?.[1];
 		if (!fence) return false;
-		let containsDiagram = false;
+		let containsDirective = false;
 		for (let i = line + 1; i < end; i++) {
 			const part = readLine(i);
 			if (part.startsWith(fence) && /^\$+\s*$/.test(part)) {
-				if (!containsDiagram) return false;
+				if (!containsDirective) return false;
 				if (silent) return true;
 				state.push("paragraph_open", "p", 1);
 				state.push("text", "", 0).content = state.getLines(
@@ -46,7 +47,8 @@ parser.block.ruler.before(
 				state.line = i + 1;
 				return true;
 			}
-			if (parseDiagramDirective(part)) containsDiagram = true;
+			if (parseDiagramDirective(part) || /^:{3,}code-group\s*$/.test(part))
+				containsDirective = true;
 		}
 		return false;
 	},
@@ -92,6 +94,26 @@ parser.renderer.rules.diagram = (
 		? `<br><a href="${escapeHtml(postUrl.href)}">${label}</a>`
 		: "";
 	return `<p><strong>${escapeHtml(title)}</strong><br>${escapeHtml(summary)}${link}</p>\n`;
+};
+
+// Feed readers get a labeled sequence. The per-render environment prevents
+// group state from leaking between entries.
+parser.use(container, "code-group", {
+	validate: (params) => params.trimEnd() === "code-group",
+	render(tokens, index, _options, env) {
+		env.inCodeGroup = tokens[index].nesting === 1;
+		return "";
+	},
+});
+const renderFence = parser.renderer.rules.fence;
+parser.renderer.rules.fence = (tokens, index, options, env, self) => {
+	const code = renderFence(tokens, index, options, env, self);
+	if (!env.inCodeGroup) return code;
+	const info = parser.utils.unescapeAll(tokens[index].info).trim();
+	const tab = parseCodeTab(info.replace(/^\S+\s+/, ""));
+	return tab
+		? `<p><strong>${parser.utils.escapeHtml(tab.label)}</strong></p>\n${code}`
+		: code;
 };
 
 for (const name of ADMONITION_NAMES) {

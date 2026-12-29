@@ -85,6 +85,62 @@ test("diagrams require a standalone, unlabeled leaf with a registered ID", async
 	}
 });
 
+const codeGroup = [
+	":::code-group",
+	"```sh [npm]",
+	"npm install",
+	"```",
+	'~~~sh [pnpm] title="Linux"',
+	"pnpm install",
+	"~~~",
+	":::",
+].join("\n");
+
+test("code groups require a closed container and distinct labels on at least two examples", async () => {
+	const valid = await inspectMarkdown(codeGroup.replaceAll("\n", "\r\n"));
+	assert.deepEqual(valid.issues, []);
+	assert.deepEqual(valid.components, [{ key: "code-group:2", line: 1 }]);
+	for (const source of [
+		"::code-group",
+		codeGroup.replace(":::code-group", "::: code-group"),
+		codeGroup.replace(":::code-group", ":::code-group{}"),
+		codeGroup.replace(":::code-group", ":::code-group[Extra]"),
+		codeGroup.replace("[npm]", "[ ]"),
+		codeGroup.replace("[npm]", "[ pnpm ]"),
+		codeGroup.replace("[npm]", "[AWS  CLI]").replace("[pnpm]", "[AWS CLI]"),
+		codeGroup.replace("[pnpm]", ""),
+		codeGroup.replace("npm install", ""),
+		codeGroup.replace("~~~sh", "Text\n\n~~~sh"),
+		codeGroup.replace(/~~~sh.*~~~/s, ""),
+		codeGroup.slice(0, -3),
+	]) {
+		const { issues, components } = await inspectMarkdown(source);
+		assert.equal(issues[0]?.severity, "error", source);
+		assert.match(issues[0].message, /code-group/, source);
+		assert.deepEqual(components, [], source);
+	}
+});
+
+test("translations can change tab labels but must keep the number of examples", async (t) => {
+	const directory = fixture(t, {
+		"posts/paired.md": codeGroup,
+		"posts/en/paired.md": codeGroup.replace("[npm]", "[npm on Linux]"),
+		"posts/other.md": codeGroup,
+		"posts/en/other.md": codeGroup.replace(
+			"\n:::",
+			"\n~~~sh [yarn]\nyarn\n~~~\n:::",
+		),
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 2);
+	assert.ok(
+		issues.every(
+			({ file, message }) =>
+				file.endsWith("other.md") && /code-group:[23]/.test(message),
+		),
+	);
+});
+
 test("admonitions accept labels and the five equivalent GitHub alert types", async () => {
 	for (const name of ["note", "tip", "important", "warning", "caution"]) {
 		for (const source of [

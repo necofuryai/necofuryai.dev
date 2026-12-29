@@ -28,6 +28,6 @@ necofuryai の技術ブログです。日々の開発で得た知見や技術メ
 
 Built on [fuwari](https://github.com/saicaca/fuwari) by [saicaca](https://github.com/saicaca) (MIT License), imported at commit `6d39b0d`.
 
-The playlist preview controls, component organization, and animated banner were inspired by [Firefly](https://github.com/CuteLeaf/Firefly) by [CuteLeaf](https://github.com/CuteLeaf).
+The playlist preview controls, component organization, animated banner, and [code tabs](CONTRIBUTING.md#コード例をタブで切り替える) were inspired by [Firefly](https://github.com/CuteLeaf/Firefly) by [CuteLeaf](https://github.com/CuteLeaf).
 
 The Claude Code skills in `.claude/skills/` are vendored from [cloudflare/skills](https://github.com/cloudflare/skills) by Cloudflare (Apache License 2.0).
