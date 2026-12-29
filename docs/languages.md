@@ -17,6 +17,8 @@ The [post footer](../src/components/posts/PostActions.astro) shows the language 
 
 Share opens the device’s share sheet with the post title and canonical URL. If the Web Share API is unavailable or the browser blocks sharing, readers can use direct links to X and Hatena Bookmark. The [Google Favorites link](https://developers.google.com/search/docs/appearance/favorites) uses the same site domain in both languages.
 
+Choose **集中読書** or **Focus mode** next to the reading time to center the article and hide the site navigation and sidebar. The toolbar offers a table of contents when the post has at least two eligible headings. Press Escape to close an open panel first, then press it again to return to the regular layout. Focus mode applies only to the current visit. The translation notice, promotion disclosure, and license remain visible.
+
 The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits in their own language, newest first. The sitemap uses the English feed’s permalinks to exclude untranslated detail pages. If you limit feed length, change the sitemap filter at the same time.
 
 ## Bits

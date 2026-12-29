@@ -17,9 +17,16 @@ export function mountFloatingTOC(
 
 	const root = document.importNode(template.content, true).firstElementChild;
 	if (!(root instanceof HTMLElement)) return;
+	const trigger = root.querySelector("button");
 	const panel = root.querySelector("nav");
 	const list = root.querySelector<HTMLElement>(".toc-links");
-	if (!panel || !list) return;
+	if (!trigger || !panel || !list) return;
+
+	// WebKit does not focus buttons on pointer clicks. Give the native
+	// popover a return target before it moves focus to the current section.
+	trigger.addEventListener("click", () =>
+		trigger.focus({ preventScroll: true }),
+	);
 
 	// Long posts can have many headings. Only create a second set of links
 	// if the reader actually opens the floating panel.
@@ -32,14 +39,29 @@ export function mountFloatingTOC(
 				link.setAttribute("data-no-swup", "");
 				link.firstElementChild?.setAttribute("aria-hidden", "true");
 				link.addEventListener("click", (event) => {
-					if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+					if (
+						event.defaultPrevented ||
+						event.button !== 0 ||
+						event.ctrlKey ||
+						event.metaKey ||
+						event.altKey ||
+						event.shiftKey
+					)
 						return;
 					panel.hidePopover();
 					const heading = headings[index];
 					if (!heading) return;
-					// Leave fragment history and scrolling to the browser.
 					if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
 					heading.focus({ preventScroll: true });
+					// A native fragment entry preserves :target and the Back step,
+					// but drops the state Swup needs when returning from another page.
+					const state = history.state;
+					if (state?.source === "swup" && location.hash !== link.hash) {
+						event.preventDefault();
+						location.hash = link.hash;
+						const url = location.pathname + location.search + location.hash;
+						history.replaceState({ ...state, url }, "");
+					}
 				});
 				links.push(link);
 			});
@@ -79,16 +101,21 @@ export function mountFloatingTOC(
 			(list.clientHeight - links[current].offsetHeight) / 2;
 	});
 
-	// Match the 2xl breakpoint in MainGridLayout.
+	// Reading mode replaces the wide TOC with the same on-demand panel.
 	const compact = window.matchMedia("(width < 96rem)");
 	const syncLayout = () => {
-		if (compact.matches) document.body.append(root);
-		else root.remove();
+		const target =
+			document.querySelector("[data-reader-toc]") ??
+			(compact.matches ? document.body : null);
+		if (!target) root.remove();
+		else if (root.parentElement !== target) target.append(root);
 	};
 	syncLayout();
 	compact.addEventListener("change", syncLayout);
+	window.addEventListener("reading-mode:change", syncLayout);
 	return () => {
 		compact.removeEventListener("change", syncLayout);
+		window.removeEventListener("reading-mode:change", syncLayout);
 		root.remove();
 	};
 }

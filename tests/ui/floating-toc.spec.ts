@@ -67,6 +67,79 @@ test("the floating TOC needs two eligible headings and is absent outside posts",
 	await expect(page.locator(".floating-toc")).toHaveCount(0);
 });
 
+test("focus mode docks the TOC in its toolbar and gives the first Escape to the panel", async ({
+	page,
+}) => {
+	await serveArticle(page);
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await page.goto(articlePath);
+	const trigger = page.getByRole("button", { name: "目次", exact: true });
+	const panel = page.getByRole("navigation", { name: "この記事の目次" });
+	const bar = page.locator("#reading-mode-bar");
+	await page.getByRole("button", { name: "集中読書モード" }).click();
+	await expect(bar.locator(".toc-trigger")).toBeInViewport();
+	await expect(page.locator("#toc a").first()).toBeHidden();
+	await trigger.click();
+	await expect(panel).toBeInViewport({ ratio: 1 });
+	await page.keyboard.press("Escape");
+	await expect(panel).toBeHidden();
+	await expect(trigger).toBeFocused();
+	await expect(bar).toBeVisible();
+
+	await page.setViewportSize({ width: 320, height: 568 });
+	await trigger.click();
+	await expect(panel).toBeInViewport({ ratio: 1 });
+	await panel.getByRole("link", { name: "手順 10", exact: true }).click();
+	const heading = page.locator("#手順-10");
+	await expect(heading).toBeFocused();
+	await expect(panel).toBeHidden();
+	await expect(page).toHaveURL(
+		`${articlePath}#${encodeURIComponent("手順-10")}`,
+	);
+	expect(
+		await heading.evaluate((el) => el.getBoundingClientRect().top),
+	).toBeGreaterThanOrEqual(57);
+	await page.keyboard.press("Escape");
+	await expect(bar).toHaveCount(0);
+	await expect(page.locator("body > .floating-toc")).toHaveCount(1);
+	await expect(heading).toBeInViewport();
+	await expect(heading).toBeFocused();
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await expect(page.locator(".floating-toc")).toHaveCount(0);
+	await expect(page.locator("#toc a").first()).toBeVisible();
+	await expect(page.locator("#active-indicator")).not.toHaveCSS(
+		"height",
+		"0px",
+	);
+});
+
+test("Back from another page restores the article after a focus mode TOC jump", async ({
+	page,
+}) => {
+	await serveArticle(page);
+	await page.goto(articlePath);
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	await page.getByRole("button", { name: "集中読書モード" }).click();
+	await page.getByRole("button", { name: "目次", exact: true }).click();
+	await page
+		.locator("#post-toc-panel")
+		.getByRole("link", { name: "手順 10", exact: true })
+		.click();
+	const section = `${articlePath}#${encodeURIComponent("手順-10")}`;
+	await expect(page).toHaveURL(section);
+	await expect(page.locator("#手順-10:target")).toBeFocused();
+	await page.locator('.license-container a[rel="author"]').click();
+	await expect(
+		page.getByRole("heading", { level: 1, name: "About" }),
+	).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(section);
+	await expect(page.locator("#post-container h1")).toBeVisible();
+	await expect(page.locator("#reading-mode-bar")).toHaveCount(0);
+	await page.goBack();
+	await expect(page).toHaveURL(articlePath);
+});
+
 test("mobile TOC follows Japanese fragments, supports Escape and returns to the current section", async ({
 	page,
 }) => {
