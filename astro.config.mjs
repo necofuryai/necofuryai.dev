@@ -207,9 +207,9 @@ export default defineConfig({
 				remarkDirective,
 				remarkSectionize,
 				// Astro caches rendered Markdown by serialized config, excluding
-				// plugin functions. Bump this when the GitHub marker format changes
-				// so unchanged manuscripts cannot retain the old client script.
-				[parseDirectiveNode, { githubCardFormat: 1 }],
+				// plugin functions. Invalidate old markup when a client component
+				// changes the HTML it expects, even for unchanged manuscripts.
+				[parseDirectiveNode, { githubCardFormat: 1, codeCopyFormat: 1 }],
 			],
 			rehypePlugins: [
 				rehypeKatex,

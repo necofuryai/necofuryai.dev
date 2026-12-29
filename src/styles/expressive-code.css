@@ -8,8 +8,30 @@
     }
 }
 
+.custom-md .expressive-code .frame {
+    /* Leave the first line clear of the language badge and copy control. */
+    &:not(.has-title):not(.is-terminal) pre[data-language] {
+        padding-top: var(--code-header-clearance, 44px);
+    }
+
+    .header {
+        min-height: 44px;
+        padding-inline-end: calc(44px + 0.5rem);
+    }
+
+    &.is-terminal .header {
+        padding-inline-start: calc(44px + 0.5rem);
+    }
+
+    .header .title {
+        overflow-wrap: anywhere;
+    }
+}
+
 .custom-md code-tabs {
     --tab-height: max(44px, 2.75rem);
+    /* The button lives in the tab bar. Only the language badge needs space here. */
+    --code-header-clearance: 1.5rem;
     display: block;
     margin-block: 1.5rem;
 
@@ -17,18 +39,8 @@
         overflow-wrap: anywhere;
     }
 
-    > div:not([role]) .copy-btn {
+    > div:not([role]) code-copy {
         display: none;
-    }
-
-    /* Keep the language badge clear of a long first line, including
-       touchscreens where the badge stays visible while reading. */
-    .frame:not(.has-title):not(.is-terminal) pre[data-language] {
-        padding-top: 1.5rem;
-
-        &::before {
-            margin-right: 0;
-        }
     }
 
     > [role="tablist"] {
@@ -36,7 +48,7 @@
         overflow-x: auto;
         scrollbar-width: thin;
         color-scheme: dark;
-        margin-inline-end: 3rem;
+        margin-inline-end: calc(44px + 0.5rem);
         border-top-left-radius: 0.75rem;
     }
 
@@ -70,11 +82,6 @@
         outline: 2px solid var(--primary-text);
         outline-offset: 2px;
     }
-
-    .copy-btn:focus-visible {
-        opacity: 1;
-        outline: 2px solid white;
-    }
 }
 
 @media screen {
@@ -105,19 +112,14 @@
             display: none;
         }
 
-        /* Keep the original button inside its pre for the copy handler.
-           The frame starts directly below the tab bar. */
-        .frame .copy-btn {
-            top: calc(-0.5 * var(--tab-height) - 1rem);
-            right: 0.5rem;
-            opacity: 1;
+        .frame code-copy {
+            top: calc(-0.5 * var(--tab-height) - 22px);
         }
     }
 }
 
 @media print {
-    .custom-md code-tabs > [role="tablist"],
-    .custom-md code-tabs .copy-btn {
+    .custom-md code-tabs > [role="tablist"] {
         display: none;
     }
 

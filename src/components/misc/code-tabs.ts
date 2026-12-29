@@ -30,9 +30,6 @@ class CodeTabs extends HTMLElement {
 			panel.tabIndex = 0;
 			panel.setAttribute("role", "tabpanel");
 			panel.setAttribute("aria-labelledby", tab.id);
-			panel
-				.querySelector(".copy-btn")
-				?.setAttribute("aria-label", english ? "Copy code" : "コードをコピー");
 			tab.setAttribute("aria-controls", panel.id);
 			tab.addEventListener("click", () => select(index, true));
 			tab.addEventListener("keydown", (event) => {

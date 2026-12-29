@@ -1,3 +1,5 @@
+import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
+import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import { expect, test } from "@playwright/test";
 import { ExpressiveCode } from "astro-expressive-code";
 import { toHtml } from "astro-expressive-code/hast";
@@ -14,12 +16,19 @@ const examples = [
 	"aws --version",
 	'const region = "ap-northeast-1";',
 ];
+const standalone =
+	'function demo() {\n  const value = "例";\n\n  return value;\n}';
 let fragment: string;
 test.beforeAll(async () => {
 	const ec = new ExpressiveCode({
-		plugins: [pluginLanguageBadge(), pluginCustomCopyButton()],
+		plugins: [
+			pluginCollapsibleSections(),
+			pluginLineNumbers(),
+			pluginLanguageBadge(),
+			pluginCustomCopyButton(),
+		],
 		frames: { showCopyToClipboardButton: false },
-		defaultProps: { wrap: true },
+		defaultProps: { wrap: true, showLineNumbers: false },
 	});
 	const panels = [];
 	for (const [i, code] of examples.entries()) {
@@ -30,7 +39,19 @@ test.beforeAll(async () => {
 		);
 	}
 	const group = `<code-tabs>${panels.join("")}</code-tabs>`;
-	fragment = `<style>${await ec.getBaseStyles()}${await ec.getThemeStyles()}</style><div data-test-groups>${group.repeat(2)}</div>`;
+	const frames = [];
+	for (const meta of [
+		"showLineNumbers collapse={2-4}",
+		'title="a-long-path/to/an-example-configuration-file.ts"',
+	]) {
+		const { renderedGroupAst } = await ec.render({
+			code: standalone,
+			language: "typescript",
+			meta,
+		});
+		frames.push(toHtml(renderedGroupAst));
+	}
+	fragment = `<style>${await ec.getBaseStyles()}${await ec.getThemeStyles()}</style><div data-test-groups>${group.repeat(2)}</div><div data-test-standalone>${frames.join("")}</div>`;
 });
 
 test.beforeEach(async ({ page }) => {
@@ -55,6 +76,102 @@ test.afterEach(async ({ page }) => {
 });
 
 const groups = "[data-test-groups] code-tabs";
+const blocks = "[data-test-standalone] .frame";
+
+test("code copying waits for the clipboard and includes collapsed lines without gutters or summaries", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await page.goto(articlePath);
+	const pending = await page.evaluateHandle(() => {
+		const write = Promise.withResolvers<void>();
+		const copies: string[] = [];
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (text: string) => {
+					copies.push(text);
+					if (copies.length > 1)
+						throw new DOMException("Denied", "NotAllowedError");
+					await write.promise;
+				},
+			},
+		});
+		return { copies, finish: write.resolve };
+	});
+	const block = page.locator(blocks).first();
+	await expect(block.locator("details:not([open]) summary")).toBeVisible();
+	await expect(block.locator(".ln").first()).toHaveText("1");
+	const button = block.getByRole("button", { name: "コードをコピー" });
+	const status = block.getByRole("status");
+	await button.press("Enter");
+	await expect(button).toBeFocused();
+	await expect(button).toHaveCSS("outline-style", "solid");
+	await expect(button).toHaveAttribute("aria-busy", "true");
+	await button.press("Enter");
+	await expect(button).not.toHaveClass(/\bsuccess\b/);
+	await expect(status).toBeEmpty();
+	expect(await pending.evaluate(({ copies }) => copies)).toEqual([standalone]);
+	await pending.evaluate(({ finish }) => finish());
+	await expect(button).toHaveClass(/\bsuccess\b/);
+	await expect(status).toHaveText("コピーしました");
+	// Sorting a list of Bits reconnects the frame while feedback is visible.
+	await block.evaluate((frame) => frame.parentElement?.append(frame));
+	await page.clock.fastForward(2000);
+	await expect(button).not.toHaveClass(/\bsuccess\b/);
+	await expect(status).toBeEmpty();
+	await button.press("Enter");
+	await expect(status).toHaveText("コピーできませんでした");
+	await expect(button).not.toHaveClass(/\bsuccess\b/);
+	await expect(button).not.toHaveAttribute("aria-busy");
+	await expect(page.locator(blocks).last().getByRole("status")).toBeEmpty();
+});
+
+test.describe("touch copy", () => {
+	test.use({
+		hasTouch: true,
+		viewport: { width: 320, height: 640 },
+		colorScheme: "dark",
+	});
+	test("standalone and tabbed examples have accessible copy controls without hover or clipboard access", async ({
+		page,
+	}) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(navigator, "clipboard", { value: undefined }),
+		);
+		await page.goto(`/en${articlePath}`);
+		for (const block of [
+			page.locator(blocks).first(),
+			page.locator(blocks).last(),
+			page.locator(groups).first(),
+		]) {
+			const copy = block.getByRole("button", { name: "Copy code" });
+			await expect(copy).toHaveCSS("opacity", "1");
+			await copy.tap();
+			await expect(block.getByRole("status")).toHaveText("Copy failed");
+			await expect(copy).not.toHaveClass(/\bsuccess\b/);
+			const geometry = await copy.evaluate((button) => {
+				const rect = button.getBoundingClientRect();
+				const frame = button.closest(".frame");
+				const line = frame?.querySelector(".code")?.getBoundingClientRect();
+				const title = frame?.querySelector(".title")?.getBoundingClientRect();
+				return {
+					width: rect.width,
+					height: rect.height,
+					aboveCode: !!line && rect.bottom <= line.top,
+					clearOfTitle: !title || rect.left >= title.right,
+					fits: rect.right <= innerWidth,
+				};
+			});
+			expect(geometry).toEqual({
+				width: 44,
+				height: 44,
+				aboveCode: true,
+				clearOfTitle: true,
+				fits: true,
+			});
+		}
+	});
+});
 
 test("code tabs have independent selections, keyboard navigation and matching ARIA references", async ({
 	page,
@@ -184,6 +301,7 @@ test("print shows all labeled examples and returning to screen keeps the selecte
 	await expect(group.locator("strong:visible")).toHaveText(labels);
 	await expect(group.locator("code:visible")).toHaveText(examples);
 	await expect(group.locator("button:visible")).toHaveCount(0);
+	await expect(page.locator(`${blocks} .copy-btn:visible`)).toHaveCount(0);
 	await page.emulateMedia({ media: "screen" });
 	await expect(group.getByRole("tabpanel")).toHaveAccessibleName("AWS CLI");
 	await expect(group.locator("strong:visible")).toHaveCount(0);
@@ -198,6 +316,8 @@ test.describe("without JavaScript", () => {
 		const group = page.locator(groups).first();
 		await expect(group.getByRole("tablist")).toHaveCount(0);
 		await expect(group.locator(".copy-btn:visible")).toHaveCount(0);
+		await expect(page.locator(`${blocks} .copy-btn:visible`)).toHaveCount(0);
+		await expect(page.locator(`${blocks} code:visible`)).toHaveCount(2);
 		await expect(group.locator("strong:visible")).toHaveText(labels);
 		await expect(group.locator("code:visible")).toHaveText(examples);
 	});
