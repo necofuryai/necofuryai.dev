@@ -1,0 +1,98 @@
+.custom-md scroll-table {
+    display: block;
+    max-width: 100%;
+    margin-block: 1.5rem;
+
+    &:has(> .table-viewport:focus-visible) {
+        outline: 2px solid var(--primary-text);
+        outline-offset: 2px;
+    }
+
+    > .table-viewport > table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: max(0.875rem, 14px);
+        line-height: 1.6;
+        font-variant-numeric: tabular-nums;
+
+        :is(th, td) {
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            /* Tailwind Typography sets text-align: start on every cell. */
+            &[align="right"] { text-align: right; }
+            &[align="center"] { text-align: center; }
+            &[align="left"] { text-align: left; }
+        }
+        th {
+            color: var(--btn-content);
+            background: var(--btn-regular-bg);
+            font-weight: 700;
+            vertical-align: middle;
+        }
+    }
+
+    @media screen {
+        border: 1px solid var(--line-color);
+        border-radius: 0.875rem;
+        overflow: clip;
+        background-color: var(--card-bg);
+        > .table-viewport {
+            container-type: inline-size;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            /* Local layers cover the edge shadows at either end of the scroll range. */
+            background:
+                linear-gradient(to right, var(--card-bg) 50%, transparent) left / 2rem 100% local,
+                linear-gradient(to left, var(--card-bg) 50%, transparent) right / 2rem 100% local,
+                linear-gradient(to right, var(--meta-divider), transparent) left / 0.875rem 100% scroll,
+                linear-gradient(to left, var(--meta-divider), transparent) right / 0.875rem 100% scroll;
+            background-repeat: no-repeat;
+            > table {
+                /* Let short identifiers stay whole. Cap long cells relative to
+                   the available space, including in a step or a Bit thread. */
+                min-width: 100%;
+                width: max-content;
+                :is(th, td) {
+                    min-width: 4em;
+                    max-width: min(65cqi, 28em);
+                    padding: 0.75em clamp(0.625em, 3cqi, 0.9em);
+                    &:not(:last-child) {
+                        border-inline-end: 1px solid var(--line-divider);
+                    }
+                }
+                td { border-top: 1px solid var(--line-divider); }
+                tbody > tr:nth-child(even) {
+                    background: color-mix(in oklab, var(--btn-regular-bg) 50%, transparent);
+                }
+            }
+        }
+        > .table-hint:not([hidden]) {
+            @apply flex items-center justify-center gap-2 border-t border-[var(--line-divider)] text-[var(--btn-content)] font-medium;
+            padding-block: 0.4em;
+            font-size: max(0.8125rem, 13px);
+            line-height: 1.5;
+        }
+    }
+
+    @media print {
+        > .table-hint { display: none; }
+        > .table-viewport > table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+            tr { break-inside: avoid; }
+            th:first-child { min-width: 4em; }
+            :is(th, td) {
+                padding: 0.375em;
+                border: 1px solid #999;
+                background: white;
+                color: #111;
+                :is(a, code, strong) {
+                    color: inherit;
+                    background: none;
+                }
+            }
+        }
+    }
+}

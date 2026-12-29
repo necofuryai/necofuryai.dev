@@ -26,6 +26,7 @@ import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { rehypeFeedImages } from "./src/plugins/rehype-feed-images.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
+import { rehypeTables } from "./src/plugins/rehype-tables.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
 import {
 	parseDirectiveNode,
@@ -220,6 +221,7 @@ export default defineConfig({
 				[remarkMermaid, { mermaidFormat: 1 }],
 			],
 			rehypePlugins: [
+				[rehypeTables, { tableFormat: 1 }],
 				rehypeKatex,
 				rehypeSlug,
 				rehypeBitAnchors,
