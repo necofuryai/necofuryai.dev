@@ -4,7 +4,7 @@ The [playlist page](../src/pages/playlists.astro) renders `/playlists/` and `/en
 
 ## Data and localization
 
-Each file implements [`PlaylistData`](../src/types/playlist.ts). The filename supplies the section ID and shortcut label. The page loads every `*.json` in the directory and sorts by `order`. The set of files determines which years appear. [Each playlist](../src/components/AppleMusicPlaylist.astro) shows the first five tracks and puts the rest in a collapsible list. A playlist marked `placeholder: true` displays a notice.
+Each file implements [`PlaylistData`](../src/types/playlist.ts). The filename supplies the section ID and shortcut label. The page loads every `*.json` in the directory and sorts by `order`. The set of files determines which years appear. [Each playlist](../src/components/playlists/AppleMusicPlaylist.astro) shows the first five tracks and puts the rest in a collapsible list. A playlist marked `placeholder: true` displays a notice.
 
 Both languages share track IDs, ordering, artwork and previews from the Japanese storefront. On the English page, [`englishPlaylist()`](../src/utils/playlist-utils.ts) applies the optional `track.en` overrides for title, artist and album independently. Missing fields retain their original values. Playlist and track links use [Apple Music Global Links](https://performance-partners.apple.com/linking) on the English page. Only the host changes to `geo.music.apple.com`. The path and query, including the track-selecting `i` parameter, stay intact.
 
@@ -16,9 +16,11 @@ The function matches nonempty track IDs across all three years. For duplicate ID
 
 ## Preview playback
 
-[Track rows](../src/components/AppleMusicTrackRow.astro) expose a preview button only when a preview URL is available. The [player](../src/components/AppleMusicPreview.astro) delegates events once per document and shares one audio element across both lists. It uses the media duration when available and a 30-second display fallback while the duration is unknown.
+[Track rows](../src/components/playlists/AppleMusicTrackRow.astro) expose a preview button only when a preview URL is available. The [player](../src/components/playlists/AppleMusicPreview.astro) uses [one playback controller](../src/components/playlists/preview-player.ts) and one audio element per document. Selecting a track starts its preview. Playback stops at the end of the clip. The progress bar uses the media duration when available and a 30-second display fallback while the duration is unknown.
 
-The floating player moves under `body` to escape the transition transform on `main`. Collapsing a list keeps playback active. The stop button, a second activation of the same track, or Escape within the page content or player stops playback. The glow uses the track artwork with a theme-color fallback and stays still under reduced motion.
+The floating player moves under `body` to escape the transition transform on `main`. Collapsing a list keeps playback active. The stop button, a second activation of the same track, or Escape within the page content or player stops playback. The rotating disc and glow reuse the track thumbnail and stay still under reduced motion. A missing or unavailable cover falls back to a music note and theme colors.
+
+The mute button is always available during playback. Wider screens with a fine pointer also show a volume slider. Volume and mute follow the audio element across track changes and same-document visits. Reloading resets them.
 
 On `swup:content:replace`, the player stops playback, releases the media source and removes the floating controls. The document retains the audio element and delegated listeners. The next visit resolves the new page's controls. A stale playback request cannot replace the active track.
 

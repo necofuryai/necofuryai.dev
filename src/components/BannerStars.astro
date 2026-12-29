@@ -1,0 +1,167 @@
+---
+// [x %, y %, diameter in px] within each part of the visible sky.
+// Keep the pattern stable on resize and across Swup visits.
+const sky = {
+	north: [
+		[4, 55, 10], [13, 74, 7], [22, 33, 18], [31, 68, 12], [43, 19, 9],
+		[52, 58, 20], [64, 76, 8], [75, 29, 11], [88, 64, 15], [96, 23, 8],
+	],
+	west: [
+		[8, 16, 11], [24, 36, 19], [42, 8, 7], [59, 24, 13], [82, 13, 20],
+		[93, 38, 8], [70, 52, 11], [45, 46, 6], [13, 64, 9], [34, 75, 13],
+		[54, 89, 8], [76, 77, 23], [92, 93, 9], [6, 91, 15],
+	],
+	east: [
+		[6, 22, 13], [24, 8, 8], [42, 30, 21], [61, 12, 11], [93, 21, 7],
+		[78, 38, 16], [56, 53, 7], [20, 50, 10], [9, 72, 19], [35, 84, 12],
+		[66, 77, 22], [88, 91, 8], [94, 58, 10],
+	],
+	south: [
+		[5, 43, 12], [14, 77, 8], [26, 25, 17], [37, 53, 9], [46, 86, 12],
+		[55, 35, 6], [68, 67, 19], [80, 21, 11], [92, 53, 8],
+	],
+	northwest: [[14, 38, 12], [47, 77, 7], [76, 32, 16]],
+	northeast: [[21, 65, 14], [53, 27, 10], [90, 45, 8]],
+	southwest: [[22, 58, 9], [69, 27, 14]],
+	southeast: [[35, 25, 10], [76, 64, 13]],
+};
+---
+
+<div id="banner-stars" aria-hidden="true">
+	{Object.entries(sky).map(([region, points]) => (
+		<div class={region}>
+			{points.map(([x, y, size]) => (
+				<span style={`--x:${x}%;--y:${y}%;--size:${size}px;--phase:-${(x * 0.31).toFixed(2)}s`} />
+			))}
+		</div>
+	))}
+</div>
+
+<style>
+	#banner-stars {
+		/* The wrapper scrolls partway off-screen except on the wide home page. */
+		--extra: 0px;
+		--image-shift: var(--bannerOffset);
+		position: absolute;
+		inset-inline: 0;
+		bottom: var(--banner-fade-length);
+		height: calc(var(--banner-height) + var(--extra) - 4.5rem - var(--banner-fade-length));
+		pointer-events: none;
+		user-select: none;
+
+		/* Project the centered 3840 × 2160 face guide through object-fit: cover.
+		   The face extends 820px either side, 140px above and 180px below center. */
+		--pixel: max(100vw / 3840, var(--banner-height-home) / 2160);
+		--side: max(0px, 50% - 820 * var(--pixel));
+		--center-from-bottom: calc(var(--banner-height-home) / 2 - var(--image-shift) - var(--banner-fade-length));
+		--credit-width: 11rem;
+		--credit-height: 1.5rem;
+	}
+	@media (min-width: 1024px) {
+		:global(.lg\:is-home) #banner-stars {
+			--extra: var(--banner-height-extend);
+			--image-shift: 0px;
+		}
+	}
+	@media (min-width: 48rem) {
+		#banner-stars {
+			--credit-width: 13rem;
+			--credit-height: 3.25rem;
+		}
+	}
+	:global(html[data-hide-stars]) #banner-stars { display: none; }
+	@media (height < 596px), (forced-colors: active) {
+		#banner-stars { display: none; }
+	}
+
+	#banner-stars > div {
+		position: absolute;
+		container-type: size;
+		overflow: clip;
+	}
+	.north {
+		inset: 0 var(--side) calc(var(--center-from-bottom) + 140 * var(--pixel));
+	}
+	.south {
+		left: var(--side);
+		right: max(var(--side), var(--credit-width), 50% - var(--page-width) / 2 + var(--credit-width));
+		bottom: 0;
+		height: max(0px, var(--center-from-bottom) - 180 * var(--pixel));
+	}
+	.west { inset: 0 auto 0 0; width: var(--side); }
+	.east { inset: 0 0 var(--credit-height) auto; width: var(--side); }
+
+	/* On wide screens the illustration also shows beside the navbar and cards. */
+	.northwest, .northeast, .southwest, .southeast {
+		width: clamp(0px, 50% - var(--page-width) / 2, var(--side));
+	}
+	.northwest, .northeast { bottom: 100%; height: 4.5rem; }
+	.southwest, .southeast { top: 100%; height: var(--banner-fade-length); }
+	.northwest, .southwest { left: 0; }
+	.northeast, .southeast { right: 0; }
+
+	span {
+		position: absolute;
+		font-size: min(var(--size), max(9px, 11cqw), 60cqh);
+		width: 1em;
+		aspect-ratio: 1;
+		left: clamp(0.85em, var(--x), 100% - 0.85em);
+		top: clamp(0.85em, var(--y), 100% - 0.85em);
+		translate: -50% -50%;
+		color: #ffe898;
+		opacity: 0.8;
+		background: radial-gradient(closest-side, currentColor, transparent);
+	}
+	span:nth-child(3n) { color: #b6f6ff; --period: 5.3s; }
+	span:nth-child(4n) { color: #eed2ff; --period: 6.6s; }
+	@container (width < 180px) or (height < 52px) {
+		span:nth-child(even) { display: none; }
+	}
+	@container (width < 80px) {
+		span:not(:nth-child(1), :nth-child(7), :nth-child(11)) { display: none; }
+	}
+	@container (width < 18px) or (height < 12px) {
+		span { display: none; }
+	}
+
+	/* A bright, tapered four-point star with a pair of smaller flecks. */
+	span::before, span::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	span::before {
+		background: linear-gradient(currentColor, white 38% 62%, currentColor);
+		clip-path: polygon(50% 0, 57% 33%, 65% 43%, 95% 50%, 65% 57%, 57% 67%,
+			50% 100%, 43% 67%, 35% 57%, 5% 50%, 35% 43%, 43% 33%);
+	}
+	span::after {
+		margin: auto;
+		width: 0.13em;
+		height: 0.13em;
+		rotate: 45deg;
+		box-shadow: -0.35em -0.6em currentColor, 0.58em 0.35em white;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		span { animation: twinkle var(--period, 4.7s) ease-in-out var(--phase) infinite; }
+	}
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		/* Wait for the banner's 700ms slide. Changing the animation target
+		   restarts the fade only when Swup changes the banner height. */
+		:global(.lg\:is-home) #banner-stars,
+		:global(body:not(.lg\:is-home)) #banner-stars > div {
+			animation: reveal 300ms ease-out 700ms backwards;
+		}
+	}
+	@keyframes reveal {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+	@keyframes twinkle {
+		0%, 80%, 100% { opacity: 0.18; transform: scale(0.42) rotate(-12deg); }
+		36% { opacity: 1; transform: scale(1) rotate(6deg); }
+		52% { opacity: 0.6; transform: scale(0.72); }
+		61% { opacity: 0.85; transform: scale(0.86); }
+	}
+</style>

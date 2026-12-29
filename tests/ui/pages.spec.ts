@@ -2444,6 +2444,10 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
 	await expect(player).toBeVisible();
 	await expect(audio).toHaveJSProperty("paused", false);
+	const mute = player.getByRole("button", { name: "ミュート" });
+	await mute.click();
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await expect(audio).toHaveJSProperty("muted", true);
 
 	await buttons.nth(1).click();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
@@ -2453,11 +2457,82 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 		"src",
 		await buttons.nth(1).getAttribute("data-am-preview-url"),
 	);
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await mute.click();
+	await expect(audio).toHaveJSProperty("muted", false);
+	await expect(audio).toHaveJSProperty("paused", false);
 
 	await player.getByRole("button", { name: "試聴を停止" }).click();
 	await expect(player).toBeHidden();
 	await expect(audio).toHaveJSProperty("paused", true);
 	await expect(page.locator("[data-am-playing]")).toHaveCount(0);
+});
+
+test("playlist preview keeps the volume, respects motion and fits small screens @playlist-detail", async ({
+	page,
+}) => {
+	await serveSilentPreview(page);
+	await page.goto("/en/playlists/");
+	const buttons = page.locator("main [data-am-preview-url]:visible");
+	const player = page.getByRole("region", { name: "Preview player" });
+	const disc = player.locator(".am-disc img");
+	const audio = page.locator("audio[data-am-preview-audio]");
+	const mute = player.getByRole("button", { name: "Mute" });
+	const volume = player.getByRole("slider", { name: "Preview volume" });
+	// Use a local stand-in for one cover. Other artwork requests stay blocked.
+	const cover =
+		"data:image/svg+xml," +
+		encodeURIComponent(
+			'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="48"/></svg>',
+		);
+	await buttons.first().evaluate((button, src) => {
+		const image = button.closest("li")?.querySelector("img");
+		if (!image) throw new Error("Expected artwork");
+		image.src = src;
+	}, cover);
+	await buttons.first().click();
+	await expect(disc).toBeVisible();
+	await expect(disc).toHaveAttribute("src", cover);
+	await expect(disc).toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await expect(disc).not.toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await volume.fill("42");
+	await expect(audio).toHaveJSProperty("volume", 0.42);
+	await volume.press("ArrowRight");
+	await expect(volume).toHaveAttribute("aria-valuetext", "43%");
+	await volume.fill("0");
+	await expect(mute).toHaveAttribute("aria-pressed", "true");
+	await mute.click();
+	await expect(volume).toHaveValue("43");
+	await expect(audio).toHaveJSProperty("volume", 0.43);
+	await buttons.nth(1).click();
+	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(disc).toBeHidden();
+	await expect(player.locator(".am-glow img")).toBeHidden();
+	await expect(volume).toHaveValue("43");
+	await volume.press("Escape");
+	await expect(player).toBeHidden();
+	await expect(buttons.nth(1)).toBeFocused();
+
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await buttons.first().click();
+	await expect(disc).toBeVisible();
+	await expect(player).toBeInViewport({ ratio: 1 });
+	await expect(volume).toBeHidden();
+	await expect(mute).toBeInViewport({ ratio: 1 });
+	await expect(
+		player.getByRole("button", { name: "Stop preview" }),
+	).toBeInViewport({ ratio: 1 });
+	expect(
+		await player
+			.locator(".am-controls")
+			.evaluate((el) => el.scrollWidth - el.clientWidth),
+	).toBeLessThanOrEqual(0);
+	await mute.press("Space");
+	await expect(audio).toHaveJSProperty("muted", true);
+	await expect(audio).toHaveJSProperty("paused", false);
 });
 
 test("playlist preview recovers from media errors and quick switches, then stops on the ended event @playlist-detail", async ({
@@ -2989,8 +3064,13 @@ const GUIDE = {
 	face: { left: 1100, right: 2740, top: 940, bottom: 1260 },
 } as const;
 
-async function measureBannerCredit(page: Page) {
+async function measureBanner(page: Page) {
 	return page.evaluate(async ({ width, height, face }) => {
+		// Layout updates --banner-height-extend on resize. Read the stars and
+		// the guide in the same frame after that handler has run.
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => resolve()),
+		);
 		// バナーの transition とクレジットの onload-animation が終わってから測る
 		await Promise.all(
 			["banner-wrapper", "main-grid"].flatMap((id) =>
@@ -3017,18 +3097,33 @@ async function measureBannerCredit(page: Page) {
 		const scale = Math.max(img.width / width, img.height / height);
 		const ox = img.left + (img.width - width * scale) * px;
 		const oy = img.top + (img.height - height * scale) * py;
-		const credit = rect("#banner-credit");
+		const bounds = (selector: string) => {
+			const { left, right, top, bottom } = rect(selector);
+			return { left, right, top, bottom };
+		};
+		const credit = bounds("#banner-credit");
 		const hit = document.elementFromPoint(
 			(credit.left + credit.right) / 2,
 			(credit.top + credit.bottom) / 2,
 		);
 		return {
-			credit: {
-				left: credit.left,
-				top: credit.top,
-				right: credit.right,
-				bottom: credit.bottom,
-			},
+			credit,
+			points: Array.from(
+				document.querySelectorAll("#banner-stars span"),
+				(star) => {
+					const { left, right, top, bottom } = star.getBoundingClientRect();
+					return {
+						left,
+						right,
+						top,
+						bottom,
+						animation: getComputedStyle(star).animationName,
+					};
+				},
+			).filter((star) => star.right > star.left),
+			banner: bounds("#banner-wrapper"),
+			navbar: bounds("#navbar-wrapper"),
+			grid: bounds("#main-grid"),
 			face: {
 				left: ox + face.left * scale,
 				top: oy + face.top * scale,
@@ -3036,12 +3131,113 @@ async function measureBannerCredit(page: Page) {
 				bottom: oy + face.bottom * scale,
 			},
 			textWidth: rect("#banner-credit > div").width,
-			navbarBottom: rect("#navbar-wrapper").bottom,
-			gridTop: rect("#main-grid").top,
 			creditOnTop: Boolean(hit?.closest("#banner-credit")),
 		};
 	}, GUIDE);
 }
+
+test("banner stars span the visible illustration and clear the face, credit and navigation", async ({
+	page,
+}) => {
+	for (const path of ["/", markdownPath]) {
+		await page.goto(path);
+		const stars = page.locator("#banner-stars");
+		await expect(stars).toHaveAttribute("aria-hidden", "true");
+		await expect(stars).toHaveCSS("pointer-events", "none");
+		// Reduced motion leaves each star at its full size with no animation.
+		for (const [width, height] of [
+			[1920, 1080],
+			[1280, 720],
+			[1024, 596],
+			[768, 1024],
+			[390, 844],
+			[375, 667],
+			[320, 596],
+		]) {
+			await page.setViewportSize({ width, height });
+			const { face, credit, navbar, grid, banner, points } =
+				await measureBanner(page);
+			const screen = `${width}x${height} ${path}`;
+			expect(points.length, screen).toBeGreaterThan(1);
+			// Require both the upper and lower portions, even when portrait
+			// cropping leaves little room on either side of the face.
+			const sky = points.filter(
+				(star) => star.top >= navbar.bottom && star.bottom <= grid.top,
+			);
+			const band = (grid.top - navbar.bottom) / 4;
+			expect(
+				sky.some((star) => star.top < navbar.bottom + band),
+				screen,
+			).toBe(true);
+			expect(
+				sky.some((star) => star.bottom > grid.top - band),
+				screen,
+			).toBe(true);
+			expect(
+				sky.some((star) => star.left < width / 4),
+				screen,
+			).toBe(true);
+			expect(
+				sky.some((star) => star.right > width * 0.75),
+				screen,
+			).toBe(true);
+			if (width === 1920) {
+				expect(points.some((star) => star.bottom < navbar.bottom)).toBe(true);
+				expect(points.some((star) => star.top > grid.top)).toBe(true);
+			}
+			for (const star of points) {
+				const label = `${screen} ${JSON.stringify(star)}`;
+				expect(star.animation, label).toBe("none");
+				expect(star.top, label).toBeGreaterThanOrEqual(0);
+				expect(star.bottom, label).toBeLessThanOrEqual(banner.bottom);
+				expect(star.left, label).toBeGreaterThanOrEqual(banner.left);
+				expect(star.right, label).toBeLessThanOrEqual(banner.right);
+				for (const box of [face, credit, navbar, grid]) {
+					expect(
+						star.left >= box.right ||
+							star.right <= box.left ||
+							star.top >= box.bottom ||
+							star.bottom <= box.top,
+						label,
+					).toBe(true);
+				}
+			}
+		}
+		await page.setViewportSize({ width: 667, height: 375 });
+		await expect(stars).toBeHidden();
+	}
+});
+
+test("banner stars respect reduced motion and the reader's preference across visits", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await waitForSwup(page);
+	const stars = page.locator("#banner-stars");
+	const point = stars.locator("span:visible").first();
+	await expect(point).toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await expect(point).not.toHaveCSS("animation-name", "none");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(point).toHaveCSS("animation-name", "none");
+	await page.locator("#display-settings-switch").click();
+	const toggle = page.getByRole("checkbox", { name: "バナーに星を表示" });
+	await toggle.uncheck();
+	await expect(stars).toBeHidden();
+	await page.locator('#navbar a[aria-label="About"]').click();
+	await expect(page).toHaveURL("/about/");
+	await expect(stars).toHaveCount(1);
+	await expect(stars).toBeHidden();
+	await page.goto("/en/");
+	await expect(stars).toBeHidden();
+	await page.getByRole("button", { name: "Display Settings" }).click();
+	await page
+		.getByRole("checkbox", { name: "Show stars on the banner" })
+		.check();
+	await expect(stars).toBeVisible();
+	await reloadInDarkMode(page);
+	await expect(point).toBeVisible();
+});
 
 // 背の低いスマホでは、顔の枠が画面の幅をほぼ横切るので、クレジットは枠の下の帯
 // (枠の下端からカードの上端まで) に収める。390x750 と 375x627 は、実機の Safari の
@@ -3061,7 +3257,7 @@ for (const [width, height] of [
 			const credit = page.locator("#banner-credit");
 			await expect(credit).toBeVisible();
 			await expect(page.locator("#banner")).not.toHaveClass(/scale-105/);
-			const m = await measureBannerCredit(page);
+			const m = await measureBanner(page);
 			const clear =
 				m.credit.top >= m.face.bottom + 2 ||
 				m.credit.bottom <= m.face.top - 2 ||
@@ -3072,8 +3268,8 @@ for (const [width, height] of [
 				`credit ${JSON.stringify(m.credit)} vs face ${JSON.stringify(m.face)}`,
 			).toBe(true);
 			// バナーの見える帯に収まり、ほかの要素に覆われない
-			expect(m.credit.top).toBeGreaterThanOrEqual(m.navbarBottom);
-			expect(m.credit.bottom).toBeLessThanOrEqual(m.gridTop);
+			expect(m.credit.top).toBeGreaterThanOrEqual(m.navbar.bottom);
+			expect(m.credit.bottom).toBeLessThanOrEqual(m.grid.top);
 			expect(m.creditOnTop).toBe(true);
 			expect(m.textWidth).toBeGreaterThan(60);
 			await expect(credit).toHaveAccessibleName(/Illustration: こでびる/);
@@ -3117,12 +3313,12 @@ test("desktop keeps the banner credit pill above the cards", async ({
 	for (const path of ["/", markdownPath]) {
 		await page.goto(path, { waitUntil: "load" });
 		await expect(page.locator("#banner-credit")).toBeVisible();
-		const m = await measureBannerCredit(page);
+		const m = await measureBanner(page);
 		const gridRight = await page
 			.locator("#main-grid")
 			.evaluate((element) => element.getBoundingClientRect().right);
 		expect(m.credit.bottom - m.credit.top).toBeCloseTo(36, 0);
-		expect(m.credit.top).toBeCloseTo(m.gridTop - 52, 0);
+		expect(m.credit.top).toBeCloseTo(m.grid.top - 52, 0);
 		expect(m.credit.right).toBeCloseTo(gridRight - 16, 0);
 		expect(m.creditOnTop).toBe(true);
 	}

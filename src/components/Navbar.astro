@@ -87,7 +87,7 @@ const displaySettingsIcons = {
             </button>
         </div>
         <NavMenuPanel links={links} />
-        <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons}></DisplaySettings>
+        <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} hasBanner={siteConfig.banner.enable}></DisplaySettings>
     </div>
 </div>
 

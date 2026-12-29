@@ -1,4 +1,5 @@
 ---
+import BannerStars from "@components/BannerStars.astro";
 import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
@@ -80,6 +81,7 @@ const mainPanelTop = siteConfig.banner.enable
                   coverHeightVh={BANNER_HEIGHT_HOME} priority
     >
     </ImageWrapper>
+    <BannerStars />
 </div>}
 
 <!-- Main content -->

@@ -49,6 +49,14 @@ The credit in [MainGridLayout](../src/layouts/MainGridLayout.astro) must stay cl
 
 Preserve the contractual text credits in the footer and `profileConfig.credit` below the bio. Only the artist's name links to their X profile in those two locations. The banner pill links its entire text.
 
+## Banner stars
+
+[BannerStars](../src/components/BannerStars.astro) distributes decorative stars across the visible banner. The layout uses the same centered cover scale as the image to leave the face guide clear. Container queries thin out the stars where space is tight, including above and below the face on phones. On wide screens the stars also appear beside the navbar and cards. The credit remains unobstructed.
+
+On desktop, the stars fade in after the banner finishes its 700ms slide between the home and article layouts. Below 596px in height or in forced colors the stars are hidden. Reduced motion keeps them still. Display Settings lets readers hide them across visits.
+
+When adjusting the positions, run the banner geometry tests with the placeholder build. They project the face guide onto the resized image and check the stars at full size.
+
 ## Dark-mode fade
 
 At `md` and wider in dark mode, a mask fades the bottom of `#banner-wrapper` into the page background. Keep `--banner-fade-length` equal to `MAIN_PANEL_OVERLAPS_BANNER_HEIGHT` so the visible image above the cards stays unchanged. Apply the mask to the wrapper because the banner itself may shift with `bannerOffset` on article pages.

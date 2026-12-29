@@ -1,11 +1,11 @@
 ---
 import { render } from "astro:content";
 import path from "node:path";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import I18nKey from "@i18n/i18nKey";
+import { getLocale, i18n } from "@i18n/translation";
 import type { LocalizedPost } from "@utils/localized-posts";
 import { Icon } from "astro-icon/components";
-import I18nKey from "../i18n/i18nKey";
-import { getLocale, i18n } from "../i18n/translation";
-import ImageWrapper from "./misc/ImageWrapper.astro";
 import PostMetadata from "./PostMeta.astro";
 
 interface Props {

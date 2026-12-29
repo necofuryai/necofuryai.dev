@@ -1,16 +1,16 @@
 <script lang="ts">
-import { onMount } from "svelte";
 
-import I18nKey from "../i18n/i18nKey";
-import { i18n, type Locale } from "../i18n/translation";
+import I18nKey from "@i18n/i18nKey";
+import { i18n, type Locale } from "@i18n/translation";
 import {
 	type ArchiveFilter,
 	filterArchivePosts,
 	formatArchiveDate,
 	groupArchivePostsByYear,
 	parseArchiveFilter,
-} from "../utils/archive-utils.mjs";
-import { getPostUrlBySlug } from "../utils/url-utils";
+} from "@utils/archive-utils.mjs";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { onMount } from "svelte";
 
 interface Post {
 	slug: string;

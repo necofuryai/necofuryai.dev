@@ -6,11 +6,23 @@ import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
-let { icons, locale }: { locale: Locale; icons: { reset: IconifyIcon } } = $props();
+let { icons, locale, hasBanner }: {
+	locale: Locale;
+	icons: { reset: IconifyIcon };
+	hasBanner: boolean;
+} = $props();
 
 let hue = $state(getHue());
 const defaultHue = getDefaultHue();
 let slider = $state<HTMLInputElement | undefined>();
+let showStars = $state(!document.documentElement.hasAttribute("data-hide-stars"));
+
+function setStars(visible: boolean) {
+	showStars = visible;
+	document.documentElement.toggleAttribute("data-hide-stars", !visible);
+	if (visible) localStorage.removeItem("hideBannerStars");
+	else localStorage.setItem("hideBannerStars", "true");
+}
 
 // 既定の色ではリセットしても何も変わらないので、ボタンは invisible で Tab 順からも外す
 // (transition-all で、消えるときも visibility をフェードの終わりまで保つ)。
@@ -58,6 +70,13 @@ $effect(() => {
         <input aria-label={i18n(I18nKey.themeColor, locale)} type="range" min="0" max="360" bind:value={hue}
                class="slider" id="colorSlider" step="5" style="width: 100%" bind:this={slider}>
     </div>
+    {#if hasBanner}
+        <label class="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-[var(--line-divider)] pt-2 text-sm font-medium text-90">
+            {locale === "ja" ? "バナーに星を表示" : "Show stars on the banner"}
+            <input type="checkbox" class="size-5 cursor-pointer accent-[var(--primary-text)]"
+                checked={showStars} onchange={(event) => setStars(event.currentTarget.checked)} />
+        </label>
+    {/if}
 </div>
 
 

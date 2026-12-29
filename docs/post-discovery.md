@@ -19,7 +19,7 @@ Both languages use the [original post's slug, publication date, tags and categor
 
 Tag and category comparisons use Unicode NFKC normalization, trim surrounding whitespace and ignore case. Empty and duplicate tags add no weight. More distinct shared tags rank first. A matching category breaks ties. Both related and popular posts resolve remaining ties by publication date, newest first, then by slug in ascending order.
 
-The [article section](../src/components/RelatedPosts.astro) shows up to two shared tags per link. A category-only match shows its category instead. The [popular posts widget](../src/components/widget/PopularPosts.astro) persists across same-language Swup visits, so its ranking is independent of the current article.
+The [article section](../src/components/posts/RelatedPosts.astro) shows up to two shared tags per link. A category-only match shows its category instead. The [popular posts widget](../src/components/widget/PopularPosts.astro) persists across same-language Swup visits, so its ranking is independent of the current article.
 
 ## View aggregation
 
