@@ -1194,6 +1194,41 @@ test("mobile language links have separate tap areas even while resizing", async 
 	await expect(page).toHaveURL("/");
 });
 
+test("the article starts immediately on load and staggers on Swup visits", async ({
+	page,
+}) => {
+	test.skip(!hasPosts, "No published post.");
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto(articlePath);
+	const wrapper = page.locator("#content-wrapper");
+	const title = page.locator(
+		"#post-container > :has(> h1[data-pagefind-meta])",
+	);
+	const body = page.locator("#post-container > .prose");
+	for (const element of [wrapper, title, body]) {
+		await expect(element).toHaveCSS("animation-name", "fade-in-up");
+		await expect(element).toHaveCSS("animation-delay", "0s");
+		await expect(element).toHaveCSS("animation-duration", "0.3s");
+	}
+
+	await page.goto("/");
+	await waitForSwup(page);
+	const cards = page.locator("main .card-base.onload-animation");
+	await expect(cards.first()).toHaveCSS("animation-delay", "0s");
+	const multiple = (await cards.count()) > 1;
+	if (multiple) {
+		await expect(cards.nth(1)).toHaveCSS("animation-delay", "0.02s");
+	}
+
+	await followSwupLink(cards.first().locator('a[href^="/posts/"]').first());
+	await expect(wrapper).toHaveCSS("animation-delay", "0s");
+	await expect(title).toHaveCSS("animation-delay", "0.05s");
+	if (multiple) {
+		await followSwupLink(page.locator('#navbar a[href="/"]').first());
+		await expect(cards.nth(1)).toHaveCSS("animation-delay", "0.05s");
+	}
+});
+
 test("reduced motion shows the article and initializes the table of contents without animation", async ({
 	page,
 }) => {

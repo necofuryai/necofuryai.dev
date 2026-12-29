@@ -36,9 +36,10 @@ function registerHooks(swup: Swup) {
 	);
 
 	let transitionTimer: number | undefined;
-	swup.hooks.on("link:click", () => {
-		document.documentElement.style.setProperty("--content-delay", "0ms");
-		prepareNavbarForVisit();
+	swup.hooks.on("link:click", prepareNavbarForVisit);
+
+	swup.hooks.on("content:replace", () => {
+		document.getElementById("content-wrapper")?.classList.add("swup-visit");
 	});
 
 	swup.hooks.on("visit:start", (visit) => {

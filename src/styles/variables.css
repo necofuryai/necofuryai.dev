@@ -3,7 +3,6 @@
     /* Use the configured hue until the saved theme loads, including without JavaScript. */
     --hue: var(--configHue);
     --radius-large: 1rem;
-    --content-delay: 150ms;
 }
 :root {
     --primary: oklch(0.7 0.14 var(--hue));
