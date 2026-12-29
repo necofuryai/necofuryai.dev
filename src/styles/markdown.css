@@ -134,6 +134,42 @@
         }
     }
 
+    .article-image-grid {
+        container-type: inline-size;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: start;
+        margin-block: 1.5rem;
+
+        > .article-figure {
+            flex: 0 0 100%;
+            min-width: 0;
+            margin-block: 0;
+            break-inside: avoid;
+        }
+
+        /* Use the space inside the article, including in a narrow step.
+           Keep four images in two balanced rows until all four fit. */
+        @media screen {
+            @container (width >= 32rem) {
+                > .article-figure:not(:only-child) {
+                    flex-basis: calc((100% - 1rem) / 2);
+                }
+            }
+            @container (width >= 35rem) {
+                &:has(> :nth-child(3):last-child) > .article-figure {
+                    flex-basis: calc((100% - 2rem) / 3);
+                }
+            }
+            @container (width >= 47rem) {
+                &:has(> :nth-child(4)) > .article-figure {
+                    flex-basis: calc((100% - 3rem) / 4);
+                }
+            }
+        }
+    }
+
     .article-figure {
         position: relative;
         margin-block: 1.5rem;

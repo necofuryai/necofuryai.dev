@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
-import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import {
 	parseDirectiveNode,
-	remarkNumericSuffixes,
+	remarkBlockDirectives,
 } from "../../src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "../../src/plugins/remark-excerpt.js";
 import { renderFeedContent } from "../../src/utils/rss-content.mjs";
@@ -15,8 +14,7 @@ const processor = await createMarkdownProcessor({
 	syntaxHighlight: false,
 	remarkPlugins: [
 		remarkMath,
-		remarkDirective,
-		remarkNumericSuffixes,
+		remarkBlockDirectives,
 		remarkExcerpt,
 		remarkSectionize,
 		parseDirectiveNode,

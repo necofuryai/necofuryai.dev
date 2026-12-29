@@ -13,7 +13,6 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeComponents from "rehype-components"; /* Render the custom directive content */
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
-import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkGithubAdmonitionsToDirectives, {
 	GithubAlertType,
 } from "remark-github-admonitions-to-directives";
@@ -30,7 +29,7 @@ import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
 import {
 	parseDirectiveNode,
-	remarkNumericSuffixes,
+	remarkBlockDirectives,
 } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
@@ -190,8 +189,7 @@ export default defineConfig({
 		processor: unified({
 			remarkPlugins: [
 				remarkMath,
-				remarkDirective,
-				remarkNumericSuffixes,
+				remarkBlockDirectives,
 				remarkBitThread,
 				remarkReadingTime,
 				remarkExcerpt,
@@ -223,7 +221,7 @@ export default defineConfig({
 				rehypeKatex,
 				rehypeSlug,
 				rehypeBitAnchors,
-				[rehypeFeedImages, { imageFormat: 1 }],
+				[rehypeFeedImages, { imageFormat: 2 }],
 				[
 					rehypeComponents,
 					{

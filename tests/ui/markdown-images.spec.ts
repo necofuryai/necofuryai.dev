@@ -8,6 +8,17 @@ function sampleImage(alt: string, width: number, height: number) {
 	return `<img alt="${alt}" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
 }
 
+function grid(size: number) {
+	const figures = Array.from({ length: size }, (_, i) => {
+		const image =
+			i % 2
+				? sampleImage(`Chart ${i}`, 600, 900)
+				: sampleImage(`Chart ${i}`, 960, 480);
+		return `<figure class="article-figure">${image}${i === 0 ? "<figcaption>Before</figcaption>" : ""}</figure>`;
+	});
+	return `<div class="article-image-grid">${figures.join("")}</div>`;
+}
+
 test.beforeEach(async ({ page }) => {
 	await page.route("**/*", async (route) => {
 		const url = new URL(route.request().url());
@@ -21,6 +32,7 @@ test.beforeEach(async ({ page }) => {
 			<figure class="article-figure">${sampleImage("Build chart", 1200, 600)}
 				<figcaption>Figure 1. ${"caption".repeat(16)}</figcaption>
 			</figure>
+			${grid(2)}${grid(3)}${grid(4)}
 		</section>`;
 		const body = (await response.text()).replace(
 			/<div [^>]*class="[^"]*\bcustom-md\b[^"]*"[^>]*>/,
@@ -56,8 +68,83 @@ test("a captioned image keeps its alt in PhotoSwipe and can be enlarged with the
 	await expect(large).toBeVisible();
 });
 
+test("a grid keeps working across Swup visits in English", async ({ page }) => {
+	await page.goto(`/en${articlePath}`);
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	await page.evaluate(
+		() => (document.documentElement.dataset.imagesVisit = "same"),
+	);
+	const grid = page.locator("[data-test-images] .article-image-grid").first();
+	await page.locator('#navbar a[href="/en/archive/"]:visible').click();
+	await expect(grid).toHaveCount(0);
+	await page.goBack();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-images-visit",
+		"same",
+	);
+	await expect(grid.getByRole("button")).toHaveCount(2);
+	const button = grid.getByRole("button", { name: "Enlarge image (Chart 1)" });
+	await button.press("Enter");
+	await expect(
+		page.locator(".pswp__img:not(.pswp__img--placeholder)").last(),
+	).toHaveAttribute("alt", "Chart 1");
+	await page.keyboard.press("Escape");
+	await expect(button).toBeFocused();
+});
+
 test.describe("static Markdown images", () => {
 	test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+
+	test("grids adapt to the article width and keep the original aspect ratios and order", async ({
+		page,
+	}) => {
+		await page.goto(articlePath);
+		const grids = page.locator("[data-test-images] .article-image-grid");
+		await expect(grids).toHaveCount(3);
+		await expect(grids.getByRole("button")).toHaveCount(0);
+		const columns = () =>
+			grids.evaluateAll((els) =>
+				els.map((el) => {
+					const boxes = Array.from(el.children, (figure) =>
+						figure.getBoundingClientRect(),
+					);
+					return boxes.filter((r) => r.top === boxes[0].top).length;
+				}),
+			);
+		for (const [width, counts] of [
+			[320, [1, 1, 1]],
+			[768, [2, 3, 2]],
+			[1280, [2, 3, 4]],
+		] as const) {
+			await page.setViewportSize({ width, height: 720 });
+			await expect.poll(columns).toEqual(counts);
+			const images = await grids
+				.last()
+				.locator("img")
+				.evaluateAll((els) =>
+					els.map((image) => {
+						const box = image.getBoundingClientRect();
+						return [
+							image.getAttribute("alt"),
+							box.width / box.height,
+							box.left >= 0 && box.right <= innerWidth,
+						];
+					}),
+				);
+			expect(images.map(([alt]) => alt)).toEqual([
+				"Chart 0",
+				"Chart 1",
+				"Chart 2",
+				"Chart 3",
+			]);
+			for (const [index, [, ratio, fits]] of images.entries()) {
+				expect(fits).toBe(true);
+				expect(ratio).toBeCloseTo(index % 2 ? 2 / 3 : 2, 2);
+			}
+		}
+		await page.emulateMedia({ media: "print" });
+		await expect.poll(columns).toEqual([1, 1, 1]);
+	});
 	test("long captions wrap below the image without a nonfunctional zoom button", async ({
 		page,
 	}) => {

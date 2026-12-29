@@ -76,7 +76,7 @@ parser.block.ruler.before(
 				parseDiagramDirective(part) ||
 				parseGitHubDirective(part) ||
 				/^:{3,}figure\[/.test(part) ||
-				/^:{3,}code-group\s*$/.test(part) ||
+				/^:{3,}(?:code-group|image-grid)\s*$/.test(part) ||
 				listDirectives.has(part.match(/^:{3,}([\w-]+)\s*$/)?.[1])
 			)
 				containsDirective = true;
@@ -141,8 +141,8 @@ parser.use(container, "figure", {
 	},
 });
 
-// Feed readers need only the ordered or unordered list inside the fences.
-for (const name of listDirectives.keys()) {
+// Keep the original order of lists and images without layout-specific markup.
+for (const name of [...listDirectives.keys(), "image-grid"]) {
 	parser.use(container, name, {
 		validate: (params) => params.trimEnd() === name,
 		render: () => "",
