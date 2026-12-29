@@ -21,6 +21,8 @@ Choose **集中読書** or **Focus mode** next to the reading time to center the
 
 The feeds at `/rss.xml` and `/en/rss.xml` combine all published posts and Bits in their own language, newest first. The sitemap uses the English feed’s permalinks to exclude untranslated detail pages. If you limit feed length, change the sitemap filter at the same time.
 
+Markdown images resolve relative to each manuscript, including translations and posts with custom slugs. [The image plugin](../src/plugins/rehype-feed-images.mjs) marks local images with their index in Astro's collected paths. For entries with images, the RSS endpoint uses `experimental_AstroContainer` at build time to match those paths to the optimized URLs in the rendered HTML. When upgrading Astro, check that the indices still match and the feeds use the same images as the published pages.
+
 ## Article series
 
 Use the [series fields](../CONTRIBUTING.md#記事をシリーズにまとめる) in Japanese originals. English pages reuse the same IDs and part numbers. They show the shared `titleEn` when supplied, otherwise the Japanese series title. An untranslated installment links to its English fallback route and carries the “Japanese only” label.

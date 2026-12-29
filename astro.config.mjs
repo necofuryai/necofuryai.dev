@@ -25,6 +25,7 @@ import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-cop
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
+import { rehypeFeedImages } from "./src/plugins/rehype-feed-images.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
 import {
@@ -222,6 +223,7 @@ export default defineConfig({
 				rehypeKatex,
 				rehypeSlug,
 				rehypeBitAnchors,
+				[rehypeFeedImages, { imageFormat: 1 }],
 				[
 					rehypeComponents,
 					{

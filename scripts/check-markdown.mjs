@@ -14,6 +14,7 @@ import {
 	listDirectives,
 	parseListDirective,
 } from "../src/utils/markdown-directives.mjs";
+import { figureHint, parseFigure } from "../src/utils/markdown-images.mjs";
 import { groupSeries, seriesSchema } from "../src/utils/post-series.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
@@ -30,6 +31,12 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 
 function checkDirective(node, raw, error, record) {
 	const { name, type, children, attributes } = node;
+	if (name === "figure") {
+		const parsed = parseFigure(node, raw);
+		if (parsed.image) record(name);
+		else error(parsed.error);
+		return;
+	}
 	if (listDirectives.has(name)) {
 		const parsed = parseListDirective(node, raw);
 		if (parsed.list) record(`${name}:${parsed.list.children.length}`);
@@ -130,6 +137,7 @@ function malformedDirective(text) {
 	const match = text.match(/^[ \t>]*(:{2,})[ \t]*([\w-]*)[ \t]*(.*)$/);
 	if (!match) return;
 	const [, fence, name, rest] = match;
+	if (name === "figure") return figureHint;
 	if (listDirectives.has(name)) return listDirectives.get(name).hint;
 	if (name === "github") return cardHint;
 	if (name === "code-group") return codeGroupHint;

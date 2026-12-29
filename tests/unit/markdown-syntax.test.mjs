@@ -144,6 +144,47 @@ test("translations can change tab labels but must keep the number of examples", 
 	);
 });
 
+const figure =
+	":::figure[図1　ビルド結果]\n\n![テストに合格](./test.png)\n\n:::";
+
+test("figures require a caption, a single image and their own closing fence", async () => {
+	const valid = await inspectMarkdown(figure.replaceAll("\n", "\r\n"));
+	assert.deepEqual(valid.issues, []);
+	assert.deepEqual(valid.components, [{ key: "figure", line: 1 }]);
+	for (const invalid of [
+		"::figure[Title]",
+		"::: figure[Title]",
+		":::figure[unclosed",
+		":::figure\n![x](./x.png)\n:::",
+		":::figure[   ]\n![x](./x.png)\n:::",
+		":::figure[Text]{}\n![x](./x.png)\n:::",
+		":::figure[Title]\n:::",
+		":::figure[Title]\nText\n:::",
+		":::figure[Title]\n![x](./x.png) and more\n:::",
+		":::figure[Title]\n![x](./x.png)\n![y](./y.jpg)\n:::",
+		":::figure[Title]\n![x](./x.png)\n\n![y](./y.jpg)\n:::",
+		figure.slice(0, -3),
+	]) {
+		const { issues, components } = await inspectMarkdown(`Intro\n\n${invalid}`);
+		assert.equal(issues[0]?.severity, "error", invalid);
+		assert.equal(issues[0]?.line, 3, invalid);
+		assert.match(issues[0].message, /figure/, invalid);
+		assert.deepEqual(components, [], invalid);
+	}
+});
+
+test("captions, alt text and paths may be translated but figures cannot disappear", async (t) => {
+	const directory = fixture(t, {
+		"posts/paired.md": figure,
+		"posts/en/paired.md": ":::figure[Results]\n![Passed](../test.png)\n:::",
+		"posts/missing.md": figure,
+		"posts/en/missing.md": "![Passed](../test.png)",
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 1);
+	assert.match(issues[0].message, /figure/);
+});
+
 test("steps count only direct items and require one complete ordered list", async () => {
 	const source =
 		"::::steps\n1. Build\n   - Nested\n2. Verify\n\n   :::tip\n   Check logs\n   :::\n::::";

@@ -10,6 +10,7 @@ import {
 	listDirectives,
 	parseListDirective,
 } from "../utils/markdown-directives.mjs";
+import { parseFigure } from "../utils/markdown-images.mjs";
 
 function directiveSource(node, file) {
 	const { start, end } = node.position;
@@ -66,6 +67,33 @@ export function parseDirectiveNode() {
 				node.type === "leafDirective" ||
 				node.type === "textDirective"
 			) {
+				if (node.name === "figure") {
+					const { image, caption } = parseFigure(
+						node,
+						directiveSource(node, file),
+					);
+					if (!image) {
+						node.data = {
+							hName: node.type === "textDirective" ? "span" : "div",
+						};
+						return;
+					}
+					// Astro collects images after user remark plugins. Keep the image
+					// node intact so it goes through the usual asset pipeline.
+					node.data = {
+						hName: "figure",
+						hProperties: { className: ["article-figure"] },
+					};
+					node.children = [
+						image,
+						{
+							type: "figureCaption",
+							data: { hName: "figcaption" },
+							children: [{ type: "text", value: caption }],
+						},
+					];
+					return SKIP;
+				}
 				const kind = listDirectives.get(node.name);
 				if (kind) {
 					const { list } = parseListDirective(
