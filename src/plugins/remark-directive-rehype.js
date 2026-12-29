@@ -1,4 +1,5 @@
 import { h } from "hastscript";
+import remarkDirective from "remark-directive";
 import { SKIP, visit } from "unist-util-visit";
 import { parseCodeGroup } from "../utils/code-group.mjs";
 import {
@@ -10,26 +11,21 @@ import {
 	listDirectives,
 	parseListDirective,
 } from "../utils/markdown-directives.mjs";
+import { imageDirectiveParser } from "../utils/markdown-images.mjs";
 
 function directiveSource(node, file) {
 	const { start, end } = node.position;
 	return file.value.slice(start.offset, end.offset);
 }
 
-// remark-directive reads the minutes in 10:15 as a directive named "15".
-// Restore the text before remarkExcerpt or mdast-to-string will drop it.
-export function remarkNumericSuffixes() {
-	return (tree, file) => {
-		visit(tree, "textDirective", (node, index, parent) => {
-			if (!/^\d/.test(node.name)) return;
-			parent.children[index] = {
-				type: "text",
-				value: directiveSource(node, file),
-				position: node.position,
-			};
-			return SKIP;
-		});
-	};
+// Only :: leaves and ::: containers are supported. The inline tokenizer
+// consumes ":15" in 10:15 before the image alt becomes a string, too early
+// to restore it in a tree transform. Keep the plugin's block syntax only.
+export function remarkBlockDirectives() {
+	remarkDirective.call(this);
+	const extensions = this.data("micromarkExtensions");
+	const { flow } = extensions.pop();
+	extensions.push({ flow });
 }
 
 function contentLocale(file) {
@@ -54,18 +50,58 @@ function diagramNode(node, file) {
 	};
 }
 
+// Astro collects images after the user remark plugins. Keep each image or
+// reference node intact so it goes through the usual asset pipeline.
+function imageFigure(image, caption) {
+	const children = [image];
+	if (caption) {
+		children.push({
+			type: "figureCaption",
+			data: { hName: "figcaption" },
+			children: [{ type: "text", value: caption }],
+		});
+	}
+	return {
+		type: "articleFigure",
+		data: { hName: "figure", hProperties: { className: ["article-figure"] } },
+		children,
+	};
+}
+
 export function parseDirectiveNode() {
 	return (tree, file) => {
 		// Astro also processes drafts and caches the HTML between builds.
 		// Leave the lookup to the pages that actually render these entries.
 		const githubRepos = [];
 		file.data.astro.frontmatter.githubRepos = githubRepos;
+		const parseImage = imageDirectiveParser(tree);
 		visit(tree, (node, index, parent) => {
 			if (
 				node.type === "containerDirective" ||
 				node.type === "leafDirective" ||
 				node.type === "textDirective"
 			) {
+				if (node.name === "figure" || node.name === "image-grid") {
+					const parsed = parseImage(node, directiveSource(node, file));
+					if (parsed.image) {
+						parent.children[index] = imageFigure(parsed.image, parsed.caption);
+						return SKIP;
+					}
+					if (parsed.items) {
+						node.data = {
+							hName: "div",
+							hProperties: { className: ["article-image-grid"] },
+						};
+						node.children = parsed.items.map((item) =>
+							item.type === "containerDirective" ? item : imageFigure(item),
+						);
+					} else {
+						node.data = {
+							hName: node.type === "textDirective" ? "span" : "div",
+						};
+					}
+					return;
+				}
 				const kind = listDirectives.get(node.name);
 				if (kind) {
 					const { list } = parseListDirective(

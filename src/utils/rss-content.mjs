@@ -6,6 +6,7 @@ import { parseCodeTab } from "./code-group.mjs";
 import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 import { parseGitHubDirective } from "./github-card.ts";
 import { listDirectives } from "./markdown-directives.mjs";
+import { figureCaption } from "./markdown-images.mjs";
 
 /*
  * RSS renders post bodies with markdown-it instead of the site's unified
@@ -20,6 +21,22 @@ const PROMOTION_NOTICE_HTML =
 	"<p>本記事はプロモーション (紹介リンク) を含みます</p>\n";
 
 const parser = new MarkdownIt();
+
+// Match by original path, not position: Markdown and HTML can contain
+// different numbers of images, and a file can appear more than once.
+export function feedImageSources(html, paths) {
+	const sources = new Map();
+	sanitizeHtml(html, {
+		transformTags: {
+			img(tagName, attribs) {
+				const key = paths[Number(attribs["data-feed-image"])];
+				if (key && attribs.src) sources.set(key, attribs.src);
+				return { tagName, attribs };
+			},
+		},
+	});
+	return sources;
+}
 
 // markdown-it has no remark-math equivalent here, and HTML is disabled.
 // Keep examples inside formulas or raw code blocks literal in the feed.
@@ -58,7 +75,8 @@ parser.block.ruler.before(
 			if (
 				parseDiagramDirective(part) ||
 				parseGitHubDirective(part) ||
-				/^:{3,}code-group\s*$/.test(part) ||
+				/^:{3,}figure\[/.test(part) ||
+				/^:{3,}(?:code-group|image-grid)\s*$/.test(part) ||
 				listDirectives.has(part.match(/^:{3,}([\w-]+)\s*$/)?.[1])
 			)
 				containsDirective = true;
@@ -112,8 +130,19 @@ parser.renderer.rules.diagram = (
 	return `<p><strong>${escapeHtml(title)}</strong><br>${escapeHtml(summary)}${link}</p>\n`;
 };
 
-// Feed readers need only the ordered or unordered list inside the fences.
-for (const name of listDirectives.keys()) {
+parser.use(container, "figure", {
+	validate: (params) => Boolean(figureCaption(params)),
+	render(tokens, index, _options, env) {
+		if (tokens[index].nesting === 1) {
+			env.caption = figureCaption(tokens[index].info);
+			return "<figure>\n";
+		}
+		return `<figcaption>${parser.utils.escapeHtml(env.caption)}</figcaption>\n</figure>\n`;
+	},
+});
+
+// Keep the original order of lists and images without layout-specific markup.
+for (const name of [...listDirectives.keys(), "image-grid"]) {
 	parser.use(container, name, {
 		validate: (params) => params.trimEnd() === name,
 		render: () => "",
@@ -198,7 +227,7 @@ function replaceThreadMarkers(markdown, markerLines) {
  * Renders a post or a complete Bit thread to sanitized feed HTML.
  *
  * @param {string} markdown
- * @param {{ promotion?: boolean, locale?: "ja" | "en", postUrl?: URL, threadMarkerLines?: number[] }} [options]
+ * @param {{ promotion?: boolean, locale?: "ja" | "en", postUrl?: URL, threadMarkerLines?: number[], images?: ReadonlyMap<string, string> }} [options]
  * @returns {string}
  */
 export function renderFeedContent(markdown, options = {}) {
@@ -216,7 +245,17 @@ export function renderFeedContent(markdown, options = {}) {
 			ol: ["start"],
 			a: ["href", "name", "target", "rel"],
 		},
-		transformTags: { a: markSponsoredLink },
+		transformTags: {
+			a: markSponsoredLink,
+			img(tagName, attribs) {
+				if (options.postUrl && attribs.src) {
+					const src =
+						options.images?.get(decodeURI(attribs.src)) ?? attribs.src;
+					attribs.src = new URL(src, options.postUrl).href;
+				}
+				return { tagName, attribs };
+			},
+		},
 	});
 	if (!options.promotion) return html;
 	const translation =

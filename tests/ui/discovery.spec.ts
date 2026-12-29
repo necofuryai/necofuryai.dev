@@ -71,6 +71,10 @@ for (const locale of locales) {
 					date: item.querySelector("pubDate")?.textContent,
 					heading: body.querySelector("h1,h2,h3,h4,h5,h6")?.textContent,
 					bitBody: link?.includes("/bits/") ? html : undefined,
+					images: Array.from(body.images, (img) => ({
+						src: img.getAttribute("src"),
+						alt: img.alt,
+					})),
 					examples: Array.from(body.querySelectorAll("code"), (code) =>
 						code.textContent?.trim(),
 					).filter((text) => text?.includes("<!-- thread -->")),
@@ -85,6 +89,28 @@ for (const locale of locales) {
 		const dates = items.map((item) => Date.parse(item.date ?? ""));
 		expect(dates).toEqual([...dates].sort((a, b) => b - a));
 		const byLink = new Map(items.map((item) => [item.link, item]));
+		// A relative path in the manuscript can have a different base from
+		// the permalink. Compare the feed to Astro's final, published URLs.
+		for (const { link, images } of items) {
+			if (!link || !images.length) continue;
+			const response = await page.request.get(new URL(link).pathname);
+			expect(response.ok(), link).toBe(true);
+			const publishedImages = await page.evaluate(
+				({ html, link }) => {
+					const doc = new DOMParser().parseFromString(html, "text/html");
+					return Array.from(
+						doc.querySelectorAll<HTMLImageElement>("main .custom-md img[src]"),
+						(img) => ({
+							src: new URL(img.getAttribute("src") ?? "", link).href,
+							alt: img.alt,
+						}),
+					);
+				},
+				{ html: await response.text(), link },
+			);
+			for (const image of images)
+				expect(publishedImages, link).toContainEqual(image);
+		}
 		for (const post of posts) {
 			const source = post[locale];
 			if (!source || !post.ja) continue;
@@ -124,10 +150,14 @@ for (const locale of locales) {
 }
 
 function feedMarkup(html: string) {
-	return html
-		.trim()
-		.replace(/<hr\s*\/?>/g, "<hr>")
-		.replace(/>\s+</g, "><");
+	return (
+		html
+			.trim()
+			// Image URLs have already been checked against the rendered page.
+			.replace(/(<img\s+src=")[^"]*"/g, '$1"')
+			.replace(/<hr\s*\/?>/g, "<hr>")
+			.replace(/>\s+</g, "><")
+	);
 }
 
 test("sitemap lists all indexable trailing-slash pages and excludes 404 and drafts", async ({

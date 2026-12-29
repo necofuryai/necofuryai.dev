@@ -655,6 +655,7 @@ function createPhotoSwipe() {
 	lightbox.addFilter("domItemData", (itemData, element) => {
 		if (element instanceof HTMLImageElement) {
 			itemData.src = element.src
+			itemData.alt = element.alt
 
 			itemData.w = Number(element.naturalWidth || window.innerWidth)
 			itemData.h = Number(element.naturalHeight || window.innerHeight)
@@ -666,6 +667,21 @@ function createPhotoSwipe() {
 	})
 
 	lightbox.init()
+
+	// PhotoSwipe handles pointer clicks on the images themselves. Give
+	// keyboard users a native control only when the lightbox is available.
+	for (const image of document.querySelectorAll<HTMLImageElement>(".custom-md .article-figure > img")) {
+		if (image.nextElementSibling?.matches(".figure-zoom")) continue
+		const button = document.createElement("button")
+		const label = document.documentElement.lang === "en" ? "Enlarge image" : "画像を拡大"
+		const description = image.alt || image.nextElementSibling?.textContent
+		button.type = "button"
+		button.className = "figure-zoom btn-regular"
+		button.textContent = label
+		if (description) button.setAttribute("aria-label", `${label} (${description})`)
+		button.onclick = () => lightbox.loadAndOpen(0, { gallery: image })
+		image.after(button)
+	}
 }
 
 const setup = () => {

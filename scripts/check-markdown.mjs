@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GithubAlertType } from "remark-github-admonitions-to-directives";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
 import { splitBitThread } from "../src/plugins/remark-bit-thread.js";
 import { bitEntryId } from "../src/utils/bit-slug.ts";
 import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
@@ -14,6 +14,11 @@ import {
 	listDirectives,
 	parseListDirective,
 } from "../src/utils/markdown-directives.mjs";
+import {
+	figureHint,
+	gridHint,
+	imageDirectiveParser,
+} from "../src/utils/markdown-images.mjs";
 import { groupSeries, seriesSchema } from "../src/utils/post-series.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
@@ -28,8 +33,15 @@ const diagramHint =
 	'図は ::diagram{id="pipeline-timeline"} の形式で単独の行に書き、登録済みの ID を1つだけ指定してください。';
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-function checkDirective(node, raw, error, record) {
+function checkDirective(node, raw, error, record, parseImage) {
 	const { name, type, children, attributes } = node;
+	if (name === "figure" || name === "image-grid") {
+		const parsed = parseImage(node, raw);
+		if (parsed.error) error(parsed.error);
+		else if (parsed.items) record(`${name}:${parsed.items.length}`);
+		else record(name);
+		return;
+	}
 	if (listDirectives.has(name)) {
 		const parsed = parseListDirective(node, raw);
 		if (parsed.list) record(`${name}:${parsed.list.children.length}`);
@@ -130,6 +142,8 @@ function malformedDirective(text) {
 	const match = text.match(/^[ \t>]*(:{2,})[ \t]*([\w-]*)[ \t]*(.*)$/);
 	if (!match) return;
 	const [, fence, name, rest] = match;
+	if (name === "figure") return figureHint;
+	if (name === "image-grid") return gridHint;
 	if (listDirectives.has(name)) return listDirectives.get(name).hint;
 	if (name === "github") return cardHint;
 	if (name === "code-group") return codeGroupHint;
@@ -196,7 +210,11 @@ export async function inspectMarkdown(
 			});
 		}
 	}
-	visit(tree, (node) => {
+	const parseImage = imageDirectiveParser(tree);
+	visit(tree, (node, _index, parent) => {
+		// The figure label is plain text. A colon in a command such as
+		// "pnpm check:warning" must not be treated as another directive.
+		if (parent?.name === "figure" && node.data?.directiveLabel) return SKIP;
 		const { start, end } = node.position;
 		const line = start.line + trimmedLines;
 		const error = (message) =>
@@ -204,7 +222,7 @@ export async function inspectMarkdown(
 		const record = (key) => components.push({ line, key });
 		const raw = body.slice(start.offset, end.offset);
 		if (node.type.endsWith("Directive")) {
-			checkDirective(node, raw, error, record);
+			checkDirective(node, raw, error, record, parseImage);
 		} else if (node.type === "blockquote") {
 			checkAlert(node, error, record);
 		} else if (node.type === "code" || node.type === "math") {
