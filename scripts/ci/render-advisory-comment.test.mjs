@@ -26,7 +26,7 @@ function validPayload(overrides = {}) {
 	return {
 		update_impact: "patch 更新で、破壊的変更は見当たらない。",
 		release_note_checks: ["CHANGELOG の 1.2.3 節を確認する"],
-		related_components: ["src/components/Navbar.astro"],
+		related_components: ["src/components/navbar/Navbar.astro"],
 		human_followups: [],
 		...overrides,
 	};
@@ -66,7 +66,7 @@ test("valid input renders the fixed template with the marker first", () => {
 	assert.ok(body.includes("patch 更新で、破壊的変更は見当たらない。"));
 	assert.ok(body.includes("### リリースノートで確認すべき点"));
 	assert.ok(body.includes("- CHANGELOG の 1.2.3 節を確認する"));
-	assert.ok(body.includes("- src/components/Navbar.astro"));
+	assert.ok(body.includes("- src/components/navbar/Navbar.astro"));
 	assert.ok(body.includes("チェック結果を変更することはなく"), "footer");
 });
 

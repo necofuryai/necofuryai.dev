@@ -1,18 +1,18 @@
 ---
+import { getLinkPresets } from "@constants/link-presets";
+import { getLocale } from "@i18n/translation";
 import { icons as fa6Solid } from "@iconify-json/fa6-solid";
 import { icons as materialSymbols } from "@iconify-json/material-symbols";
+import { resolveIconData } from "@utils/icon-data.mjs";
+import { localizedPath } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
-import { navBarConfig, siteConfig } from "../config";
-import { getLinkPresets } from "../constants/link-presets";
-import { getLocale } from "../i18n/translation";
-import { resolveIconData } from "../utils/icon-data.mjs";
-import { localizedPath } from "../utils/url-utils";
+import { navBarConfig, siteConfig } from "@/config";
+import DisplaySettings from "./DisplaySettings.svelte";
 import LanguageSwitch from "./LanguageSwitch.astro";
 import LightDarkSwitch from "./LightDarkSwitch.svelte";
-import PagefindLoader from "./misc/PagefindLoader.astro";
+import NavMenuPanel from "./NavMenuPanel.astro";
+import PagefindLoader from "./PagefindLoader.astro";
 import Search from "./Search.svelte";
-import DisplaySettings from "./widget/DisplaySettings.svelte";
-import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
 
