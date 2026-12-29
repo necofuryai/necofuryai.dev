@@ -14,7 +14,7 @@ Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. [The
 
 ## Layout
 
-[Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) releases its gallery before Swup replaces the article and binds to the new images on `page:view`. Keep the full viewer import deferred until someone opens an image.
+[Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) loads its bindings and styles only for pages with article images or a cover. The Swup hooks dispose of the gallery before replacing the article and check the new page on `page:view`. Keep the full viewer import deferred until someone opens an image.
 
 The article table of contents lives in [`src/components/toc/`](../src/components/toc/). Swup replaces `#toc` with the article. [TOC.astro](../src/components/toc/TOC.astro) renders the links and tracks the current section. [The floating panel](../src/components/toc/floating-toc.ts) reuses those links on smaller screens and in focus mode.
 

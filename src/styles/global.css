@@ -2,7 +2,6 @@
 /* Tailwind がここで取り込む CSS をまとめて処理するため、
    各ファイルの @apply に @reference は不要。 */
 @import "./scrollbar.css";
-@import "./photoswipe.css";
 @import "./transition.css";
 @import "./markdown/expressive-code.css";
 @import "./markdown/code-tabs.css";

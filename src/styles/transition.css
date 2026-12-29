@@ -25,10 +25,6 @@
             scroll-behavior: auto !important;
         }
     }
-
-    .pswp__preloader .pswp__icn {
-        animation: none !important;
-    }
 }
 
 /* Fade-in animations for components */

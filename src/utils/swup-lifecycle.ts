@@ -1,5 +1,4 @@
 import type { Swup } from "@swup/astro/client";
-import { initImageLightbox } from "./image-lightbox";
 import { prepareNavbarForVisit } from "./scroll-controls";
 import { localizedPath, pathsEqual, url } from "./url-utils";
 
@@ -10,6 +9,52 @@ function setTransitionLayout(active: boolean) {
 	document
 		.getElementById("toc-wrapper")
 		?.classList.toggle("toc-not-ready", active);
+}
+
+// Import the binding code and its styles only when this visit has zoomable
+// images. Swup must not wait for the download before finishing navigation.
+function bindGallery() {
+	const gallery = document.querySelectorAll<HTMLImageElement>(
+		".custom-md img, #post-cover img",
+	);
+	if (!gallery.length) return;
+
+	const loading = new AbortController();
+	let dispose: (() => void) | undefined;
+	let requested: HTMLImageElement | undefined;
+	// An image can already be clickable while the module is in flight.
+	for (const image of gallery) {
+		image.addEventListener(
+			"click",
+			(event) => {
+				if (
+					event.button ||
+					event.ctrlKey ||
+					event.metaKey ||
+					event.altKey ||
+					event.shiftKey
+				)
+					return;
+				event.preventDefault();
+				requested = image;
+			},
+			{ signal: loading.signal },
+		);
+	}
+	import("./image-lightbox")
+		.then(({ initImageLightbox }) => {
+			if (loading.signal.aborted) return;
+			loading.abort();
+			dispose = initImageLightbox(gallery, requested);
+		})
+		.catch((error) => {
+			loading.abort();
+			console.error("Could not load image lightbox", error);
+		});
+	return () => {
+		loading.abort();
+		dispose?.();
+	};
 }
 
 function registerHooks(swup: Swup) {
@@ -69,7 +114,14 @@ function registerHooks(swup: Swup) {
 		}
 	});
 
-	initImageLightbox(swup);
+	let disposeGallery = bindGallery();
+	swup.hooks.before("content:replace", () => {
+		disposeGallery?.();
+		disposeGallery = undefined;
+	});
+	swup.hooks.on("page:view", () => {
+		disposeGallery ??= bindGallery();
+	});
 }
 
 // Swup can accept a click or history visit before it emits swup:enable.
