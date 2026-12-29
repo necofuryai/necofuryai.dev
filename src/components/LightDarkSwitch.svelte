@@ -9,7 +9,9 @@ import {
 	setTheme,
 } from "@utils/setting-utils.ts";
 import { onMount } from "svelte";
+import { MediaQuery } from "svelte/reactivity";
 import type { LIGHT_DARK_MODE } from "@/types/config.ts";
+import { activePanel, closePanel, DESKTOP_QUERY } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
@@ -21,7 +23,8 @@ let {
 
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
 let mode = $state<LIGHT_DARK_MODE>(AUTO_MODE);
-let panelOpen = $state(false);
+const desktop = new MediaQuery(DESKTOP_QUERY);
+const panelOpen = $derived($activePanel === "light-dark-panel");
 let schemeSwitchButton = $state<HTMLButtonElement | undefined>();
 
 onMount(() => {
@@ -68,7 +71,7 @@ function handleFocusIn(event: FocusEvent) {
 	const wrapper = event.currentTarget as HTMLElement;
 	const previous = event.relatedTarget;
 	if (previous instanceof Node && wrapper.contains(previous)) return;
-	panelOpen = true;
+	if (desktop.current) activePanel.set("light-dark-panel");
 }
 
 function handleFocusOut(event: FocusEvent) {
@@ -76,27 +79,28 @@ function handleFocusOut(event: FocusEvent) {
 	// relatedTarget は次にフォーカスを受け取る要素。ドキュメント外へ出た場合は null。
 	const next = event.relatedTarget;
 	if (next instanceof Node && wrapper.contains(next)) return;
-	panelOpen = false;
+	closePanel("light-dark-panel");
+}
+
+function handleMouseEnter() {
+	// Crossing the switch while typing must not cancel a pending search.
+	if (!desktop.current || $activePanel || document.activeElement instanceof HTMLInputElement) return;
+	activePanel.set("light-dark-panel");
 }
 
 function handleMouseLeave(event: MouseEvent) {
+	if (!panelOpen) return;
 	const wrapper = event.currentTarget as HTMLElement;
 	// パネル内のボタンをクリックするとフォーカスがそこに残る。そのまま閉じると
 	// 見えない要素にフォーカスリングが乗るので、開く起点のボタンへ戻してから閉じる。
 	if (wrapper.contains(document.activeElement)) {
 		schemeSwitchButton?.focus();
 	}
-	panelOpen = false;
-}
-
-function handleKeyDown(event: KeyboardEvent) {
-	if (event.key !== "Escape") return;
-	panelOpen = false;
-	schemeSwitchButton?.focus();
+	closePanel("light-dark-panel");
 }
 </script>
 
-<!-- フォーカスとマウスの出入りはグループ全体で判定し、Escape は各ボタンで受け取る。 -->
+<!-- フォーカスとマウスの出入りはグループ全体で判定する。 -->
 <fieldset
     aria-labelledby="scheme-switch"
     class="relative z-50"
@@ -107,9 +111,10 @@ function handleKeyDown(event: KeyboardEvent) {
     <button type="button" id="scheme-switch" bind:this={schemeSwitchButton}
             aria-label={locale === "ja" ? "表示テーマ" : "Light/Dark Mode"}
             class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
-            onkeydown={handleKeyDown}
+            aria-controls={desktop.current ? "light-dark-panel" : undefined}
+            aria-expanded={desktop.current ? panelOpen : undefined}
             onclick={toggleScheme}
-            onmouseenter={() => { panelOpen = true; }}
+            onmouseenter={handleMouseEnter}
     >
         <div class={["absolute", { "opacity-0": mode !== LIGHT_MODE }]}>
             <Icon icon={icons.light} class="text-[1.25rem]"></Icon>
@@ -127,9 +132,9 @@ function handleKeyDown(event: KeyboardEvent) {
          visible に保ち、開くときは transition で visibility をすぐ切り替える。このパネルは
          フォーカスが入った時点で開くため、visibility まで遷移させると最初のフレームは hidden の
          ままで、すぐ続く Tab がテーマのボタンを飛ばしてしまう -->
-    <div id="light-dark-panel" class={[
+    <div id="light-dark-panel" inert={!panelOpen} class={[
         "hidden lg:block absolute top-11 -right-2 pt-5",
-        panelOpen ? "transition" : "transition-all float-panel-closed",
+        panelOpen ? "transition" : "float-panel-closed",
     ]}>
         <div class="card-base float-panel p-2">
             <!-- 選択中のテーマは current-theme-btn の見た目でしか伝わらないため、
@@ -142,7 +147,6 @@ function handleKeyDown(event: KeyboardEvent) {
                         { "current-theme-btn": mode === LIGHT_MODE },
                     ]}
                     aria-pressed={mode === LIGHT_MODE}
-                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(LIGHT_MODE)}
             >
                 <Icon icon={icons.light} class="text-[1.25rem] mr-3"></Icon>
@@ -154,7 +158,6 @@ function handleKeyDown(event: KeyboardEvent) {
                         { "current-theme-btn": mode === DARK_MODE },
                     ]}
                     aria-pressed={mode === DARK_MODE}
-                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(DARK_MODE)}
             >
                 <Icon icon={icons.dark} class="text-[1.25rem] mr-3"></Icon>
@@ -166,7 +169,6 @@ function handleKeyDown(event: KeyboardEvent) {
                         { "current-theme-btn": mode === AUTO_MODE },
                     ]}
                     aria-pressed={mode === AUTO_MODE}
-                    onkeydown={handleKeyDown}
                     onclick={() => switchScheme(AUTO_MODE)}
             >
                 <Icon icon={icons.auto} class="text-[1.25rem] mr-3"></Icon>

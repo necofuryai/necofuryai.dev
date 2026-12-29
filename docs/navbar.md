@@ -28,11 +28,17 @@ Below `lg`, the link includes the space around the label. Each tap target is 44p
 
 ## Opening and closing the float panels
 
-The float panels (`#nav-menu-panel`, `#search-panel`, `#display-setting`, `#light-dark-panel`) open and close by toggling `.float-panel-closed`. It hides a panel with `visibility` as well as opacity, because opacity and `pointer-events` alone leave its links and inputs in the Tab order. Tailwind 4's `transition` does not include `visibility`, so a panel that should fade out when it closes needs `transition-all`. A panel transitions with the `transition-property` of its new state. `#light-dark-panel` opens when focus enters its switch, so it carries `transition-all` only while closed and `transition` while open. Its visibility therefore flips at once when it opens: if visibility were transitioned there too, it would stay hidden for the first frame, and an immediate Tab would skip the theme buttons.
+The menu, display settings, search and theme picker share `activePanel` in [navbar-panels.ts](../src/components/navbar-panels.ts). Its value is the open panel's ID or `null`. Astro renders the menu and the two static switches. The Svelte islands render their own panels from the same state. Keep the display settings island directly after its button so the next Tab reaches the settings before the theme switch opens its picker.
 
-## Closing the panels on navigation
+Buttons expose their panel through `aria-controls` and `aria-expanded`. The desktop search field points to the same panel as the mobile search button. At widths below `lg`, the theme button only cycles through themes. On wider screens, focus entering the theme switch group opens its picker. Moving between buttons inside the group must leave the state alone.
 
-The navbar sits outside the Swup containers and persists across visits, and `setClickOutsideToClose` ignores clicks inside a panel. `Layout.astro` therefore closes the panels when a link inside one is clicked, which also covers a link to the current page (Swup only scrolls) and a link that opens a new tab, and again on Swup's `visit:start` for back and forward. If focus is inside the panel (after keyboard selection, and in Chromium after a mouse click too), the click handler first returns focus to the panel's switch, because a hidden link would otherwise keep the focus. Svelte state (`panelOpen`) drives `#light-dark-panel`; never toggle its class from outside.
+Closed panels are inert immediately, even during a fade. Only the closed state uses `transition-all` to delay `visibility: hidden`. When opening, visibility must change immediately so the next Tab can enter the panel.
+
+## Closing the panels
+
+Escape returns focus to the visible control before the panel becomes inert. In a search field, Escape cancels IME composition first. With text in the field it clears the query. An empty mobile field stays visible until the next Escape. When a desktop result returns focus to the input, the focus event must not restart the dismissed search.
+
+The navbar sits outside Swup's containers. Its document listeners are installed once. Close the panel when a click or focus moves outside it and its controls, when a panel link is followed (including same-page and new-tab links), on `swup:visit:start` for history navigation, or on a change across the `lg` breakpoint. Hovering over the theme switch while typing must leave a pending search alone.
 
 ## Search (`Search.svelte`, `PagefindLoader`)
 
@@ -42,4 +48,4 @@ Both fields wait 300 ms after the last edit before searching. During IME composi
 
 `PagefindLoader` installs `window.loadPagefind()` in production. Focusing the desktop input or opening mobile search starts the first import of `pagefind.js`. The import itself reports load failures, so there is no preliminary HEAD request. A query can also start the import if the input was filled without a focus event.
 
-The loader shares one promise per document, including during initialization. Keep `data-swup-ignore-script` so Swup visits reuse that promise. `window.pagefind` stays undefined until initialization finishes. A failed load sets it to null until a full reload. Loading and query failures show an error with a reload suggestion. Only the latest query can update the panel. Edits, IME composition and Swup visits invalidate pending work, including queries waiting for the import.
+The loader shares one promise per document, including during initialization. Keep `data-swup-ignore-script` so Swup visits reuse that promise. `window.pagefind` stays undefined until initialization finishes. A failed load sets it to null until a full reload. Loading and query failures show an error with a reload suggestion. Only the latest query can update the panel. Edits, IME composition, panel dismissal and Swup visits invalidate pending work, including queries waiting for the import.

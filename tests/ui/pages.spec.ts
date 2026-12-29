@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openSourceContributions } from "../../src/data/open-source";
 import type { PlaylistData } from "../../src/types/playlist";
 import { getThreeYearReplay } from "../../src/utils/playlist-utils";
@@ -66,6 +66,20 @@ function tabKey(page: Page) {
 // Swup starts on idle after load. The navbar can be interactive before then.
 async function waitForSwup(page: Page) {
 	await expect(page.locator("html")).toHaveClass(/\bswup-enabled\b/);
+}
+
+// The URL and new content can be visible before Swup finishes moving focus.
+async function followSwupLink(link: Locator) {
+	const visit = await link.page().evaluateHandle(() => ({
+		ended: new Promise<void>((resolve) =>
+			document.addEventListener("swup:visit:end", () => resolve(), {
+				once: true,
+			}),
+		),
+	}));
+	await link.click();
+	await visit.evaluate(({ ended }) => ended);
+	await visit.dispose();
 }
 
 // Swup preserves the root element. A document navigation clears the marker.
@@ -626,12 +640,19 @@ test("search coalesces rapid edits and drops a scheduled query on Swup navigatio
 	await page.clock.fastForward(100);
 	expect(await queries.jsonValue()).toEqual(["Hello"]);
 
+	await input.fill("typing");
+	await page.locator("#scheme-switch").hover();
+	await page.clock.fastForward(300);
+	await expect(input).toBeFocused();
+	await expect(page.locator("#light-dark-panel")).toBeHidden();
+	expect(await queries.jsonValue()).toEqual(["Hello", "typing"]);
+
 	await input.fill("next");
 	await page.evaluate(() =>
 		document.dispatchEvent(new Event("swup:visit:start")),
 	);
 	await page.clock.fastForward(500);
-	expect(await queries.jsonValue()).toEqual(["Hello"]);
+	expect(await queries.jsonValue()).toEqual(["Hello", "typing"]);
 });
 
 for (const device of ["desktop", "mobile"]) {
@@ -649,7 +670,7 @@ for (const device of ["desktop", "mobile"]) {
 		await page.goto("/");
 		await waitForSwup(page);
 		await markDocument(page);
-		await page.locator('main .content-tabs a[href="/bits/"]').click();
+		await followSwupLink(page.locator('main .content-tabs a[href="/bits/"]'));
 		await expect(
 			page.locator('main .content-tabs [aria-current="page"]'),
 		).toHaveText("Bits");
@@ -662,7 +683,7 @@ for (const device of ["desktop", "mobile"]) {
 		await page.waitForFunction(() => !!window.pagefind);
 		const loader = await page.evaluateHandle(() => window.loadPagefind);
 		await input.fill("depatrol");
-		await page.locator('#search-panel a[href="/about/"]').click();
+		await followSwupLink(page.locator('#search-panel a[href="/about/"]'));
 		await expect(page.locator("main #personal-projects-heading")).toBeVisible();
 		await expect(page.locator("html")).toHaveAttribute(
 			"data-test-swup",
@@ -697,6 +718,10 @@ for (const device of ["desktop", "mobile"]) {
 		// Starting a conversion must also cancel a scheduled plain-text search.
 		await input.fill("a");
 		await input.dispatchEvent("compositionstart");
+		// Escape belongs to the IME even when the browser omits isComposing.
+		await input.dispatchEvent("keydown", { key: "Escape", bubbles: true });
+		await expect(input).toBeFocused();
+		await expect(input).toHaveValue("a");
 		await page.clock.fastForward(500);
 		await input.evaluate((field: HTMLInputElement) => {
 			field.value = "かいせつ";
@@ -732,7 +757,6 @@ for (const [path, message] of [
 ]) {
 	test(`search reports no matches in the active language: ${path}`, async ({
 		page,
-		browserName,
 	}) => {
 		for (const mobile of [false, true]) {
 			await page.setViewportSize({ width: mobile ? 320 : 1280, height: 740 });
@@ -758,14 +782,9 @@ for (const [path, message] of [
 			await expect(status).toBeVisible();
 			await expect(status).toHaveText(message);
 			await expect(panel.locator("a")).toHaveCount(0);
-			// WebKit doesn't clear a search field on Escape.
-			if (browserName === "webkit") {
-				await input.selectText();
-				await input.press("Backspace");
-			} else {
-				await input.press("Escape");
-			}
+			await input.press("Escape");
 			await expect(input).toHaveValue("");
+			await expect(input).toBeFocused();
 			await expect(status).toBeEmpty();
 			await input.fill(searchQuery);
 			await expect(
@@ -821,6 +840,55 @@ test("a failed search module does not look like zero matches", async ({
 	await expect(status).toBeVisible();
 });
 
+test("Escape from a result returns to the desktop field without running the query again", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const input = page.locator("#site-search-desktop");
+	const panel = page.locator("#search-panel");
+	await input.fill(searchQuery);
+	const link = panel.locator(`a[href="${markdownPath}"]`);
+	await expect(link).toBeVisible();
+	const queries = await recordSearchQueries(page);
+	await link.press("Escape");
+	await expect(input).toBeFocused();
+	await expect(input).toHaveValue(searchQuery);
+	await expect(panel).toHaveJSProperty("inert", true);
+	await expect(panel).toBeHidden();
+	await input.click();
+	await expect(link).toBeVisible();
+	expect(await queries.jsonValue()).toEqual([]);
+});
+
+test("reopening mobile search retries the query and removes a temporary error", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/en/");
+	const button = page.locator("#search-switch");
+	const panel = page.locator("#search-panel");
+	await button.click();
+	await page.waitForFunction(() => !!window.pagefind);
+	await page.evaluate(() => {
+		const original = window.pagefind;
+		window.pagefind = {
+			search: async () => {
+				window.pagefind = original;
+				throw new Error("Temporary search failure");
+			},
+		};
+	});
+	await page.locator("#site-search-mobile").fill("depatrol");
+	await expect(panel.getByRole("status")).toContainText(
+		"Search is unavailable",
+	);
+	await button.click();
+	await expect(panel).toBeHidden();
+	await button.click();
+	await expect(panel.locator('a[href="/en/about/"]')).toBeVisible();
+	await expect(panel.getByRole("status")).toBeEmpty();
+});
+
 // Pause a result after Pagefind finds it but before its data reaches Svelte.
 async function startPendingSearch(page: Page) {
 	await page.locator("#site-search-desktop").focus();
@@ -858,6 +926,26 @@ async function startPendingSearch(page: Page) {
 			);
 		});
 }
+
+test("switching to settings drops a pending result but refocusing search runs the latest query", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const input = page.locator("#site-search-desktop");
+	const panel = page.locator("#search-panel");
+	await input.fill("depatrol");
+	await expect(panel.locator('a[href="/about/"]')).toBeVisible();
+	const release = await startPendingSearch(page);
+	await page.locator("#display-settings-switch").press("Enter");
+	await expect(page.locator("#display-setting")).toBeVisible();
+	await release();
+	const delayed = panel.locator('a[href="/delayed-result/"]');
+	await expect(delayed).toHaveCount(0);
+	await input.focus();
+	await expect(input).toHaveValue("Delayed");
+	await expect(delayed).toBeVisible();
+	await expect(page.locator("#display-setting")).toBeHidden();
+});
 
 for (const action of ["clear", "compose"] as const) {
 	test(`desktop search discards an in-flight result on ${action}`, async ({
@@ -1025,6 +1113,9 @@ test("the open menu fits a short landscape viewport and hides at lg", async ({
 	await expect(github).toBeInViewport({ ratio: 1 });
 
 	await page.setViewportSize({ width: 1024, height: 768 });
+	await expect(menu).toBeHidden();
+	await expect(menu).toHaveJSProperty("inert", true);
+	await page.setViewportSize({ width: 844, height: 320 });
 	await expect(menu).toBeHidden();
 });
 
@@ -1325,6 +1416,81 @@ test("Tab skips the controls of closed float panels", async ({ page }) => {
 	}
 });
 
+test("mobile navbar panels share disclosure state and return focus on Escape", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/en/");
+	const search = page.locator("#search-switch");
+	const settings = page.locator("#display-settings-switch");
+	const menu = page.locator("#nav-menu-switch");
+	const theme = page.locator("#scheme-switch");
+	await expect(theme).not.toHaveAttribute("aria-expanded");
+	for (const [button, id] of [
+		[search, "search-panel"],
+		[settings, "display-setting"],
+		[menu, "nav-menu-panel"],
+	] as const) {
+		await expect(button).toHaveAttribute("aria-controls", id);
+		await expect(button).toHaveAttribute("aria-expanded", "false");
+		await button.click();
+		const panel = page.locator(`#${id}`);
+		await expect(panel).toBeInViewport({ ratio: 1 });
+		await expect(panel).toHaveJSProperty("inert", false);
+		await expect(button).toHaveAttribute("aria-expanded", "true");
+		await expect(page.locator('#navbar [aria-expanded="true"]')).toHaveCount(1);
+	}
+	await page.locator("#nav-menu-panel a").first().press("Escape");
+	await expect(menu).toBeFocused();
+	await expect(menu).toHaveAttribute("aria-expanded", "false");
+	await search.click();
+	const input = page.locator("#site-search-mobile");
+	await input.fill("text");
+	await input.press("Escape");
+	await expect(input).toHaveValue("");
+	await expect(search).toHaveAttribute("aria-expanded", "true");
+	await input.press("Escape");
+	await expect(search).toBeFocused();
+	await expect(search).toHaveAttribute("aria-expanded", "false");
+	await expect(page.locator("#search-panel")).toHaveJSProperty("inert", true);
+});
+
+test("display settings take the next Tab and become inert before fading out", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/");
+	const settings = page.locator("#display-settings-switch");
+	const panel = page.locator("#display-setting");
+	const theme = page.locator("#scheme-switch");
+	await expect(page.locator("#colorSlider")).toBeAttached();
+	await settings.press("Enter");
+	await page.keyboard.press(tabKey(page));
+	await expect(page.locator("#colorSlider")).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(settings).toBeFocused();
+	await expect(panel).toHaveJSProperty("inert", true);
+	await page.keyboard.press(tabKey(page));
+	await expect(theme).toBeFocused();
+	await expect(theme).toHaveAttribute("aria-expanded", "true");
+	await expect(page.locator("#light-dark-panel")).toHaveJSProperty(
+		"inert",
+		false,
+	);
+	await theme.press("Escape");
+	await expect(theme).toHaveAttribute("aria-expanded", "false");
+	await expect(page.locator("#light-dark-panel")).toHaveJSProperty(
+		"inert",
+		true,
+	);
+	await settings.press("Enter");
+	const outside = page.locator('main .content-tabs a[href="/bits/"]');
+	await outside.focus();
+	await expect(settings).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("Escape");
+	await expect(outside).toBeFocused();
+});
+
 test("float panels close when a link inside them is followed", async ({
 	page,
 	browserName,
@@ -1368,22 +1534,8 @@ test("float panels close when a link inside them is followed", async ({
 	const menuArchive = menuPanel.locator('a[href="/archive/"]');
 	await page.locator("#nav-menu-switch").click();
 	await expect(menuArchive).toBeVisible();
-	// Swup changes the URL before it moves focus to the new content.
-	// Finish that visit before focusing the desktop search field.
-	await page.evaluate(() => {
-		document.addEventListener(
-			"swup:visit:end",
-			() => {
-				document.documentElement.dataset.archiveReady = "true";
-			},
-			{ once: true },
-		);
-	});
-	await Promise.all([page.waitForURL("**/archive/"), menuArchive.click()]);
-	await expect(page.locator("html")).toHaveAttribute(
-		"data-archive-ready",
-		"true",
-	);
+	await followSwupLink(menuArchive);
+	await expect(page).toHaveURL("/archive/");
 	await expect(menuPanel).toHaveClass(/float-panel-closed/);
 	await expect(menuArchive).toBeHidden();
 
@@ -1394,23 +1546,10 @@ test("float panels close when a link inside them is followed", async ({
 	const result = searchPanel.locator(`a[href="${markdownPath}"]`);
 	await searchInput.fill(searchQuery);
 	await expect(result).toBeVisible();
-	await page.evaluate(() => {
-		const testWindow = window as Window & {
-			__visitEnded?: Promise<void>;
-			swup?: {
-				hooks: { once: (hook: string, handler: () => void) => void };
-			};
-		};
-		testWindow.__visitEnded = new Promise<void>((resolve) => {
-			testWindow.swup?.hooks.once("visit:end", () => resolve());
-		});
-	});
 	const release = await startPendingSearch(page);
-	await Promise.all([page.waitForURL(`**${markdownPath}`), result.click()]);
+	await followSwupLink(result);
+	await expect(page).toHaveURL(markdownPath);
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
-	await page.evaluate(
-		() => (window as Window & { __visitEnded?: Promise<void> }).__visitEnded,
-	);
 	await release();
 	await expect(searchPanel).toHaveClass(/float-panel-closed/);
 	await expect(result).toBeHidden();

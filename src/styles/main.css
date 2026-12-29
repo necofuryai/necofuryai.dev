@@ -33,6 +33,11 @@
     .float-panel-closed {
         @apply -translate-y-1 opacity-0 pointer-events-none invisible
     }
+    /* Make controls reachable on the first Tab after opening. Only the
+       closing transition should delay visibility until the fade finishes. */
+    #navbar .float-panel-closed {
+        @apply transition-all;
+    }
     .search-panel mark {
         @apply bg-transparent text-[var(--primary-text)]
     }

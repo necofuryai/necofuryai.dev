@@ -3,6 +3,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import { activePanel } from "../navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
@@ -13,6 +14,7 @@ let { icons, locale, hasBanner }: {
 } = $props();
 
 let hue = $state(getHue());
+const panelOpen = $derived($activePanel === "display-setting");
 const defaultHue = getDefaultHue();
 let slider = $state<HTMLInputElement | undefined>();
 let showStars = $state(!document.documentElement.hasAttribute("data-hide-stars"));
@@ -41,7 +43,10 @@ $effect(() => {
 });
 </script>
 
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-4 py-4">
+<div id="display-setting" inert={!panelOpen} class={[
+    "float-panel absolute w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4",
+    { "float-panel-closed": !panelOpen },
+]}>
     <div class="flex flex-row gap-2 mb-3 items-center justify-between">
         <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
