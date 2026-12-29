@@ -7,6 +7,7 @@ import { splitBitThread } from "../src/plugins/remark-bit-thread.js";
 import { bitEntryId } from "../src/utils/bit-slug.ts";
 import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
 import { parseCodeGroup } from "../src/utils/code-group.mjs";
+import { renderMermaid } from "../src/utils/diagrams/mermaid.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
 import { parseGitHubDirective } from "../src/utils/github-card.ts";
 import {
@@ -199,6 +200,7 @@ export async function inspectMarkdown(
 	const { body, tree, frontmatter, trimmedLines } = parsed;
 	const issues = [];
 	const components = [];
+	const diagrams = [];
 	const warned = new Set();
 	if (isBit) {
 		const { issue } = splitBitThread(tree);
@@ -232,6 +234,13 @@ export async function inspectMarkdown(
 				error(
 					`${kind}ブロックの閉じ忘れです。末尾に ${fence} を追加してください。`,
 				);
+			} else if (
+				node.type === "code" &&
+				node.lang === "mermaid" &&
+				parent?.name !== "code-group"
+			) {
+				diagrams.push({ line, source: node.value });
+				record("mermaid");
 			}
 		} else if (
 			node.type === "text" &&
@@ -240,6 +249,17 @@ export async function inspectMarkdown(
 			checkText(raw, line, start.offset, body, issues, warned);
 		}
 	});
+	// Validate both themes with the actual renderer, including its resource
+	// and external-reference checks. Report the fence in the original file.
+	for (const diagram of diagrams) {
+		const { error } = await renderMermaid(diagram.source);
+		if (error)
+			issues.push({
+				line: diagram.line,
+				severity: "error",
+				message: `Mermaid の図を描画できません。 ${error}`,
+			});
+	}
 	return { frontmatter, components, issues };
 }
 

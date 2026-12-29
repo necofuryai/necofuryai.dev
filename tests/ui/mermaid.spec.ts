@@ -128,6 +128,10 @@ test.describe("static Mermaid", () => {
 		await expect(cards.first().locator("code")).toBeVisible();
 		await page.emulateMedia({ media: "print" });
 		await expect(cards.locator("img.mermaid-light:visible")).toHaveCount(2);
+		await expect(cards.first().locator("figcaption")).toHaveCSS(
+			"color",
+			"rgb(15, 20, 28)",
+		);
 		await expect(
 			cards.locator("img.mermaid-dark:visible, details:visible"),
 		).toHaveCount(0);

@@ -172,6 +172,79 @@ test("renders admonition directives as blockquotes without raw markers", () => {
 	assert.doesNotMatch(html, /:::/);
 });
 
+const mermaid = [
+	"```mermaid",
+	"flowchart LR",
+	"    accTitle: Build & <b>test</b>",
+	"    accDescr: Check <script>before</script> release",
+	"    A[Build] --> B[Publish]",
+	"```",
+].join("\n");
+
+test("Mermaid feeds preserve escaped labels and source with a localized link", () => {
+	for (const [locale, label] of [
+		["ja", "サイトで図を見る"],
+		["en", "View the diagram on the site"],
+	]) {
+		const postUrl = new URL(
+			`https://necofuryai.dev/${locale === "en" ? "en/" : ""}posts/example/`,
+		);
+		const html = renderFeedContent(mermaid, { locale, postUrl });
+		assert.match(
+			html,
+			/<strong>Build &amp; &lt;b&gt;test&lt;\/b&gt;<\/strong>/,
+		);
+		assert.match(html, /Check &lt;script&gt;before&lt;\/script&gt; release/);
+		assert.ok(html.includes(`<a href="${postUrl.href}">${label}</a>`));
+		assert.match(
+			html,
+			/<pre><code>flowchart LR.*A\[Build\] --&gt; B\[Publish\]/s,
+		);
+		assert.doesNotMatch(html, /<script|<svg|<img|data:image|<details/);
+	}
+});
+
+test("Mermaid in a promoted Bit keeps one disclosure and the thread boundary", async () => {
+	const postUrl = new URL("https://necofuryai.dev/bits/example/");
+	const html = await renderBit(
+		"First\n\n<!-- thread -->\n\n~~~mermaid\ngraph TD\nA-->B\n~~~",
+		{
+			postUrl,
+			promotion: true,
+		},
+	);
+	assert.equal(html.match(/プロモーション/g)?.length, 1);
+	assert.match(
+		html,
+		/First.*<hr.*<strong>Mermaid<\/strong>.*サイトで図を見る.*<pre>/s,
+	);
+	assert.ok(html.includes(postUrl.href));
+});
+
+test("Mermaid examples in tabs, math, comments and larger fences do not get diagram links", () => {
+	const postUrl = new URL("https://necofuryai.dev/posts/example/");
+	for (const source of [
+		`:::code-group\n${mermaid.replace("mermaid", "mermaid [Example]")}\n\n~~~txt [Other]\nSecond\n~~~\n:::`,
+		`~~~~md\n${mermaid}\n~~~~`,
+		`$$\n${mermaid}\n$$`,
+		`<!--\n${mermaid}\n-->`,
+		`<pre>\n${mermaid}\n</pre>`,
+	]) {
+		const html = renderFeedContent(source, { postUrl });
+		assert.match(html, /flowchart LR/);
+		assert.doesNotMatch(html, /サイトで図を見る|<a |<script/);
+	}
+});
+
+test("a labeled comment with a Mermaid example does not link to a missing diagram", () => {
+	const postUrl = new URL("https://necofuryai.dev/posts/example/");
+	const source =
+		"<!-- Mermaid example\n~~~mermaid\nsequenceDiagram\nA->>B: Ping\n~~~\n-->\n\nAfter";
+	const html = renderFeedContent(source, { postUrl });
+	assert.doesNotMatch(html, /サイトで図を見る|<a /);
+	assert.match(html, /<p>After<\/p>/);
+});
+
 const diagram = '::diagram{id="pipeline-timeline"}';
 
 test("a promoted Bit includes one disclosure and keeps diagrams and sponsored links", async () => {

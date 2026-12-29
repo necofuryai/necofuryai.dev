@@ -198,6 +198,9 @@
             .mermaid-dark, .figure-zoom, > details {
                 display: none;
             }
+            > .article-figure > figcaption {
+                color: #0f141c;
+            }
         }
     }
 
