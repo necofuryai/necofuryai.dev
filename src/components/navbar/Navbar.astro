@@ -68,7 +68,7 @@ const displaySettingsIcons = {
         </div>
         <div class="flex">
             <LanguageSwitch />
-            <Search client:only="svelte" locale={locale} icons={searchIcons}></Search>
+            <Search client:load locale={locale} icons={searchIcons} />
             {!siteConfig.themeColor.fixed && <>
                 <button type="button" aria-label={locale === "ja" ? "表示設定" : "Display Settings"} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch"
                         aria-controls="display-setting" aria-expanded="false">
@@ -76,7 +76,7 @@ const displaySettingsIcons = {
                 </button>
                 <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} hasBanner={siteConfig.banner.enable} />
             </>}
-            <LightDarkSwitch client:only="svelte" locale={locale} icons={themeIcons}></LightDarkSwitch>
+            <LightDarkSwitch client:load locale={locale} icons={themeIcons} />
             <div class="hidden lg:flex">
                 {links.map(({ name, icon, href, ...attrs }) => icon && (
                     <a href={href} {...attrs} aria-label={name} title={name} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90">

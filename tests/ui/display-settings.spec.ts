@@ -61,29 +61,69 @@ test("the system theme and display controls work when localStorage itself is blo
 	await expect(root).not.toHaveClass(/\bdark\b/);
 });
 
-test("system mode catches a color scheme change while the controls are loading", async ({
-	page,
-}) => {
-	await page.emulateMedia({ colorScheme: "dark" });
-	const scripts = Promise.withResolvers<void>();
-	await page.route("**/*.js", async (route) => {
-		await scripts.promise;
-		await route.fallback();
+for (const [width, mode] of [
+	[1024, "auto"],
+	[320, "dark"],
+] as const) {
+	test(`navbar controls keep their positions and ${mode} icon through hydration at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 720 });
+		await page.emulateMedia({ colorScheme: "dark" });
+		if (mode === "dark") {
+			await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+		}
+		const warnings: string[] = [];
+		page.on("console", (message) => {
+			if (/hydrat/i.test(message.text())) warnings.push(message.text());
+		});
+		const scripts = Promise.withResolvers<void>();
+		await page.route("**/*.js", async (route) => {
+			await scripts.promise;
+			await route.fallback();
+		});
+		const root = page.locator("html");
+		const theme = page.locator("#scheme-switch");
+		const icon = theme.locator("[data-mode]:visible");
+		const search = width < 1024 ? "#search-switch" : "#site-search-desktop";
+		const positions = () =>
+			page
+				.locator(`.language-switch, ${search}, #scheme-switch`)
+				.evaluateAll((controls) =>
+					controls.map((control) => {
+						const { left, width } = control.getBoundingClientRect();
+						return [left, width];
+					}),
+				);
+		let before: number[][];
+		try {
+			await page.goto(width < 1024 ? "/en/" : "/", { waitUntil: "commit" });
+			await expect(root).toHaveClass(/\bdark\b/);
+			await expect(theme).toBeDisabled();
+			await expect(icon).toHaveAttribute("data-mode", mode);
+			await expect(page.locator(search)).toBeVisible();
+			await expect(page.locator(search)).toBeDisabled();
+			await page.evaluate(() =>
+				document.fonts.load("700 16px Roboto", "JA EN"),
+			);
+			before = await positions();
+			// System mode must catch a preference change before hydration.
+			await page.emulateMedia({ colorScheme: "light" });
+		} finally {
+			scripts.resolve();
+		}
+		await expect(theme).toBeEnabled();
+		await expect(page.locator(search)).toBeEnabled();
+		await expect(icon).toHaveAttribute("data-mode", mode);
+		expect(await positions()).toEqual(before);
+		if (mode === "auto") await expect(root).not.toHaveClass(/\bdark\b/);
+		else await expect(root).toHaveClass(/\bdark\b/);
+		expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(
+			mode === "auto" ? null : mode,
+		);
+		expect(warnings).toEqual([]);
 	});
-	const root = page.locator("html");
-	try {
-		await page.goto("/", { waitUntil: "commit" });
-		await expect(page.locator("body")).toBeAttached();
-		await expect(root).toHaveClass(/\bdark\b/);
-		await expect(page.locator("#scheme-switch")).toHaveCount(0);
-		await page.emulateMedia({ colorScheme: "light" });
-	} finally {
-		scripts.resolve();
-	}
-	await expect(page.locator("#scheme-switch")).toBeVisible();
-	await expect(root).not.toHaveClass(/\bdark\b/);
-	expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
-});
+}
 
 test("failed writes and removals keep the current settings through Swup visits", async ({
 	page,
