@@ -51,7 +51,7 @@ export const SITE_ASSETS = [
 		width: 3840,
 		height: 2160,
 		output: "src/assets/images/witch-banner.webp",
-		// SNS 用の画像 (src/utils/og-image.mjs の DEFAULT_OG_IMAGE と同じパスと寸法)。crop は
+		// SNS 用の画像 (src/utils/seo/og-image.mjs の DEFAULT_OG_IMAGE と同じパスと寸法)。crop は
 		// 原画の座標 (px) で、縦横比は width:height (40:21) と正確に同じにする。全幅で切る
 		// (上下 72px だけ落とす)。顔を中心に寄せる候補は { left: 800, top: 330, width: 2240, height: 1176 }
 		og: {
@@ -67,7 +67,7 @@ export const SITE_ASSETS = [
 		width: 1024,
 		height: 1024,
 		output: "src/assets/images/witch-avatar.webp",
-		// favicon (src/utils/favicon.mjs の AVATAR_FAVICONS と同じパスと寸法)。原画を切り抜かずに
+		// favicon (src/utils/seo/favicon.mjs の AVATAR_FAVICONS と同じパスと寸法)。原画を切り抜かずに
 		// 正方形のまま縮小する
 		favicons: [
 			{ output: "public/favicon/witch-avatar-32.png", size: 32 },

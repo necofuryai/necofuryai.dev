@@ -71,7 +71,7 @@ For workflow changes, run `command -v shellcheck && actionlint` from the reposit
 ### Markdown and RSS
 
 - Keep `markdown.processor` on `unified()` in `astro.config.mjs` for custom remark/rehype plugins. Use standalone `::github{repo="owner/repo"}` cards. An unclosed `:::github` swallows subsequent blocks. See [docs/diagrams.md](docs/diagrams.md) for interactive diagrams.
-- RSS uses `markdown-it` and `sanitize-html` in [rss-content.mjs](src/utils/rss-content.mjs) and [rss.xml.ts](src/pages/rss.xml.ts). Match the site's directives, admonitions, thread boundaries, `promotion: true` disclosures and `rel="sponsored nofollow noopener"` for `SPONSORED_LINK_DOMAINS`.
+- RSS uses `markdown-it` and `sanitize-html` in [rss-content.mjs](src/utils/markdown/rss-content.mjs) and [rss.xml.ts](src/pages/rss.xml.ts). Match the site's directives, admonitions, thread boundaries, `promotion: true` disclosures and `rel="sponsored nofollow noopener"` for `SPONSORED_LINK_DOMAINS`.
 - Include all published posts and Bits in each language's feed, one item per thread. The sitemap filter reads English feed permalinks. Update it if feed coverage changes.
 - For feed changes, validate `dist/rss.xml` and `dist/en/rss.xml` as XML. Check promotion disclosure in `tests/unit/rss-content.test.mjs` and in generated feeds containing promoted entries.
 

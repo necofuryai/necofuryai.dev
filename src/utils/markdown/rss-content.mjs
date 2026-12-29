@@ -1,10 +1,10 @@
 import MarkdownIt from "markdown-it";
 import container from "markdown-it-container";
 import sanitizeHtml from "sanitize-html";
-import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
+import { SPONSORED_LINK_DOMAINS } from "../../constants/sponsored-domains.mjs";
+import { mermaidLabels } from "../diagrams/mermaid.mjs";
+import { getDiagram, parseDiagramDirective } from "../diagrams/registry.ts";
 import { parseCodeTab } from "./code-group.mjs";
-import { mermaidLabels } from "./diagrams/mermaid.mjs";
-import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 import { parseGitHubDirective } from "./github-card.ts";
 import { listDirectives } from "./markdown-directives.mjs";
 import { figureCaption } from "./markdown-images.mjs";

@@ -6,7 +6,7 @@ import type {
 	SiteConfig,
 } from "./types/config";
 import { LinkPreset } from "./types/config";
-import { AVATAR_FAVICONS } from "./utils/favicon.mjs";
+import { AVATAR_FAVICONS } from "./utils/seo/favicon.mjs";
 
 // The artist of the banner and the avatar, credited in the banner, the footer, and the profile
 const ILLUSTRATOR = { name: "こでびる", url: "https://x.com/kodebiru2" };

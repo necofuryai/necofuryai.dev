@@ -10,7 +10,7 @@ The commissioned banner and avatar are outside the [repository licenses](../READ
 | --- | --- |
 | Banner and avatar | Only the generated, Git-ignored `witch-banner.webp` and `witch-avatar.webp` belong in `src/assets/images/`. The image glob in `ImageWrapper` can publish every raster under `src/`. |
 | Default social image | `public/og/witch-banner.jpg` is a 1200 × 630 JPEG. The crop uses source pixels, stays within the banner and has the exact 40:21 aspect ratio. It must be large enough to avoid upscaling. |
-| Favicons | The square avatar is resized without cropping. Each PNG in `public/favicon/` must match the size and filename declared in [`AVATAR_FAVICONS`](../src/utils/favicon.mjs). The maximum size is 512 px. |
+| Favicons | The square avatar is resized without cropping. Each PNG in `public/favicon/` must match the size and filename declared in [`AVATAR_FAVICONS`](../src/utils/seo/favicon.mjs). The maximum size is 512 px. |
 | Article cards | The [post endpoint](../src/pages/post-cards/%5Bkey%5D.png.ts) and [Bit endpoint](../src/pages/bit-cards/%5Bkey%5D.png.ts) write 1200 × 630 PNGs under `/post-cards/` and `/bit-cards/`. The `/og/` directory is reserved for the default JPEG. |
 
 ## Source selection and isolation
@@ -32,14 +32,14 @@ The [asset tests](../tests/unit/site-assets.test.mjs) also check crop bounds, as
 
 ## Article cards
 
-The [renderer](../src/utils/render-post-card.ts) combines an [independent SVG scene](../src/assets/post-card.svg) and text using Sharp and a pinned Zen Kaku Gothic New font. It reads no banner, avatar or article cover. The font stays in the build environment.
+The [renderer](../src/utils/seo/render-post-card.ts) combines an [independent SVG scene](../src/assets/post-card.svg) and text using Sharp and a pinned Zen Kaku Gothic New font. It reads no banner, avatar or article cover. The font stays in the build environment.
 
-- Non-article pages use the [default social image](../src/utils/og-image.mjs).
+- Non-article pages use the [default social image](../src/utils/seo/og-image.mjs).
 - A post with an HTTP(S) or root-relative cover URL uses the cover directly. A relative cover remains in the article body and gets a separate generated card.
 - A Bit card shows its title, the publication date in Japan Standard Time and the localized name of the collection. Renaming a Bit file preserves its card URL because the key uses `bitId`.
 - Both endpoints follow the [publication rules](languages.md). An English fallback shares the Japanese card. Draft Bits never generate cards, even in development.
 
-The [card key](../src/utils/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so cached previews get a new URL.
+The [card key](../src/utils/seo/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so cached previews get a new URL.
 
 ## Banner credit placement
 

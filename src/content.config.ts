@@ -2,8 +2,8 @@ import { defineCollection } from "astro:content";
 import { existsSync } from "node:fs";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
-import { bitEntryId } from "./utils/bit-slug";
-import { bitSchema, validateBitIds } from "./utils/bit-source";
+import { bitEntryId } from "./utils/bits/bit-slug";
+import { bitSchema, validateBitIds } from "./utils/bits/bit-source";
 import { seriesSchema } from "./utils/post-series";
 
 const bitsDirectory = "./src/content/bits";

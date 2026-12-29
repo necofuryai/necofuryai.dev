@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { ReactionItem } from "../../src/utils/bit-reactions";
+import type { ReactionItem } from "../../src/utils/bits/bit-reactions";
 import { bitId, reactionItem, sampleList, test } from "./bit-fixture";
 import { articlePath } from "./routes";
 

@@ -30,8 +30,8 @@ import {
 	validateFavicons,
 	validateOg,
 } from "../../scripts/site-assets.mjs";
-import { AVATAR_FAVICONS } from "../../src/utils/favicon.mjs";
-import { DEFAULT_OG_IMAGE } from "../../src/utils/og-image.mjs";
+import { AVATAR_FAVICONS } from "../../src/utils/seo/favicon.mjs";
+import { DEFAULT_OG_IMAGE } from "../../src/utils/seo/og-image.mjs";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { bitText } from "../i18n/bits.ts";
-import type { Locale } from "../i18n/translation.ts";
-import { formatDateToYYYYMMDD } from "./date-utils.ts";
-import type { LocalizedBit, LocalizedPost } from "./localized-posts.ts";
+import { bitText } from "../../i18n/bits.ts";
+import type { Locale } from "../../i18n/translation.ts";
+import { formatDateToYYYYMMDD } from "../date-utils.ts";
+import type { LocalizedBit, LocalizedPost } from "../localized-posts.ts";
 import { hasPublicCover } from "./og-image.mjs";
 
 export const CARD_IMAGE = {

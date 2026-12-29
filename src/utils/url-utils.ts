@@ -4,7 +4,7 @@ import type { LocalizedBit } from "./localized-posts";
 import {
 	DEFAULT_OG_IMAGE,
 	resolveOgImage as resolveOgImageWith,
-} from "./og-image.mjs";
+} from "./seo/og-image.mjs";
 
 export { DEFAULT_OG_IMAGE };
 export type OgImageSource = string | typeof DEFAULT_OG_IMAGE;

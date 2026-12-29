@@ -11,7 +11,7 @@ import {
 import {
 	feedImageSources,
 	renderFeedContent,
-} from "../../src/utils/rss-content.mjs";
+} from "../../src/utils/markdown/rss-content.mjs";
 
 const processor = await createMarkdownProcessor({
 	syntaxHighlight: false,

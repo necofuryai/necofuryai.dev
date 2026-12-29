@@ -1,5 +1,5 @@
 import { isReaction } from "../src/constants/reactions.ts";
-import { filterBits, parseBitFilters } from "../src/utils/bit-filters.ts";
+import { filterBits, parseBitFilters } from "../src/utils/bits/bit-filters.ts";
 import { changeReaction, rankBits, readReactions } from "./reactions.ts";
 
 const prefix = "/api/bits";

@@ -1,5 +1,5 @@
 import { getSortedBits } from "@utils/content-utils";
-import { getBitCard } from "@utils/post-card";
+import { getBitCard } from "@utils/seo/post-card";
 import { siteConfig } from "@/config";
 
 export { GET } from "../post-cards/[key].png";

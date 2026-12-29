@@ -8,7 +8,7 @@ import { getDiagram } from "../../src/utils/diagrams/registry.ts";
 import {
 	renderFeedContent,
 	stripInvalidXmlChars,
-} from "../../src/utils/rss-content.mjs";
+} from "../../src/utils/markdown/rss-content.mjs";
 
 const bitProcessor = await createMarkdownProcessor({
 	syntaxHighlight: false,

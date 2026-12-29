@@ -10,7 +10,7 @@ import {
 	parseDirectiveNode,
 	remarkBlockDirectives,
 } from "../../src/plugins/remark-directive-rehype.js";
-import { renderFeedContent } from "../../src/utils/rss-content.mjs";
+import { renderFeedContent } from "../../src/utils/markdown/rss-content.mjs";
 
 const processor = await createMarkdownProcessor({
 	syntaxHighlight: false,

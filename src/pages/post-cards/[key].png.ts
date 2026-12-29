@@ -1,6 +1,6 @@
 import { getSortedPosts } from "@utils/content-utils";
-import { CARD_IMAGE, getPostCard, type PostCard } from "@utils/post-card";
-import { renderPostCard } from "@utils/render-post-card";
+import { CARD_IMAGE, getPostCard, type PostCard } from "@utils/seo/post-card";
+import { renderPostCard } from "@utils/seo/render-post-card";
 import type { APIContext } from "astro";
 import artwork from "@/assets/post-card.svg?raw";
 import { siteConfig } from "@/config";

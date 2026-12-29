@@ -1,6 +1,6 @@
 import { h } from "hastscript";
 import { SKIP, visit } from "unist-util-visit";
-import { contentLocale } from "./remark-directive-rehype.js";
+import { contentLocale } from "./utils/content-locale.mjs";
 
 // Run before KaTeX and Astro's raw HTML pass. GFM tables already have
 // a thead and alignment attributes. Keep the entire table intact.

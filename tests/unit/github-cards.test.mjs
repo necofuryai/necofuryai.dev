@@ -11,11 +11,11 @@ import { parseDirectiveNode } from "../../src/plugins/remark-directive-rehype.js
 import {
 	parseGitHubDirective,
 	splitGitHubCards,
-} from "../../src/utils/github-card.ts";
+} from "../../src/utils/markdown/github-card.ts";
 import {
 	canFetchGitHubCards,
 	createGitHubCardLoader,
-} from "../../src/utils/github-card-metadata.ts";
+} from "../../src/utils/markdown/github-card-metadata.ts";
 
 const processor = await createMarkdownProcessor({
 	syntaxHighlight: false,

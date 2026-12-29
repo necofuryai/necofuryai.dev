@@ -1,17 +1,18 @@
 import { h } from "hastscript";
 import remarkDirective from "remark-directive";
 import { SKIP, visit } from "unist-util-visit";
-import { parseCodeGroup } from "../utils/code-group.mjs";
 import {
 	getDiagram,
 	parseDiagramDirective,
 } from "../utils/diagrams/registry.ts";
-import { parseGitHubDirective } from "../utils/github-card.ts";
+import { parseCodeGroup } from "../utils/markdown/code-group.mjs";
+import { parseGitHubDirective } from "../utils/markdown/github-card.ts";
 import {
 	listDirectives,
 	parseListDirective,
-} from "../utils/markdown-directives.mjs";
-import { imageDirectiveParser } from "../utils/markdown-images.mjs";
+} from "../utils/markdown/markdown-directives.mjs";
+import { imageDirectiveParser } from "../utils/markdown/markdown-images.mjs";
+import { contentLocale } from "./utils/content-locale.mjs";
 
 function directiveSource(node, file) {
 	const { start, end } = node.position;
@@ -26,14 +27,6 @@ export function remarkBlockDirectives() {
 	const extensions = this.data("micromarkExtensions");
 	const { flow } = extensions.pop();
 	extensions.push({ flow });
-}
-
-export function contentLocale(file) {
-	const lang = file.data.astro.frontmatter.lang;
-	const english = lang
-		? /^en(?:$|[-_])/i.test(lang)
-		: /[/\\](posts|spec|bits)[/\\]en[/\\]/.test(file.path);
-	return english ? "en" : "ja";
 }
 
 function diagramNode(node, file) {
