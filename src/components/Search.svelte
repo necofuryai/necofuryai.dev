@@ -5,6 +5,7 @@ import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { url } from "@utils/url-utils.ts";
 import { onMount } from "svelte";
 import type { SearchResult } from "@/global";
+import { activePanel, closePanel, togglePanel } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
@@ -26,11 +27,12 @@ const SEARCH_DELAY_MS = 300;
 
 // Keep the query and its results together across desktop/mobile resizes.
 let keyword = $state("");
+const panelOpen = $derived($activePanel === "search-panel");
+let mobileInput: HTMLInputElement;
 let result = $state<SearchResult[]>([]);
 let notice = $state<"empty" | "error" | null>(null);
 let composingInput: HTMLInputElement | null = null;
 let searchTimer: number | undefined;
-let waitingForPagefind: (() => void) | null = null;
 let latestSearchRequest = 0;
 
 const fakeResult: SearchResult[] = [
@@ -51,28 +53,71 @@ const fakeResult: SearchResult[] = [
 	},
 ];
 
-const togglePanel = () => {
-	const panel = document.getElementById("search-panel");
-	panel?.classList.toggle("float-panel-closed");
-};
+function resumeSearch(input: HTMLInputElement) {
+	void window.loadPagefind?.();
+	// The last edit may have been cancelled with stale results still in the panel.
+	cancelPendingSearch();
+	result = [];
+	notice = null;
+	const query = input.value.trim();
+	if (query) void search(input, query);
+}
+
+function toggleSearch() {
+	togglePanel("search-panel");
+	if (panelOpen) resumeSearch(mobileInput);
+}
 
 function showDesktopResults(input: HTMLInputElement, show: boolean) {
 	// The mobile input lives in the panel itself. Only its switch opens it.
 	if (input.id !== "site-search-desktop") return;
-	if (show && document.activeElement !== input) return;
-	document.getElementById("search-panel")
-		?.classList.toggle("float-panel-closed", !show);
+	if (!show) closePanel("search-panel");
+	else if (document.activeElement === input) activePanel.set("search-panel");
+}
+
+function reopenResults() {
+	// Escape from a result leaves focus in the field. A click there will
+	// not fire another focus event.
+	if (!panelOpen && !composingInput && (result.length || notice)) {
+		activePanel.set("search-panel");
+	}
 }
 
 function cancelPendingSearch() {
 	// Invalidate in-flight results as soon as editing starts, before the debounce.
 	latestSearchRequest++;
 	window.clearTimeout(searchTimer);
-	waitingForPagefind = null;
+}
+
+function clearSearch(input: HTMLInputElement) {
+	notice = null;
+	result = [];
+	showDesktopResults(input, false);
+}
+
+function handleSearchKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+	if (event.key !== "Escape") return;
+	// Leave cancellation of an unfinished conversion to the IME.
+	if (composingInput || event.isComposing) {
+		event.stopPropagation();
+		return;
+	}
+	// Keep the search field's clear action consistent across browsers. A
+	// second Escape on an empty mobile field dismisses the panel.
+	if (!event.currentTarget.value) return;
+	event.preventDefault();
+	cancelPendingSearch();
+	keyword = "";
+	clearSearch(event.currentTarget);
 }
 
 function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 	const input = event.currentTarget;
+	if (event.type === "focus") {
+		// Returning focus from a result must not restart a dismissed search.
+		if (!panelOpen) resumeSearch(input);
+		return;
+	}
 	cancelPendingSearch();
 	if (event.type === "compositionstart") composingInput = input;
 	if (event.type === "compositionend") {
@@ -84,9 +129,7 @@ function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 
 	const query = input.value.trim();
 	if (!query) {
-		notice = null;
-		result = [];
-		showDesktopResults(input, false);
+		clearSearch(input);
 		return;
 	}
 	// Don't leave an empty desktop panel while replacing a status message.
@@ -94,26 +137,20 @@ function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 		notice = null;
 		showDesktopResults(input, false);
 	}
-	const run = () => void search(input, query);
-	if (event.type === "focus") {
-		run();
-		return;
-	}
 	// A trailing input after compositionend replaces the same timer.
-	searchTimer = window.setTimeout(run, SEARCH_DELAY_MS);
+	searchTimer = window.setTimeout(() => void search(input, query), SEARCH_DELAY_MS);
 }
 
 async function search(input: HTMLInputElement, query: string) {
 	const requestId = latestSearchRequest;
-	waitingForPagefind = null;
+	if (import.meta.env.PROD && window.pagefind === undefined) {
+		await window.loadPagefind?.();
+		if (requestId !== latestSearchRequest) return;
+	}
 	const pagefind = window.pagefind;
 	if (import.meta.env.DEV) {
 		result = fakeResult;
-	} else if (pagefind === undefined) {
-		// Retry only the most recent query when the loader finishes.
-		waitingForPagefind = () => void search(input, query);
-		return;
-	} else if (pagefind === null) {
+	} else if (!pagefind) {
 		result = [];
 		notice = "error";
 	} else {
@@ -125,7 +162,7 @@ async function search(input: HTMLInputElement, query: string) {
 			const matches = await Promise.all(response.results.map((item) => item.data()));
 			if (requestId !== latestSearchRequest) return;
 			result = matches;
-			if (matches.length === 0) notice = "empty";
+			notice = matches.length === 0 ? "empty" : null;
 		} catch (error) {
 			if (requestId !== latestSearchRequest) return;
 			console.error("Search error:", error);
@@ -138,19 +175,22 @@ async function search(input: HTMLInputElement, query: string) {
 
 onMount(() => {
 	// Swup keeps the navbar. Never reopen a panel for the previous page.
-	const controller = new AbortController();
-	const { signal } = controller;
-	document.addEventListener("swup:visit:start", () => {
+	const cancel = () => {
 		composingInput = null;
 		cancelPendingSearch();
-	}, { signal });
-
-	const resumeSearch = () => waitingForPagefind?.();
-	document.addEventListener("pagefindready", resumeSearch, { signal });
-	document.addEventListener("pagefindloaderror", resumeSearch, { signal });
+	};
+	document.addEventListener("swup:visit:start", cancel);
+	// Focusing desktop search can start a new query before focusin dismisses
+	// a different panel. Only leaving search should invalidate that query.
+	let wasOpen = false;
+	const unsubscribe = activePanel.subscribe((id) => {
+		if (wasOpen && id !== "search-panel") cancel();
+		wasOpen = id === "search-panel";
+	});
 	return () => {
+		unsubscribe();
 		cancelPendingSearch();
-		controller.abort();
+		document.removeEventListener("swup:visit:start", cancel);
 	};
 });
 </script>
@@ -164,20 +204,23 @@ onMount(() => {
     <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search, locale)}</label>
     <input id="site-search-desktop" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
            oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
-           oninput={handleSearchInput} onfocus={handleSearchInput}
+           aria-controls="search-panel" oninput={handleSearchInput} onfocus={handleSearchInput} onkeydown={handleSearchKey} onclick={reopenResults}
            class="h-full w-48 xl:w-60 pl-10 pr-3 text-sm text-75 bg-transparent outline-0"
     >
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button type="button" onclick={togglePanel} aria-label={locale === "ja" ? "検索パネル" : "Search Panel"} id="search-switch"
+<button type="button" onclick={toggleSearch} aria-label={locale === "ja" ? "検索パネル" : "Search Panel"} id="search-switch"
+        aria-controls="search-panel" aria-expanded={panelOpen}
         class="btn-plain scale-animation lg:hidden! rounded-lg w-11 h-11 active:scale-90">
     <Icon icon={icons.search} class="text-[1.25rem]"></Icon>
 </button>
 
 <!-- search panel -->
-<div id="search-panel" class="float-panel float-panel-closed search-panel absolute transition-all md:w-[30rem]
-top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
+<div id="search-panel" inert={!panelOpen} class={[
+    "float-panel search-panel absolute md:w-[30rem] top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2",
+    { "float-panel-closed": !panelOpen },
+]}>
 
     <!-- search bar inside panel for phone/tablet -->
     <div id="search-bar-inside" class="search-field flex relative lg:hidden transition-colors items-center h-11 rounded-xl
@@ -186,9 +229,9 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
   ">
         <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
         <label class="sr-only" for="site-search-mobile">{i18n(I18nKey.search, locale)}</label>
-        <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+        <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword} bind:this={mobileInput}
                oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
-               oninput={handleSearchInput}
+               oninput={handleSearchInput} onkeydown={handleSearchKey}
                class="h-full w-full min-w-0 pl-10 pr-3 text-[16px] text-75 bg-transparent outline-0"
         >
     </div>

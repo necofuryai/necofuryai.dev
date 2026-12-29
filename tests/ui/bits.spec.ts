@@ -214,6 +214,7 @@ test("Pagefind indexes only Bit permalinks available in the selected language", 
 	page,
 }) => {
 	await page.goto("/bits/");
+	await page.locator("#site-search-desktop").focus();
 	await page.waitForFunction(() => !!window.pagefind);
 	for (const locale of locales) {
 		const indexed = await page.evaluate(async (language) => {

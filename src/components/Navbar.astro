@@ -69,11 +69,13 @@ const displaySettingsIcons = {
         <div class="flex">
             <LanguageSwitch />
             <Search client:only="svelte" locale={locale} icons={searchIcons}></Search>
-            {!siteConfig.themeColor.fixed && (
-                    <button type="button" aria-label={locale === "ja" ? "表示設定" : "Display Settings"} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
-                        <Icon name="material-symbols:palette-outline" class="text-[1.25rem]" />
-                    </button>
-            )}
+            {!siteConfig.themeColor.fixed && <>
+                <button type="button" aria-label={locale === "ja" ? "表示設定" : "Display Settings"} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch"
+                        aria-controls="display-setting" aria-expanded="false">
+                    <Icon name="material-symbols:palette-outline" class="text-[1.25rem]" />
+                </button>
+                <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} hasBanner={siteConfig.banner.enable} />
+            </>}
             <LightDarkSwitch client:only="svelte" locale={locale} icons={themeIcons}></LightDarkSwitch>
             <div class="hidden lg:flex">
                 {links.map(({ name, icon, href, ...attrs }) => icon && (
@@ -82,12 +84,12 @@ const displaySettingsIcons = {
                     </a>
                 ))}
             </div>
-            <button type="button" aria-label={locale === "ja" ? "メニュー" : "Menu"} name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch">
+            <button type="button" aria-label={locale === "ja" ? "メニュー" : "Menu"} name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch"
+                    aria-controls="nav-menu-panel" aria-expanded="false">
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
         </div>
         <NavMenuPanel links={links} />
-        <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} hasBanner={siteConfig.banner.enable}></DisplaySettings>
     </div>
 </div>
 
@@ -101,46 +103,9 @@ const displaySettingsIcons = {
 </style>
 
 <script>
-function switchTheme() {
-    if (localStorage.theme === 'dark') {
-        document.documentElement.classList.remove('dark');
-        localStorage.theme = 'light';
-    } else {
-        document.documentElement.classList.add('dark');
-        localStorage.theme = 'dark';
-    }
-}
+import { initNavbarPanels } from "./navbar-panels";
 
-function loadButtonScript() {
-    const switchBtn = document.getElementById("scheme-switch");
-    if (switchBtn) {
-        switchBtn.onclick = () => {
-            switchTheme()
-        };
-    }
-
-    const settingBtn = document.getElementById("display-settings-switch");
-    if (settingBtn) {
-        settingBtn.onclick = () => {
-            const settingPanel = document.getElementById("display-setting");
-            if (settingPanel) {
-                settingPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
-
-    const menuBtn = document.getElementById("nav-menu-switch");
-    if (menuBtn) {
-        menuBtn.onclick = () => {
-            const menuPanel = document.getElementById("nav-menu-panel");
-            if (menuPanel) {
-                menuPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
-}
-
-loadButtonScript();
+initNavbarPanels();
 </script>
 
 {import.meta.env.PROD && <PagefindLoader />}
