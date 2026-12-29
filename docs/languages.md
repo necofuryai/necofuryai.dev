@@ -37,6 +37,10 @@ Bits follow the post rules for drafts, fallback, publication order, tags and pro
 
 The **Bits** link on the post list opens `/bits/` (あたらしいインターネッツ) or `/en/bits/` (Bits). Both lists show publication times in Japan Standard Time. The language switch keeps filters, sort order and page number. The regular post archive remains separate.
 
+The Japanese original's `pinned` flag applies to the whole thread in both languages. With **Newest first**, the list filters by tag, places pinned threads above the others in descending publication order, then splits the results into pages. **Oldest first** and **Most reactions** ignore pins when sorting.
+
+Each language’s home page links to up to three of the most recently published Bits, regardless of pins. An untranslated Bit links to its English fallback with a “Japanese only” label. These links stay out of Pagefind and require no reaction requests.
+
 Each thread has one permalink and one feed item per published language. RSS renders all parts with horizontal rules at the boundaries identified by the Markdown processor. Pagefind indexes the title and full body of each published detail page. List cards, controls and untranslated English pages stay out of search. An English fallback displays the Japanese original and uses its canonical URL, share links and [social image](site-assets.md#article-cards).
 
 On both the list and detail pages, [Share](../src/components/bits/bit-share.ts) opens the device’s share sheet with the Bit’s title and canonical URL. If sharing is unavailable or fails, the button changes to **Copy URL**. Cancelling the share sheet keeps **Share** available. If the browser blocks clipboard access, readers can copy the selected URL manually.

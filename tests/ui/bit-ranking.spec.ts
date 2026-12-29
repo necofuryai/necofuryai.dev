@@ -9,10 +9,6 @@ import {
 } from "./bit-fixture";
 import { SITE_ORIGIN } from "./routes";
 
-test.beforeEach(async ({ page }) => {
-	await sampleList(page, { reactions: true });
-});
-
 const newest = Array.from({ length: PAGE_SIZE }, (_, index) => index);
 // The most popular Bit begins on page two. Neither date order matches the API.
 const popular = [PAGE_SIZE, ...newest.slice(1), 0];
@@ -68,6 +64,7 @@ async function mockReads(
 test("Bits rank before pagination and load one reaction batch per visible page", async ({
 	page,
 }) => {
+	await sampleList(page, { reactions: true });
 	const first = popular.slice(0, PAGE_SIZE);
 	const checkReads = await mockReads(
 		page,
@@ -99,9 +96,52 @@ test("Bits rank before pagination and load one reaction batch per visible page",
 	checkReads();
 });
 
+test("the reaction batch follows pins and popular order follows the Worker", async ({
+	page,
+}) => {
+	await sampleList(page, { reactions: true, pinned: [2, PAGE_SIZE] });
+	const pinned = [2, PAGE_SIZE, ...newest.filter((i) => i !== 2)].slice(
+		0,
+		PAGE_SIZE,
+	);
+	const ranked = popular.slice(0, PAGE_SIZE);
+	const checkReads = await mockReads(
+		page,
+		batch(pinned),
+		ranking("match=any", popular),
+		batch(ranked),
+		batch(pinned),
+		{ path: "ranking?match=any&page=1" },
+	);
+	await page.goto("/bits/");
+	const visible = page.locator("article[data-bit]:visible h2");
+	const add = page.getByRole("button", {
+		name: "「Bit 0」にリアクションを追加",
+	});
+	await expect(add).toBeVisible();
+	await expect(visible).toHaveText(titles(pinned));
+	const sort = page.getByLabel("投稿の並び順");
+	await sort.selectOption("popular");
+	await expect(visible).toHaveText(titles(ranked));
+	await expect(add).toHaveCount(0);
+	await sort.selectOption("newest");
+	await expect(add).toBeVisible();
+	await expect(visible).toHaveText(titles(pinned));
+	await sort.selectOption("popular");
+	await expect(
+		page.getByText(
+			"リアクションを取得できないため、新しい順に表示しています。",
+		),
+	).toBeVisible();
+	await expect(sort).toHaveValue("newest");
+	await expect(visible).toHaveText(titles(pinned));
+	checkReads();
+});
+
 test("a late ranking cannot replace a newer tag match on the English list", async ({
 	page,
 }) => {
+	await sampleList(page, { reactions: true });
 	const checkReads = await mockReads(
 		page,
 		batch([0]),
@@ -159,6 +199,7 @@ test("a late ranking cannot replace a newer tag match on the English list", asyn
 test("an unavailable ranking preserves reading, filters and sharing while reactions can be retried", async ({
 	page,
 }) => {
+	await sampleList(page, { reactions: true });
 	await mockUrlCopy(page);
 	const checkReads = await mockReads(
 		page,
@@ -201,6 +242,7 @@ test("an unavailable ranking preserves reading, filters and sharing while reacti
 test("a failed count batch also drops the ranking without showing zero votes", async ({
 	page,
 }) => {
+	await sampleList(page, { reactions: true });
 	const checkReads = await mockReads(
 		page,
 		ranking("tag=Go&match=any", [2, 0]),
@@ -227,6 +269,7 @@ test("a failed count batch also drops the ranking without showing zero votes", a
 test("a write that moves a Bit off the current page preserves keyboard access", async ({
 	page,
 }) => {
+	await sampleList(page, { reactions: true });
 	const release = Promise.withResolvers<void>();
 	const oldest = PAGE_SIZE;
 	const first = [oldest, ...newest.slice(0, -1)];

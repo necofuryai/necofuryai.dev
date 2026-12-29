@@ -50,6 +50,7 @@ test("new-bit creates Japanese drafts with unique IDs and UTC timestamps", (t) =
 		);
 		assert.ok(source.includes(`published: ${published.toISOString()}\n`));
 		assert.deepEqual(tags, []);
+		assert.equal(frontmatter.pinned, false);
 		assert.equal(draft, true);
 		assert.equal(content.trim(), "");
 	}

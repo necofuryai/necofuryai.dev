@@ -6,6 +6,7 @@ export const bitSchema = z.object({
 	published: z.date(),
 	tags: z.array(z.string().trim().min(1)).default([]),
 	draft: z.boolean().default(false),
+	pinned: z.boolean().default(false),
 	promotion: z.boolean().default(false),
 	lang: z.enum(["ja", "en"]).optional(),
 	slug: z.never().optional(),

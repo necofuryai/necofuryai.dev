@@ -327,10 +327,41 @@ test("Bits paginate after filtering and preserve accessible thread controls on m
 	).toBe(true);
 });
 
+test("pins are filtered and paginated once, with the same order after a Swup return", async ({
+	page,
+}) => {
+	await sampleList(page, { pinned: [2, PAGE_SIZE] });
+	await page.goto("/bits/");
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	const visible = page.locator("article[data-bit]:visible h2");
+	const originals = Array.from({ length: PAGE_SIZE + 1 }, (_, i) => i);
+	const titles = (indices: number[]) => indices.map((i) => `Bit ${i}`);
+	const pinned = [2, PAGE_SIZE];
+	const order = [...pinned, ...originals.filter((i) => !pinned.includes(i))];
+	await expect(visible).toHaveText(titles(order.slice(0, PAGE_SIZE)));
+	await page.getByRole("link", { name: "次のページ" }).click();
+	await expect(page).toHaveURL("/bits/?page=2");
+	await expect(visible).toHaveText(titles(order.slice(PAGE_SIZE)));
+	await page.goBack();
+	await expect(visible).toHaveText(titles(order.slice(0, PAGE_SIZE)));
+	await page.getByLabel("投稿の並び順").selectOption("oldest");
+	await expect(visible).toHaveText(
+		titles(originals.toReversed().slice(0, PAGE_SIZE)),
+	);
+	await page.getByLabel("投稿の並び順").selectOption("newest");
+	await page.getByRole("button", { name: "AWS", exact: true }).click();
+	await expect(visible).toHaveText(titles([0, 1]));
+	await page.getByRole("button", { name: "Go", exact: true }).click();
+	await expect(visible).toHaveText(titles([2, 0, 1]));
+	await page.getByLabel("タグの一致条件").selectOption("all");
+	await expect(visible).toHaveText(titles([0]));
+});
+
 const first = bits
 	.filter((item) => item.ja)
 	.sort(
 		(a, b) =>
+			Number(b.ja?.pinned) - Number(a.ja?.pinned) ||
 			(b.ja?.published.getTime() ?? 0) - (a.ja?.published.getTime() ?? 0),
 	)[0];
 if (first) {
@@ -397,6 +428,51 @@ if (first) {
 	});
 
 	for (const locale of locales) {
+		test(`the latest Bits links open a thread and return without fetching reactions on home: ${locale}`, async ({
+			page,
+		}) => {
+			const home = locale === "ja" ? "/" : "/en/";
+			const requests: string[] = [];
+			await page.route("**/api/bits/**", (route) => {
+				requests.push(route.request().url());
+				return route.fulfill({ status: 503, json: { error: "unavailable" } });
+			});
+			await page.setViewportSize({ width: 320, height: 700 });
+			await page.emulateMedia({ colorScheme: "dark" });
+			await page.goto(home);
+			await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+			const latest = page.locator("#latest-bits a").first();
+			await expect(latest).toBeVisible();
+			expect(
+				await page
+					.locator("#latest-bits")
+					.evaluate((el) => el.scrollWidth <= el.clientWidth),
+			).toBe(true);
+			expect(requests).toEqual([]);
+			const title = await latest.locator("[lang]").innerText();
+			const path = await latest.getAttribute("href");
+			if (!path) throw new Error("Missing latest Bit link");
+			await page.evaluate(() =>
+				document.documentElement.setAttribute("data-bit-home", "yes"),
+			);
+			await latest.click();
+			await expect(page).toHaveURL(path);
+			await expect(page.locator("article[data-bit] h1")).toHaveText(title);
+			await expect(page.locator("#latest-bits")).toHaveCount(0);
+			const detailRequests = await page
+				.locator("article[data-bit] [data-bit-reactions]")
+				.count();
+			await expect.poll(() => requests.length).toBe(detailRequests);
+			await page.goBack();
+			await expect(page).toHaveURL(home);
+			await expect(latest).toBeVisible();
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-bit-home",
+				"yes",
+			);
+			expect(requests).toHaveLength(detailRequests);
+		});
+
 		test(`a published Bit keeps its profile avatar and canonical share link after Swup visits: ${locale}`, async ({
 			page,
 		}) => {
