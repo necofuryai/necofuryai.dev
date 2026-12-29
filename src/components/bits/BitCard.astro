@@ -1,5 +1,5 @@
 ---
-import { render } from "astro:content";
+import type { render } from "astro:content";
 import ButtonTag from "@components/control/ButtonTag.astro";
 import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import PromotionNotice from "@components/PromotionNotice.astro";
@@ -18,13 +18,13 @@ interface Props {
 	detail?: boolean;
 	latest?: boolean;
 	dateOrder?: number;
-	rendered?: Awaited<ReturnType<typeof render>>;
+	rendered: Awaited<ReturnType<typeof render>>;
 }
 
 const { entry, detail = false, latest = false } = Astro.props;
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
-const { Content, remarkPluginFrontmatter } = Astro.props.rendered ?? await render(entry);
+const { Content, remarkPluginFrontmatter } = Astro.props.rendered;
 const { title, published, lang, promotion, pinned } = entry.data;
 const fallback = locale === "en" && !entry.hasEnglish;
 const searchable = detail && !fallback && !entry.data.draft;

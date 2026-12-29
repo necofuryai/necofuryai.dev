@@ -37,7 +37,8 @@ const jsonLd = {
 };
 ---
 
-<MainGridLayout title={entry.data.title} description={description} image={image} hasEnglish={entry.hasEnglish} setOGTypeArticle={true}>
+<MainGridLayout title={entry.data.title} description={description} image={image} hasEnglish={entry.hasEnglish} setOGTypeArticle={true}
+	hasKatex={rendered.remarkPluginFrontmatter.hasKatex}>
 	<JsonLd slot="head" data={jsonLd} />
 	<a class="btn-card mb-4 inline-flex! min-h-11 gap-1 rounded-xl px-4 font-medium text-[var(--primary-text)]"
 		href={localizedPath("/bits/", locale)}>

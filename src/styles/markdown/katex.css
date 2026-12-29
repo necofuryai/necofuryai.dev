@@ -1,0 +1,19 @@
+@import "katex/dist/katex.css";
+
+.custom-md .katex-display-container {
+    max-width: 100%;
+    margin-block: 1em;
+}
+.custom-md .katex-viewport {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+.custom-md .katex-viewport:focus-visible {
+    outline: 2px solid var(--primary-text);
+    outline-offset: -2px;
+}
+.custom-md .katex-display {
+    min-width: max-content;
+    margin: 0;
+    padding-block: 0.25em;
+}

@@ -16,6 +16,7 @@ if (!privacyPost) {
 const { Content, remarkPluginFrontmatter } = await render(privacyPost);
 ---
 <MainGridLayout
+    hasKatex={remarkPluginFrontmatter.hasKatex}
     title={i18n(I18nKey.privacyPolicy, locale)}
     description={locale === "en" ? "How necofuryai.dev uses Google Analytics 4 and local storage, how to opt out of analytics, and how referral links work." : "necofuryai.dev のプライバシーポリシー。Google アナリティクス 4 によるアクセス解析と無効化方法、紹介リンクの取り扱い、免責事項を記載しています。"}
 >

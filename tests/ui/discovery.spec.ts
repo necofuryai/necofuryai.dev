@@ -304,6 +304,50 @@ test("pages declare UTF-8 as the first element of head, inside the first 1024 by
 	}
 });
 
+test("only pages with rendered math load the KaTeX stylesheet", async ({
+	page,
+	request,
+}) => {
+	// Inspect the actual CSS too: a global import would bundle KaTeX into
+	// a shared stylesheet even with no dedicated link in the head.
+	const containsKatex = new Map<string, boolean>();
+	const paths = new Set(cases.map(({ path }) => path));
+	for (const locale of locales) {
+		for (const post of posts)
+			if (post.ja) paths.add(postUrl(post.slug, locale).pathname);
+		for (const bit of bits)
+			if (bit.ja) paths.add(bitUrl(bit.slug, locale).pathname);
+	}
+	for (const path of paths) {
+		const response = await request.get(path);
+		expect(response.status(), path).toBe(200);
+		const { math, links } = await page.evaluate(
+			(html) => {
+				const doc = new DOMParser().parseFromString(html, "text/html");
+				return {
+					math: !!doc.querySelector(".custom-md .katex > .katex-mathml"),
+					links: Array.from(
+						doc.head.querySelectorAll('link[rel="stylesheet"]'),
+						(link) => link.getAttribute("href"),
+					),
+				};
+			},
+			await response.text(),
+		);
+		let count = 0;
+		for (const href of links) {
+			if (!href?.startsWith("/_astro/")) continue;
+			if (!containsKatex.has(href)) {
+				const css = await request.get(href);
+				expect(css.status(), href).toBe(200);
+				containsKatex.set(href, (await css.text()).includes("KaTeX_Main"));
+			}
+			if (containsKatex.get(href)) count++;
+		}
+		expect(count, path).toBe(math ? 1 : 0);
+	}
+});
+
 test("archive HTML lists published posts with UTC dates", async ({
 	page,
 	request,
