@@ -1,6 +1,6 @@
 import { h } from "hastscript";
 import { SKIP, visit } from "unist-util-visit";
-import { contentLocale } from "./remark-directive-rehype.js";
+import { contentLocale } from "./utils/content-locale.mjs";
 
 // Run after rehype-katex so literal dollar signs and code samples don't
 // request the stylesheet. A single inline formula also needs the fonts.

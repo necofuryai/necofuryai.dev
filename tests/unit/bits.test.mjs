@@ -10,8 +10,8 @@ import { rehypeBitAnchors } from "../../src/plugins/rehype-bit-anchors.js";
 import { remarkBitThread } from "../../src/plugins/remark-bit-thread.js";
 import { parseDirectiveNode } from "../../src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "../../src/plugins/remark-excerpt.js";
-import { bitEntryId } from "../../src/utils/bit-slug.ts";
-import { bitSchema, validateBitIds } from "../../src/utils/bit-source.ts";
+import { bitEntryId } from "../../src/utils/bits/bit-slug.ts";
+import { bitSchema, validateBitIds } from "../../src/utils/bits/bit-source.ts";
 import { localizedBits } from "../../src/utils/localized-posts.ts";
 
 const firstId = "12729a71-32c0-4f94-a37a-e57c272c4f3d";

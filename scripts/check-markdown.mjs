@@ -4,22 +4,22 @@ import { fileURLToPath } from "node:url";
 import { GithubAlertType } from "remark-github-admonitions-to-directives";
 import { SKIP, visit } from "unist-util-visit";
 import { splitBitThread } from "../src/plugins/remark-bit-thread.js";
-import { bitEntryId } from "../src/utils/bit-slug.ts";
-import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
-import { parseCodeGroup } from "../src/utils/code-group.mjs";
+import { bitEntryId } from "../src/utils/bits/bit-slug.ts";
+import { bitSchema, validateBitIds } from "../src/utils/bits/bit-source.ts";
 import { renderMermaid } from "../src/utils/diagrams/mermaid.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
-import { parseGitHubDirective } from "../src/utils/github-card.ts";
+import { parseCodeGroup } from "../src/utils/markdown/code-group.mjs";
+import { parseGitHubDirective } from "../src/utils/markdown/github-card.ts";
 import {
 	hasClosingFence,
 	listDirectives,
 	parseListDirective,
-} from "../src/utils/markdown-directives.mjs";
+} from "../src/utils/markdown/markdown-directives.mjs";
 import {
 	figureHint,
 	gridHint,
 	imageDirectiveParser,
-} from "../src/utils/markdown-images.mjs";
+} from "../src/utils/markdown/markdown-images.mjs";
 import { groupSeries, seriesSchema } from "../src/utils/post-series.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 

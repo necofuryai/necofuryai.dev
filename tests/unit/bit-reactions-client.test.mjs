@@ -7,7 +7,7 @@ import {
 	getReactions,
 	ReactionError,
 	setReaction,
-} from "../../src/utils/bit-reactions.ts";
+} from "../../src/utils/bits/bit-reactions.ts";
 
 const id = "baf9b80a-4341-4324-a3a4-81d2526354ec";
 const second = "bc478989-57ca-45d9-ad49-ad0b67f72f1c";

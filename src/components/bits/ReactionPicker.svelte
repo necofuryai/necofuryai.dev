@@ -4,7 +4,7 @@ import { onMount } from "svelte";
 import { REACTIONS, type Reaction } from "../../constants/reactions";
 import { bitText } from "../../i18n/bits";
 import type { Locale } from "../../i18n/translation";
-import type { reactionIcons } from "../../utils/bit-reaction-icons";
+import type { reactionIcons } from "../../utils/bits/bit-reaction-icons";
 
 const { locale, icons, title, mine, choose, dismiss }: {
 	locale: Locale;

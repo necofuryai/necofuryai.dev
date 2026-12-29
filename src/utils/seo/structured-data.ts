@@ -1,5 +1,5 @@
-import { profileConfig } from "../config";
-import { url } from "./url-utils";
+import { profileConfig } from "../../config";
+import { url } from "../url-utils";
 
 const aboutUrl = new URL(url("/about/"), import.meta.env.SITE);
 

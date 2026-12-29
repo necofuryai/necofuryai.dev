@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_OG_IMAGE, resolveOgImage } from "../../src/utils/og-image.mjs";
+import {
+	DEFAULT_OG_IMAGE,
+	resolveOgImage,
+} from "../../src/utils/seo/og-image.mjs";
 
 const site = new URL("https://necofuryai.dev/");
 const asIs = (path) => path;

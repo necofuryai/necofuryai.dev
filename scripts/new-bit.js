@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isBitSlug } from "../src/utils/bit-slug.ts";
+import { isBitSlug } from "../src/utils/bits/bit-slug.ts";
 
 const args = process.argv.slice(2);
 const [slug] = args;

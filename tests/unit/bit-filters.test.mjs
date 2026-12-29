@@ -6,7 +6,7 @@ import {
 	compareBitOrder,
 	filterBits,
 	parseBitFilters,
-} from "../../src/utils/bit-filters.ts";
+} from "../../src/utils/bits/bit-filters.ts";
 
 test("default Bits filters and invalid options produce a clean URL", () => {
 	const defaults = {

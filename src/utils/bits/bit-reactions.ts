@@ -1,9 +1,9 @@
-import { PAGE_SIZE } from "../constants/constants.ts";
+import { PAGE_SIZE } from "../../constants/constants.ts";
 import {
 	isReaction,
 	REACTIONS,
 	type Reaction,
-} from "../constants/reactions.ts";
+} from "../../constants/reactions.ts";
 import type { BitFilters } from "./bit-filters.ts";
 
 export type ReactionItem = {

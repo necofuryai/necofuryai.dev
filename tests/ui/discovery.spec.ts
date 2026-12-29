@@ -5,7 +5,7 @@ import type { Root } from "mdast";
 import sharp from "sharp";
 import { visit } from "unist-util-visit";
 import { parseMarkdown } from "../../scripts/markdown-source";
-import { renderFeedContent } from "../../src/utils/rss-content.mjs";
+import { renderFeedContent } from "../../src/utils/markdown/rss-content.mjs";
 import {
 	bits,
 	bitsDirectory,

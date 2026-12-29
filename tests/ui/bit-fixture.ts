@@ -1,7 +1,7 @@
 import { test as base, type Page } from "@playwright/test";
 import { PAGE_SIZE } from "../../src/constants/constants";
 import type { Reaction } from "../../src/constants/reactions";
-import type { ReactionItem } from "../../src/utils/bit-reactions";
+import type { ReactionItem } from "../../src/utils/bits/bit-reactions";
 import { SITE_ORIGIN } from "./routes";
 
 export const test = base.extend({

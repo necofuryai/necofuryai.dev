@@ -6,7 +6,7 @@ import {
 	feedImageSources,
 	renderFeedContent,
 	stripInvalidXmlChars,
-} from "@utils/rss-content.mjs";
+} from "@utils/markdown/rss-content.mjs";
 import { getBitUrlBySlug, getPostUrlBySlug } from "@utils/url-utils";
 import type { APIContext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";

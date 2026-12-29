@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { isBitSlug } from "../../src/utils/bit-slug";
+import { isBitSlug } from "../../src/utils/bits/bit-slug";
 import { readPostSources } from "./post-sources";
 
 export const SITE_ORIGIN = "https://necofuryai.dev";

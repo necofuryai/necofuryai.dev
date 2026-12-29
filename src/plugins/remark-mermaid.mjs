@@ -1,7 +1,7 @@
 import { h } from "hastscript";
 import { visit } from "unist-util-visit";
 import { mermaidLabels, renderMermaid } from "../utils/diagrams/mermaid.mjs";
-import { contentLocale } from "./remark-directive-rehype.js";
+import { contentLocale } from "./utils/content-locale.mjs";
 
 function diagramBlock(node, images, locale) {
 	const english = locale === "en";

@@ -6,12 +6,12 @@ import {
 	localizedBits,
 	localizedPosts,
 } from "../../src/utils/localized-posts.ts";
-import { getBitCard, getPostCard } from "../../src/utils/post-card.ts";
+import { getBitCard, getPostCard } from "../../src/utils/seo/post-card.ts";
 import {
 	cardText,
 	layoutPostCard,
 	renderPostCard,
-} from "../../src/utils/render-post-card.ts";
+} from "../../src/utils/seo/render-post-card.ts";
 
 const site = "necofuryai.dev";
 const post = (id, data = {}) => ({
