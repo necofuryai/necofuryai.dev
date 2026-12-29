@@ -68,16 +68,3 @@
 .custom-md blockquote.admonition.bdm-caution:before {
     background: var(--admonitions-color-caution);
 }
-.custom-md img {
-    border-radius: 0.75rem;
-}
-.custom-md hr {
-    border-color: var(--line-divider);
-    border-style: dashed;
-}
-.custom-md iframe {
-    border-radius: 0.75rem;
-    margin-left: auto;
-    margin-right: auto;
-    max-width: 100%;
-}

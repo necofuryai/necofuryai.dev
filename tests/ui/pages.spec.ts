@@ -2383,7 +2383,50 @@ test("footer and profile links inside text keep an underline in both themes", as
 	await expectUnderlined();
 });
 
-test("admonition titles and icons use the readable text tokens in both themes", async ({
+test("Markdown quotes and separators keep their styles in both themes", async ({
+	page,
+}) => {
+	const checkQuote = async () => {
+		const [bar, divider] = await resolveColors(page, [
+			"var(--btn-regular-bg)",
+			"var(--line-divider)",
+		]);
+		const styles = await page
+			.locator("main .custom-md")
+			.first()
+			.evaluate((markdown) => {
+				const quote = document.createElement("blockquote");
+				const text = document.createElement("p");
+				text.textContent = "Quoted text";
+				quote.append(text);
+				const rule = document.createElement("hr");
+				markdown.append(quote, rule);
+				return {
+					bar: getComputedStyle(quote, "::before").backgroundColor,
+					fontStyle: getComputedStyle(quote).fontStyle,
+					open: getComputedStyle(text, "::before").content,
+					close: getComputedStyle(text, "::after").content,
+					divider: getComputedStyle(rule).borderTopColor,
+					border: getComputedStyle(rule).borderTopStyle,
+				};
+			});
+		expect(styles).toEqual({
+			bar,
+			fontStyle: "normal",
+			open: "none",
+			close: "none",
+			divider,
+			border: "dashed",
+		});
+	};
+
+	await page.goto("/about/");
+	await checkQuote();
+	await reloadInDarkMode(page);
+	await checkQuote();
+});
+
+test("admonition titles, icons and side bars use their theme colors", async ({
 	page,
 }) => {
 	// Only a draft post has admonitions, so build the markup that
@@ -2411,6 +2454,7 @@ test("admonition titles and icons use the readable text tokens in both themes", 
 				return {
 					text: getComputedStyle(title).color,
 					icon: getComputedStyle(title, "::before").backgroundColor,
+					bar: getComputedStyle(admonition, "::before").backgroundColor,
 				};
 			});
 		}, TYPES);
@@ -2426,6 +2470,7 @@ test("admonition titles and icons use the readable text tokens in both themes", 
 	for (const title of await readTitles()) {
 		// The accent stays on the admonition's side bar.
 		expect(title.token, title.type).not.toBe(title.accent);
+		expect(title.bar, title.type).toBe(title.accent);
 		expect([title.text, title.icon], title.type).toEqual([
 			title.token,
 			title.token,
@@ -2434,6 +2479,7 @@ test("admonition titles and icons use the readable text tokens in both themes", 
 
 	await reloadInDarkMode(page);
 	for (const title of await readTitles()) {
+		expect(title.bar, title.type).toBe(title.accent);
 		expect([title.text, title.icon, title.accent], title.type).toEqual([
 			title.token,
 			title.token,

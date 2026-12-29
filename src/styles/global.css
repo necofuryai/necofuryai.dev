@@ -1,15 +1,22 @@
 @import "tailwindcss";
-/* 以下の author CSS は Tailwind によってこのエントリへ inline され単一の
-   コンパイル単位になるため、各ファイル内の @apply は @reference なしで解決される。
-   順序は旧 <link> 順を踏襲: utilities より前に置く main.css 等は @layer components
-   でラップされ utilities に負け、utilities の後の markdown.css はレイヤー外のまま
-   タイで勝つ。この関係を崩さないこと */
+/* Tailwind がここで取り込む CSS をまとめて処理するため、
+   各ファイルの @apply に @reference は不要。 */
 @import "./scrollbar.css";
 @import "./photoswipe.css";
 @import "./transition.css";
-@import "./expressive-code.css";
+@import "./markdown/expressive-code.css";
+@import "./markdown/code-tabs.css";
+
+/* main.css の共通スタイルは @layer components に置き、utilities を優先する。
+   Markdown 本文のスタイルはレイヤー外に置き、従来の適用順を保つ。
+   数式用の katex.css は MainGridLayout.astro が必要なページだけで読み込む。 */
 @import "./main.css";
-@import "./markdown.css";
+@import "./markdown/typography.css";
+@import "./markdown/code.css";
+@import "./markdown/mermaid.css";
+@import "./markdown/images.css";
+@import "./markdown/lists.css";
+@import "./markdown/blockquote.css";
 @import "./markdown/tables.css";
 
 @plugin "@tailwindcss/typography";

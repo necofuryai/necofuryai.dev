@@ -1,0 +1,65 @@
+.custom-md {
+    .article-image-grid {
+        container-type: inline-size;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: start;
+        margin-block: 1.5rem;
+
+        > .article-figure {
+            flex: 0 0 100%;
+            min-width: 0;
+            margin-block: 0;
+            break-inside: avoid;
+        }
+
+        /* Use the space inside the article, including in a narrow step.
+           Keep four images in two balanced rows until all four fit. */
+        @media screen {
+            @container (width >= 32rem) {
+                > .article-figure:not(:only-child) {
+                    flex-basis: calc((100% - 1rem) / 2);
+                }
+            }
+            @container (width >= 35rem) {
+                &:has(> :nth-child(3):last-child) > .article-figure {
+                    flex-basis: calc((100% - 2rem) / 3);
+                }
+            }
+            @container (width >= 47rem) {
+                &:has(> :nth-child(4)) > .article-figure {
+                    flex-basis: calc((100% - 3rem) / 4);
+                }
+            }
+        }
+    }
+
+    .article-figure {
+        position: relative;
+        margin-block: 1.5rem;
+        > img {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            height: auto;
+        }
+        > figcaption {
+            @apply text-black/75 dark:text-white/75;
+            margin-block: 0.625rem 0;
+            font-size: max(0.875rem, 14px);
+            line-height: 1.6;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+        > .figure-zoom {
+            @apply absolute top-2 start-2 min-h-[44px] rounded-lg px-3 font-medium;
+            &:focus-visible {
+                @apply outline-2 outline-[var(--primary-text)];
+            }
+        }
+        &:not(.mermaid-diagram > *) > .figure-zoom:not(:focus-visible) {
+            @apply sr-only;
+        }
+    }
+}
