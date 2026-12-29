@@ -1,0 +1,21 @@
+/* Astro が共通 CSS より先に出力してもレイヤーの優先順を保つ。 */
+@layer theme, base, components, utilities;
+
+/* 通常のユーティリティは global.css で生成済み。本文では prose だけを生成し、
+   @apply と dark バリアントには共通のテーマを参照する。 */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./expressive-code.css";
+@import "./code-tabs.css";
+@import "./typography.css";
+@import "./code.css";
+@import "./mermaid.css";
+@import "./images.css";
+@import "./lists.css";
+@import "./blockquote.css";
+@import "./tables.css";
+@import "./admonitions.css";
+@import "./elements.css";
+
+@reference "../global.css";
+@plugin "@tailwindcss/typography";
+@source inline("prose prose-base dark:prose-invert");

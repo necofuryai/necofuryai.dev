@@ -11,3 +11,20 @@
     margin-right: auto;
     max-width: 100%;
 }
+
+@layer components {
+    .custom-md img, #post-cover img {
+        @apply cursor-zoom-in
+    }
+
+    .custom-md spoiler {
+        @apply bg-[var(--codeblock-bg)] hover:bg-transparent px-1 py-0.5 overflow-hidden rounded-md transition-all duration-150;
+
+        &:not(:hover) {
+            color: var(--codeblock-bg);
+            * {
+                color: var(--codeblock-bg);
+            }
+        }
+    }
+}

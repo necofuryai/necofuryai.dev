@@ -2439,6 +2439,8 @@ test("Markdown quotes and separators keep their styles in both themes", async ({
 				return {
 					bar: getComputedStyle(quote, "::before").backgroundColor,
 					fontStyle: getComputedStyle(quote).fontStyle,
+					// Tailwind Typography supplies the quote's indentation.
+					indented: getComputedStyle(quote).paddingInlineStart !== "0px",
 					open: getComputedStyle(text, "::before").content,
 					close: getComputedStyle(text, "::after").content,
 					divider: getComputedStyle(rule).borderTopColor,
@@ -2448,6 +2450,7 @@ test("Markdown quotes and separators keep their styles in both themes", async ({
 		expect(styles).toEqual({
 			bar,
 			fontStyle: "normal",
+			indented: true,
 			open: "none",
 			close: "none",
 			divider,
@@ -2455,7 +2458,13 @@ test("Markdown quotes and separators keep their styles in both themes", async ({
 		});
 	};
 
-	await page.goto("/about/");
+	await page.goto("/");
+	await waitForSwup(page);
+	await followSwupLink(page.locator('#navbar a[aria-label="About"]'));
+	await expect(page.locator("main .custom-md h1 .anchor")).toHaveCSS(
+		"opacity",
+		"0",
+	);
 	await checkQuote();
 	await reloadInDarkMode(page);
 	await checkQuote();

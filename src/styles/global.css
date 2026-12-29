@@ -3,22 +3,8 @@
    各ファイルの @apply に @reference は不要。 */
 @import "./scrollbar.css";
 @import "./transition.css";
-@import "./markdown/expressive-code.css";
-@import "./markdown/code-tabs.css";
-
-/* main.css の共通スタイルは @layer components に置き、utilities を優先する。
-   Markdown 本文のスタイルはレイヤー外に置き、従来の適用順を保つ。
-   数式用の katex.css は MainGridLayout.astro が必要なページだけで読み込む。 */
 @import "./main.css";
-@import "./markdown/typography.css";
-@import "./markdown/code.css";
-@import "./markdown/mermaid.css";
-@import "./markdown/images.css";
-@import "./markdown/lists.css";
-@import "./markdown/blockquote.css";
-@import "./markdown/tables.css";
 
-@plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
