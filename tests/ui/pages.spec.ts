@@ -3330,11 +3330,50 @@ test("banner and avatar use the prepared AVIF images and credit the artist", asy
 		/^\/_astro\/witch-avatar\.[\w-]+\.avif$/,
 	);
 	await expect(avatar).toHaveAttribute("width", "1024");
-	await avatar.scrollIntoViewIfNeeded();
-	await avatar.evaluate((img: HTMLImageElement) => img.decode());
-	expect(
-		await avatar.evaluate((img: HTMLImageElement) => img.naturalWidth),
-	).toBe(1024);
+	await expect(avatar).toHaveAttribute("height", "1024");
+	await expect(avatar).toHaveAttribute("loading", "lazy");
+});
+
+test.describe("responsive profile avatar", () => {
+	test.use({ deviceScaleFactor: 2 });
+
+	for (const [viewport, size] of [
+		[390, 168],
+		[768, 192],
+		[1280, 256],
+	]) {
+		test(`loads just the 2x avatar at ${viewport}px`, async ({ page }) => {
+			const requests: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().includes("/_astro/witch-avatar."))
+					requests.push(request.url());
+			});
+			await page.setViewportSize({ width: viewport, height: 844 });
+			await page.goto("/");
+			const avatar = page.locator('#sidebar a[href="/about/"] img');
+			await avatar.scrollIntoViewIfNeeded();
+			const { currentSrc, srcset, width, height } = await avatar.evaluate(
+				async (img: HTMLImageElement) => {
+					await img.decode();
+					return {
+						currentSrc: img.currentSrc,
+						srcset: img.srcset,
+						width: img.clientWidth,
+						height: img.clientHeight,
+					};
+				},
+			);
+			expect([width, height]).toEqual([size, size]);
+			const candidates = srcset
+				.split(",")
+				.map((item) => item.trim().split(/\s+/));
+			const chosen = candidates.find(
+				([url]) => new URL(url, page.url()).href === currentSrc,
+			);
+			expect(chosen?.[1]).toBe(`${size * 2}w`);
+			expect(requests).toEqual([currentSrc]);
+		});
+	}
 });
 
 test("non-post pages share the prepared 1200x630 JPEG as the default social image", async ({

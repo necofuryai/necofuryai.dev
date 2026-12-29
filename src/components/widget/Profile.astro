@@ -7,6 +7,12 @@ import { localizedPath } from "../../utils/url-utils";
 
 const locale = getLocale(Astro.url);
 const config = profileConfig;
+// Below lg, 12rem at the site's 14px and 16px root sizes. At lg, the
+// 17.5rem sidebar minus the profile card's two 0.75rem paddings leaves 256px.
+const avatarSizes = {
+	widths: [168, 192, 256, 336, 384, 512, 576, 768, 1024],
+	sizes: "(min-width: 64rem) 256px, (min-width: 48rem) 192px, 168px",
+};
 const bio = locale === "en" ? "I write about software development and share technical notes." : config.bio;
 ---
 <div class="card-base p-3">
@@ -18,7 +24,7 @@ const bio = locale === "en" ? "I write about software development and share tech
                       class="transition opacity-0 scale-90 group-hover:scale-100 group-hover:opacity-100 text-white text-5xl">
                 </Icon>
             </div>
-            <ImageWrapper src={config.avatar || ""} alt="" class="mx-auto lg:w-full h-full lg:mt-0 "></ImageWrapper>
+            <ImageWrapper src={config.avatar || ""} alt="" responsive={avatarSizes} class="mx-auto lg:w-full h-full lg:mt-0" />
         </div>
         <span class="block text-xl font-bold dark:text-neutral-50 group-hover:text-[var(--primary-text)]">{config.name}</span>
         <span class="block text-sm text-75" lang="ja">{config.alternateName}</span>

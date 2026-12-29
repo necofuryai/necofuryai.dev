@@ -50,7 +50,8 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 			<div class="flex flex-wrap items-center gap-2">
 				<div class="bit-author flex items-center gap-2 font-medium">
 					{profileConfig.avatar && (
-						<ImageWrapper src={profileConfig.avatar} alt="" class="size-7 shrink-0 rounded-full" />
+						<ImageWrapper src={profileConfig.avatar} alt="" class="size-7 shrink-0 rounded-full"
+							responsive={{ widths: [28, 56, 84], sizes: "(min-width: 48rem) 28px, 24.5px" }} />
 					)}
 					{profileConfig.name}
 				</div>
