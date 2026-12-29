@@ -24,6 +24,16 @@ Below `lg`, the menu shows the configured links in order and a toggle replaces t
 
 The navbar's height (`h-[4.5rem]`) also sets where `#banner-credit` is hidden at `md` and wider. Before changing it, read "Banner credit placement" in `docs/site-assets.md` and recompute the thresholds there.
 
+## Visits across deployments
+
+Moving an Astro or Svelte component can change its generated CSS selectors. Swup keeps the navbar, banner and back-to-top button in the document, so a new stylesheet can leave these elements unstyled. The stars and back-to-top button use stable selectors tied to their containers.
+
+[Astro's configuration](../astro.config.mjs) generates one `data-site-build` value for all pages in a build. [The Swup hook](../src/utils/swup-lifecycle.ts) compares the incoming HTML with the current build before the head plugin changes any stylesheets. Cached pages from the same build continue to use Swup.
+
+On a mismatch, link clicks use a native navigation to honor the destination fragment without adding a second history entry. Back and Forward reload the selected entry. Tabs opened before build IDs existed rely on the inline script in [Layout.astro](../src/layouts/Layout.astro), which Swup runs after the first swap.
+
+After a reload, the browser can still traverse Swup history entries before Swup starts on idle. The inline script reloads the page if Back or Forward changes the path or query during this interval. A fragment change alone stays within the current document. The listener is removed on `swup:enable`.
+
 ## Language switch
 
 `LanguageSwitch.astro` renders links for both languages at build time. It updates them after each Swup visit and on hash changes so archive filters, Bits filters and playlist years follow the visitor across languages. The Bits list also sends `bits:filter` after changing the current history entry in place. Since Swup keeps the navbar and sidebar, `data-no-swup` on these links and the `ignore` callback in `astro.config.mjs` let the browser load a new document when crossing languages. The URL selects the language without a cookie or automatic redirect.

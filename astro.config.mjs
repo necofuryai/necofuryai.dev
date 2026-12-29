@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { copyFile, readFile } from "node:fs/promises";
 import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
@@ -275,6 +276,8 @@ export default defineConfig({
 		}),
 	},
 	vite: {
+		// One value for every prerendered page, including both locales.
+		define: { "import.meta.env.SITE_BUILD_ID": JSON.stringify(randomUUID()) },
 		// Astro's build default ("error") also quiets vite-plugin-svelte.
 		logLevel: "info",
 		plugins: [tailwindcss()],

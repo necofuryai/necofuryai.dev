@@ -132,6 +132,7 @@ const gaInlineScript = gaMeasurementId
 
 <!DOCTYPE html>
 <html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
+	  data-site-build={import.meta.env.SITE_BUILD_ID}
 	  data-theme={expressiveCodeConfig.theme}
 	  data-overlayscrollbars-initialize
 >
@@ -140,6 +141,36 @@ const gaInlineScript = gaMeasurementId
 		    仕様は宣言を先頭 1024 バイト以内に収めるよう定めているので、GA のタグや長い
 		    タイトルに押し出されないよう head の最初に置く */}
 		<meta charset="UTF-8" />
+
+		<script is:inline>
+			if (window.swup && !document.documentElement.dataset.siteBuild) {
+				// Tabs opened before build IDs replay the incoming head scripts
+				// but retain the original html element and have no pre-swap check.
+				const visit = window.swup.visit;
+				visit.ignore();
+				if (visit.history.popstate) {
+					window.location.reload();
+				} else {
+					// Match the link and fragment handling in swup-lifecycle.ts.
+					const destination = window.location.href;
+					history.replaceState(history.state, "", visit.from.url);
+					window.location.replace(destination);
+				}
+			} else if (!window.swup && history.state?.source === "swup") {
+				// A reload keeps Swup's history entries. Handle Back and Forward
+				// until Swup starts on idle, leaving same-page anchors alone.
+				const page = location.pathname + location.search;
+				const followHistory = () => {
+					if (!window.swup && location.pathname + location.search !== page) {
+						window.location.reload();
+					}
+				};
+				window.addEventListener("popstate", followHistory);
+				document.addEventListener("swup:enable", () => {
+					window.removeEventListener("popstate", followHistory);
+				}, { once: true });
+			}
+		</script>
 
 		{gaMeasurementId && (
 			<>

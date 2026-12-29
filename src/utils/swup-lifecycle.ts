@@ -13,6 +13,28 @@ function setTransitionLayout(active: boolean) {
 }
 
 function registerHooks(swup: Swup) {
+	const build = document.documentElement.dataset.siteBuild;
+	swup.hooks.before(
+		"content:replace",
+		(visit) => {
+			if (visit.to.document?.documentElement.dataset.siteBuild === build)
+				return;
+			// Stop before the head plugin replaces the current CSS.
+			visit.ignore();
+			if (visit.history.popstate) {
+				window.location.reload();
+				return;
+			}
+			// Swup already put the destination in history. Restore the outgoing
+			// URL on that entry so replace() performs a real navigation even
+			// with a fragment. A reload can restore the previous scroll offset.
+			const destination = window.location.href;
+			history.replaceState(history.state, "", visit.from.url);
+			window.location.replace(destination);
+		},
+		{ priority: -1 },
+	);
+
 	let transitionTimer: number | undefined;
 	swup.hooks.on("link:click", () => {
 		document.documentElement.style.setProperty("--content-delay", "0ms");
@@ -49,18 +71,22 @@ function registerHooks(swup: Swup) {
 	initImageLightbox(swup);
 }
 
-// @swup/astro starts on idle. Swup dispatches swup:enable after assigning
-// window.swup, unless the layout script itself arrived after initialization.
+// Swup can accept a click or history visit before it emits swup:enable.
+// In that case visit:start still precedes the first page fetch.
 export function initSwupLifecycle() {
 	if (window.swup?.hooks) {
 		registerHooks(window.swup);
-	} else {
-		document.addEventListener(
-			"swup:enable",
-			() => {
-				if (window.swup) registerHooks(window.swup);
-			},
-			{ once: true },
-		);
+		return;
 	}
+
+	const pending = new AbortController();
+	const start = () => {
+		if (!window.swup) return;
+		pending.abort();
+		registerHooks(window.swup);
+	};
+	document.addEventListener("swup:enable", start, { signal: pending.signal });
+	document.addEventListener("swup:visit:start", start, {
+		signal: pending.signal,
+	});
 }
