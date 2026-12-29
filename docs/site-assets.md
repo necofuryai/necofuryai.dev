@@ -21,7 +21,7 @@ On Workers Builds, `resolveSource()` requires `r2` on `main` and `placeholder` o
 
 ## Published output checks
 
-[ImageWrapper](../src/components/misc/ImageWrapper.astro) reads the imported image's dimensions and format and passes the image object to Astro. Reading its `src` directly can cause Astro to retain the full-size WebP in the output. Paths beginning with `/` bypass Astro's conversion and responsive image generation.
+[ImageWrapper](../src/components/common/ImageWrapper.astro) reads the imported image's dimensions and format and passes the image object to Astro. Reading its `src` directly can cause Astro to retain the full-size WebP in the output. Paths beginning with `/` bypass Astro's conversion and responsive image generation.
 
 After Astro renders the site, [the publication check](../scripts/check-published-assets.mjs) enforces two constraints.
 
@@ -51,7 +51,7 @@ Preserve the contractual text credits in the footer and `profileConfig.credit` b
 
 ## Banner stars
 
-[BannerStars](../src/components/BannerStars.astro) distributes decorative stars across the visible banner. The layout uses the same centered cover scale as the image to leave the face guide clear. Container queries thin out the stars where space is tight, including above and below the face on phones. On wide screens the stars also appear beside the navbar and cards. The credit remains unobstructed.
+[BannerStars](../src/components/layout/BannerStars.astro) distributes decorative stars across the visible banner. The layout uses the same centered cover scale as the image to leave the face guide clear. Container queries thin out the stars where space is tight, including above and below the face on phones. On wide screens the stars also appear beside the navbar and cards. The credit remains unobstructed.
 
 On desktop, the stars fade in after the banner finishes its 700ms slide between the home and article layouts. Below 596px in height or in forced colors the stars are hidden. Reduced motion keeps them still. Display Settings lets readers hide them across visits.
 

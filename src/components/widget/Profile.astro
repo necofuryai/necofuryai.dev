@@ -1,9 +1,9 @@
 ---
+import ImageWrapper from "@components/common/ImageWrapper.astro";
 import { getLocale } from "@i18n/translation";
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "../../config";
 import { localizedPath } from "../../utils/url-utils";
-import ImageWrapper from "../misc/ImageWrapper.astro";
 
 const locale = getLocale(Astro.url);
 const config = profileConfig;

@@ -1,13 +1,13 @@
 ---
-import BannerStars from "@components/BannerStars.astro";
-import BackToTop from "@components/control/BackToTop.astro";
-import Footer from "@components/Footer.astro";
+import ImageWrapper from "@components/common/ImageWrapper.astro";
+import BackToTop from "@components/layout/BackToTop.astro";
+import BannerStars from "@components/layout/BannerStars.astro";
+import Footer from "@components/layout/Footer.astro";
 import Navbar from "@components/navbar/Navbar.astro";
 import TOC from "@components/toc/TOC.astro";
 import SideBar from "@components/widget/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
-import ImageWrapper from "../components/misc/ImageWrapper.astro";
 import { siteConfig } from "../config";
 import {
 	BANNER_HEIGHT,

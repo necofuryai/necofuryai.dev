@@ -122,7 +122,7 @@ Before editing a vendored file in `.claude/skills/` or when `pnpm diff-skills` m
 ### Swup and analytics
 
 - Use Swup for same-language visits, including About. Load a new document on language changes. Swup replaces only `main` and `#toc`, leaving the navbar, sidebar and mobile footer in place.
-- Make scripts safe to rerun. `reloadScripts` re-executes page scripts, including those inlined only at build time (import-free, under 4 KiB). Guard document listeners with `data-*-ready` on `document.documentElement` as in `src/components/misc/Markdown.astro`. Swup dispatches `swup:enable` dynamically.
+- Make scripts safe to rerun. `reloadScripts` re-executes page scripts, including those inlined only at build time (import-free, under 4 KiB). Guard document listeners with `data-*-ready` on `document.documentElement` as in `src/components/markdown/Markdown.astro`. Swup dispatches `swup:enable` dynamically.
 - Emit GA4 only in production with `PUBLIC_GA_MEASUREMENT_ID`. Keep `data-swup-ignore-script` in `Layout.astro` and GA4 history tracking off. The first `page_view` is automatic. Send it manually on `astro:page-load` for Swup visits.
 - [Related posts](docs/post-discovery.md) use manuscript metadata. View counts and popular posts use a build-time GA4 report only on Workers Builds for `main`. Local and PR builds need no GA4 credentials.
 - For tracker changes, update both `src/content/spec/privacy.md` and `src/content/spec/en/privacy.md`.
