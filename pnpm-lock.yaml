@@ -168,6 +168,9 @@ importers:
       '@expo-google-fonts/zen-kaku-gothic-new':
         specifier: 0.4.2
         version: 0.4.2
+      '@mermanjs/node-wasm':
+        specifier: 0.14.0
+        version: 0.14.0
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -1176,6 +1179,10 @@ packages:
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
+
+  '@mermanjs/node-wasm@0.14.0':
+    resolution: {integrity: sha512-6jiIBhX19oo4SBBeq927iPjZanY6EMxWEGpAOHyp+zOUhFgHoYeM3ZFQPQrfbj5VF6F74AwoDfge9seIQ01t5w==}
+    engines: {node: '>=22.0.0'}
 
   '@napi-rs/wasm-runtime@1.2.4':
     resolution: {integrity: sha512-AJxoUD2/15ESHbvpcyjU274nsAPLuOtPHCk0vKJM5pj//Fg/B1FXNWjPnXTT9PymCYYiHo4zPj0ZomXBKhoy7g==}
@@ -4664,6 +4671,8 @@ snapshots:
       vfile: 6.0.3
     transitivePeerDependencies:
       - supports-color
+
+  '@mermanjs/node-wasm@0.14.0': {}
 
   '@napi-rs/wasm-runtime@1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:

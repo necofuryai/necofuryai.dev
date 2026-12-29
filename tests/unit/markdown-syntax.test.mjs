@@ -88,6 +88,47 @@ test("diagrams require a standalone, unlabeled leaf with a registered ID", async
 	}
 });
 
+test("Mermaid validation reports the opening fence, including frontmatter and draft offsets", async () => {
+	const invalid = "~~~mermaid\nflowchart LR\n A[Unfinished\n~~~";
+	assert.equal(await inspectMarkdown(draft + invalid), null);
+	for (const body of [
+		invalid,
+		"~~~mermaid\n~~~",
+		'~~~mermaid\ngraph TD\n A --> B\n click A "https://example.org"\n~~~',
+	]) {
+		const { issues } = await inspectMarkdown(
+			`${draft}Intro\n\n${body}`.replaceAll("\n", "\r\n"),
+			{
+				includeDrafts: true,
+			},
+		);
+		assert.equal(issues.length, 1);
+		assert.equal(issues[0].line, 7);
+		assert.equal(issues[0].severity, "error");
+		assert.match(issues[0].message, /Mermaid/);
+	}
+	const { issues } = await inspectMarkdown("~~~mermaid\ngraph TD\nA[");
+	assert.equal(issues.length, 1);
+	assert.match(issues[0].message, /閉じ忘れ/);
+});
+
+test("translations match Mermaid diagram counts without constraining labels or code examples", async (t) => {
+	const ja = "```mermaid\ngraph TD\n A[原稿] --> B[公開]\n```";
+	const en = "~~~mermaid\ngraph TD\n A[Draft] --> B[Publish]\n~~~";
+	const directory = fixture(t, {
+		"posts/ok.md": ja,
+		"posts/en/ok.md": en,
+		"posts/missing.md": `${ja}\n\n${ja}`,
+		"posts/en/missing.md": `${en}\n\n~~~~md\n${en}\n~~~~`,
+		"posts/example.md":
+			":::code-group\n~~~mermaid [Source]\nUnfinished\n~~~\n\n~~~txt [Output]\nUnknown\n~~~\n:::",
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.equal(issues.length, 1);
+	assert.equal(issues[0].line, 6);
+	assert.match(issues[0].message, /missing\.md.*mermaid/);
+});
+
 const codeGroup = [
 	":::code-group",
 	"```sh [npm]",

@@ -34,6 +34,7 @@ Thanks to [CuteLeaf](https://github.com/CuteLeaf) for [Firefly](https://github.c
 - The floating table of contents, focus mode, [code tabs](CONTRIBUTING.md#コード例をタブで切り替える), and [article series navigation](CONTRIBUTING.md#記事をシリーズにまとめる)
 - [Numbered steps](CONTRIBUTING.md#手順を番号付きで示す) and [timelines](CONTRIBUTING.md#出来事を時系列で示す) in Markdown
 - [Image captions](CONTRIBUTING.md#画像にキャプションを付ける) and [responsive image grids](CONTRIBUTING.md#画像をグリッドに並べる)
+- [Mermaid diagrams rendered at build time](CONTRIBUTING.md#mermaid-で図を描く)
 - [Fetching GitHub card metadata at build time](CONTRIBUTING.md#github-リポジトリをカードで紹介する)
 - [Pinned Bits](CONTRIBUTING.md#bits-を一覧の先頭に固定する) and the latest Bits on the home page
 

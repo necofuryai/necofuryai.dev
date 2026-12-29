@@ -3,6 +3,7 @@ import container from "markdown-it-container";
 import sanitizeHtml from "sanitize-html";
 import { SPONSORED_LINK_DOMAINS } from "../constants/sponsored-domains.mjs";
 import { parseCodeTab } from "./code-group.mjs";
+import { mermaidLabels } from "./diagrams/mermaid.mjs";
 import { getDiagram, parseDiagramDirective } from "./diagrams/registry.ts";
 import { parseGitHubDirective } from "./github-card.ts";
 import { listDirectives } from "./markdown-directives.mjs";
@@ -51,7 +52,8 @@ parser.block.ruler.before(
 		const fence = opening.match(/^(\${2,})[^$]*$/)?.[1];
 		const tag = opening.match(/^<(pre|code)(?:\s[^>]*)?>$/i)?.[1];
 		const endMarker = tag ? `</${tag.toLowerCase()}>` : "-->";
-		if (!fence && !tag && opening !== "<!--") return false;
+		const comment = opening.startsWith("<!--") && !opening.includes("-->");
+		if (!fence && !tag && !comment) return false;
 		let containsDirective = false;
 		for (let i = line + 1; i < end; i++) {
 			const part = readLine(i);
@@ -75,6 +77,7 @@ parser.block.ruler.before(
 			if (
 				parseDiagramDirective(part) ||
 				parseGitHubDirective(part) ||
+				/^(?:`{3,}|~{3,})[ \t]*mermaid(?:\s|$)/.test(part) ||
 				/^:{3,}figure\[/.test(part) ||
 				/^:{3,}(?:code-group|image-grid)\s*$/.test(part) ||
 				listDirectives.has(part.match(/^:{3,}([\w-]+)\s*$/)?.[1])
@@ -158,11 +161,29 @@ parser.use(container, "code-group", {
 		return "";
 	},
 });
+// Feed readers cannot reliably show SVG data URLs. Preserve the source
+// even if the reader strips links, and keep the feed free of diagram assets.
+function mermaidFallback(source, { locale, postUrl }) {
+	const { title, description } = mermaidLabels(source);
+	const { escapeHtml } = parser.utils;
+	const label =
+		locale === "en" ? "View the diagram on the site" : "サイトで図を見る";
+	const summary = description ? `<br>${escapeHtml(description)}` : "";
+	const link = postUrl
+		? `<br><a href="${escapeHtml(postUrl.href)}">${label}</a>`
+		: "";
+	return `<p><strong>${escapeHtml(title || "Mermaid")}</strong>${summary}${link}</p>\n`;
+}
+
 const renderFence = parser.renderer.rules.fence;
 parser.renderer.rules.fence = (tokens, index, options, env, self) => {
 	const code = renderFence(tokens, index, options, env, self);
-	if (!env.inCodeGroup) return code;
 	const info = parser.utils.unescapeAll(tokens[index].info).trim();
+	if (!env.inCodeGroup) {
+		return /^mermaid(?:\s|$)/.test(info)
+			? mermaidFallback(tokens[index].content, env) + code
+			: code;
+	}
 	const tab = parseCodeTab(info.replace(/^\S+\s+/, ""));
 	return tab
 		? `<p><strong>${parser.utils.escapeHtml(tab.label)}</strong></p>\n${code}`
