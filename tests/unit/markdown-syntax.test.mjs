@@ -166,6 +166,7 @@ test("steps count only direct items and require one complete ordered list", asyn
 		":::steps{}\n1. A\n:::",
 		":::steps\n- A\n:::",
 		":::steps\n1. A\n2.\n:::",
+		":::steps\n1. <!-- TODO -->\n2. B\n:::",
 		":::steps\n1. A\n\nText\n:::",
 		":::steps\n1. A\n\n- B\n:::",
 	]) {
@@ -191,6 +192,50 @@ test("translated steps can change wording but must preserve the item count", asy
 			({ file, message }) =>
 				file.endsWith("other.md") && /steps:[12]/.test(message),
 		),
+	);
+});
+
+test("timelines allow free-form labels and only accept a single unordered list", async () => {
+	const valid = await inspectMarkdown(
+		":::timeline\r\n- **10:00** Start\r\n- Later\r\n:::",
+	);
+	assert.deepEqual(valid.components, [{ key: "timeline:2", line: 1 }]);
+	assert.deepEqual(valid.issues, []);
+	for (const bad of [
+		"::timeline",
+		"::: timeline",
+		":::timeline extra",
+		":::timeline\n:::",
+		":::timeline[Title]\n- A\n:::",
+		":::timeline{#custom}\n- A\n:::",
+		":::timeline\n1. A\n:::",
+		":::timeline\n- A\n-\n:::",
+		":::timeline\n- <!-- TODO -->\n:::",
+		":::timeline\n- A\n\nText\n:::",
+		":::timeline\n- A",
+	]) {
+		const { issues, components } = await inspectMarkdown(bad);
+		assert.equal(issues[0]?.severity, "error", bad);
+		assert.match(issues[0].message, /timeline/, bad);
+		assert.deepEqual(components, [], bad);
+	}
+});
+
+test("translation checks distinguish timelines from steps and compare event counts", async (t) => {
+	const directory = fixture(t, {
+		"posts/paired.md": ":::timeline\n- **10:00** 開始\n:::",
+		"posts/en/paired.md": ":::timeline\n- **10 am** Start\n:::",
+		"posts/count.md": ":::timeline\n- 開始\n- 完了\n:::",
+		"posts/en/count.md": ":::timeline\n- Start\n:::",
+		"posts/type.md": ":::timeline\n- 完了\n:::",
+		"posts/en/type.md": ":::steps\n1. Done\n:::",
+	});
+	const { issues } = await checkMarkdown({ directory });
+	assert.deepEqual(
+		issues
+			.map(({ message }) => message.match(/(steps|timeline):\d+/)?.[0])
+			.sort(),
+		["steps:1", "timeline:1", "timeline:1", "timeline:2"],
 	);
 });
 

@@ -16,6 +16,22 @@ function directiveSource(node, file) {
 	return file.value.slice(start.offset, end.offset);
 }
 
+// remark-directive reads the minutes in 10:15 as a directive named "15".
+// Restore the text before remarkExcerpt or mdast-to-string will drop it.
+export function remarkNumericSuffixes() {
+	return (tree, file) => {
+		visit(tree, "textDirective", (node, index, parent) => {
+			if (!/^\d/.test(node.name)) return;
+			parent.children[index] = {
+				type: "text",
+				value: directiveSource(node, file),
+				position: node.position,
+			};
+			return SKIP;
+		});
+	};
+}
+
 function contentLocale(file) {
 	const lang = file.data.astro.frontmatter.lang;
 	const english = lang

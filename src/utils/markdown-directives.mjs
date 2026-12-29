@@ -10,6 +10,15 @@ export const listDirectives = new Map([
 			hint: ":::steps と ::: の間には、空の項目がない番号付きリストを1つ書いてください。",
 		},
 	],
+	[
+		"timeline",
+		{
+			ordered: false,
+			ja: "タイムライン",
+			en: "Timeline",
+			hint: ":::timeline と ::: の間には、空の項目がない箇条書きのリストを1つ書いてください。",
+		},
+	],
 ]);
 
 // A container can end at EOF or at the end of its enclosing list or quote.
@@ -26,6 +35,14 @@ export function hasClosingFence(node, raw, fence) {
 	}
 	const closing = raw.match(/\n[ \t>]*(:+|`+|~+|\$+)[ \t]*$/);
 	return closing?.[1].startsWith(fence);
+}
+
+function hasVisibleContent(child) {
+	if (child.type === "definition" || child.type === "footnoteDefinition")
+		return false;
+	if (child.type === "html")
+		return child.value.replace(/<!--[\s\S]*?-->/g, "").trim().length > 0;
+	return true;
 }
 
 export function parseListDirective(node, raw) {
@@ -46,13 +63,7 @@ export function parseListDirective(node, raw) {
 		list.type !== "list" ||
 		list.ordered !== kind.ordered ||
 		!list.children.length ||
-		list.children.some(
-			(item) =>
-				!item.children.some(
-					(child) =>
-						child.type !== "definition" && child.type !== "footnoteDefinition",
-				),
-		)
+		list.children.some((item) => !item.children.some(hasVisibleContent))
 	)
 		return { error: kind.hint };
 
