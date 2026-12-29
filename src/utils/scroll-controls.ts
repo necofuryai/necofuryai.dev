@@ -31,7 +31,6 @@ export function initScrollControls() {
 	const toc = document.getElementById("toc-wrapper");
 	const navbar = document.getElementById("navbar-wrapper");
 	const banner = document.getElementById("banner");
-	banner?.classList.remove("opacity-0", "scale-105");
 
 	function update() {
 		const top = scrollTop();

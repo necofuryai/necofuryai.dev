@@ -3218,6 +3218,37 @@ test("the navbar follows the home breakpoint and stays reachable in landscape", 
 	await expect(page.locator("#nav-menu-switch")).toBeInViewport();
 });
 
+test.describe("static banner", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("the banner is visible at its normal scale without JavaScript", async ({
+		page,
+	}) => {
+		for (const [path, width, height] of [
+			["/", 1280, 800],
+			["/en/about/", 375, 667],
+		] as const) {
+			await page.setViewportSize({ width, height });
+			await page.goto(path);
+			const banner = page.locator("#banner");
+			// Playwright considers an element with opacity: 0 visible.
+			await expect(banner).toHaveCSS("opacity", "1");
+			await expect(banner).toHaveCSS("scale", "none");
+			if (path === "/") {
+				const box = await page.locator("#banner-wrapper").boundingBox();
+				expect(box?.y).toBeCloseTo(0);
+				expect(box?.height).toBeCloseTo(height * 0.65);
+			}
+			const image = banner.locator("img");
+			await expect(image).toBeInViewport();
+			await expect(image).toBeVisible();
+			expect(
+				await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
+			).toBeGreaterThan(0);
+		}
+	});
+});
+
 test("desktop home banner rules shift the grid and keep the sidebar sticky offset", async ({
 	page,
 }) => {
@@ -3246,9 +3277,11 @@ test("desktop home banner rules shift the grid and keep the sidebar sticky offse
 		};
 	};
 
+	// 30vh is 243.3px here. The rounded offset must also reach the grid.
+	await page.setViewportSize({ width: 1280, height: 811 });
 	await page.goto("/", { waitUntil: "load" });
 	const home = await readBannerLayout();
-	expect(home.extend).toBeGreaterThan(0);
+	expect(home.extend).toBe(240);
 	expect(home.gridTranslate).toBe(`0px ${home.extend}px`);
 	expect(home.sidebarTop).toBe(`${16 - home.extend}px`);
 
