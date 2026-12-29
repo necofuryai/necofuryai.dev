@@ -50,11 +50,11 @@ test("only an explicit figure adds a caption and the image retains its own alt a
 	);
 	const html = renderFeedContent(input, {
 		postUrl,
-		images: new Map([["./ok.png", "/_astro/ok.hash.webp"]]),
+		images: new Map([["./ok.png", "/_astro/ok.hash.avif"]]),
 	});
 	assert.match(
 		html,
-		/<figure>.*<img src="https:\/\/necofuryai.dev\/_astro\/ok.hash.webp" alt="緑のチェック" title="詳細".*<figcaption>図1　10:00 の結果<\/figcaption>.*<\/figure>/s,
+		/<figure>.*<img src="https:\/\/necofuryai.dev\/_astro\/ok.hash.avif" alt="緑のチェック" title="詳細".*<figcaption>図1　10:00 の結果<\/figcaption>.*<\/figure>/s,
 	);
 	assert.equal(html.match(/<figcaption>/g)?.length, 1);
 	assert.doesNotMatch(html, /:::|data-feed-image/);
@@ -79,6 +79,23 @@ test("captions are text in the article and feed, including inside a step", async
 	);
 });
 
+test("Astro requests AVIF only for local raster images and tracks SVGs for RSS", async () => {
+	const source = [
+		"![photo](./photo.png)",
+		"![diagram](./diagram.svg)",
+		"![public](/public.jpg)",
+		"![remote](https://example.org/remote.jpg)",
+	].join("\n\n");
+	const { code } = await processor.render(source, {
+		fileURL: new URL("file:///articles/example.md"),
+	});
+	const tags = code.match(/<img [^>]+>/g);
+	assert.equal(tags?.length, 4);
+	assert.match(tags[0], /__ASTRO_IMAGE_.*format.*avif/);
+	assert.match(tags[1], /data-feed-image/);
+	for (const tag of tags.slice(1)) assert.doesNotMatch(tag, /format|avif/);
+});
+
 test("Astro collects relative and reference images, including spaces, without changing remote sources", async () => {
 	const source = [
 		figure,
@@ -94,16 +111,16 @@ test("Astro collects relative and reference images, including spaces, without ch
 	assert.equal(code.match(/__ASTRO_IMAGE_/g)?.length, 3);
 	assert.equal(code.match(/data-feed-image/g)?.length, 3);
 	const images = feedImageSources(
-		'<img src="/unrelated.png"><img data-feed-image="1" src="/_astro/b.webp"><img data-feed-image="0" src="/_astro/a.webp">',
+		'<img src="/unrelated.png"><img data-feed-image="1" src="/_astro/b.avif"><img data-feed-image="0" src="/_astro/a.avif">',
 		metadata.localImagePaths,
 	);
 	const html = renderFeedContent(source, { postUrl, images });
 	assert.deepEqual(
 		Array.from(html.matchAll(/<img src="([^"]+)"/g), (m) => m[1]),
 		[
-			"https://necofuryai.dev/_astro/a.webp",
-			"https://necofuryai.dev/_astro/b.webp",
-			"https://necofuryai.dev/_astro/a.webp",
+			"https://necofuryai.dev/_astro/a.avif",
+			"https://necofuryai.dev/_astro/b.avif",
+			"https://necofuryai.dev/_astro/a.avif",
 			"https://example.org/x.jpg",
 		],
 	);
@@ -160,12 +177,12 @@ test("grids accept mixed figures, adjacent images and references in manuscript o
 	const html = renderFeedContent(grid, {
 		postUrl,
 		images: new Map(
-			metadata.localImagePaths.map((src, i) => [src, `/_astro/img-${i}.webp`]),
+			metadata.localImagePaths.map((src, i) => [src, `/_astro/img-${i}.avif`]),
 		),
 	});
 	assert.deepEqual(
 		Array.from(html.matchAll(/<img src="([^"]+)"/g), (m) => m[1]),
-		[0, 1, 2, 3].map((i) => `https://necofuryai.dev/_astro/img-${i}.webp`),
+		[0, 1, 2, 3].map((i) => `https://necofuryai.dev/_astro/img-${i}.avif`),
 	);
 	assert.match(
 		html,

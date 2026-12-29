@@ -24,7 +24,7 @@ export const siteConfig: SiteConfig = {
 	banner: {
 		enable: true,
 		// Written by scripts/prepare-site-assets.mjs before dev and build (not committed; see AGENTS.md "Banner and avatar")
-		src: "assets/images/witch-banner.webp", // Set an image path (relative to /src) before enabling. Relative to the /public directory if it starts with '/'
+		src: "assets/images/witch-banner.avif", // Set an image path (relative to /src) before enabling. Relative to the /public directory if it starts with '/'
 		position: "center", // Equivalent to object-position, only supports 'top', 'center', 'bottom'. 'center' by default
 		credit: {
 			enable: true, // Display the credit text of the banner image
@@ -61,7 +61,7 @@ export const navBarConfig: NavBarConfig = {
 
 export const profileConfig: ProfileConfig = {
 	// Written by scripts/prepare-site-assets.mjs, like the banner
-	avatar: "assets/images/witch-avatar.webp", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
+	avatar: "assets/images/witch-avatar.avif", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	...AUTHOR,
 	bio: "技術メモと開発記録を書いています。",
 	// (Optional) A line under the bio: the label, the text linked to the URL, then the suffix

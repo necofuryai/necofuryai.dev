@@ -43,7 +43,7 @@ test("only a cover with a public URL takes precedence over the article card", ()
 		assert.equal(getPostCard(post("blog", { image }), site), undefined);
 	}
 	const original = getPostCard(post("blog"), site);
-	for (const image of ["", "./cover.png", "images/cover.webp"]) {
+	for (const image of ["", "./cover.png", "images/cover.avif"]) {
 		assert.deepEqual(getPostCard(post("blog", { image }), site), original);
 	}
 });

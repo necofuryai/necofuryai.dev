@@ -5,7 +5,7 @@ necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. Th
 ## Non-negotiable guardrails
 
 - **Commissioned artwork.** The banner (`siteConfig.banner`) and avatar (`profileConfig.avatar`) by こでびる are outside the repository licenses. Their terms forbid input to generative AI.
-  - Never read, screenshot, attach, upload or pass originals or derivatives to any subagent, tool or service. This includes `.site-assets/`, `src/assets/images/witch-banner.webp`, `src/assets/images/witch-avatar.webp`, `public/og/`, `public/favicon/`, `dist/_astro/witch-*`, `dist/og/`, `dist/favicon/`, `node_modules/.astro/assets/witch-*`, crops, Playwright artifacts and pages rendered with the artwork.
+  - Never read, screenshot, attach, upload or pass originals or derivatives to any subagent, tool or service. This includes `.site-assets/`, `src/assets/images/witch-*` in any format, `public/og/`, `public/favicon/`, `dist/_astro/witch-*`, `dist/og/`, `dist/favicon/`, `node_modules/.astro/assets/witch-*`, crops, Playwright artifacts and pages rendered with the artwork.
   - Explicitly set `SITE_ASSETS_SOURCE=placeholder` when preparing assets or building the site. Never set it to `local` or `r2`. [Asset preparation](scripts/site-assets.mjs) reads existing outputs before replacing them. If they may contain commissioned artwork, use an isolated copy without originals or generated assets.
   - Before `pnpm preview`, `pnpm dev:worker`, `pnpm test:ui` or any browser inspection, run `SITE_ASSETS_SOURCE=placeholder pnpm build` yourself in the same session. Use only that build and a server you start yourself.
   - For real artwork, check only metadata, hashes and dimensions. Ask the user to inspect it visually.
@@ -85,8 +85,8 @@ For workflow changes, run `command -v shellcheck && actionlint` from the reposit
 
 ### Banner and avatar
 
-- Keep images and covers under `src/`. Root-relative paths bypass WebP and `srcset`.
-- Keep only the gitignored `witch-banner.webp` and `witch-avatar.webp` in `src/assets/images/`. `ImageWrapper` can publish every raster under `src/`.
+- Keep images and covers under `src/`. Root-relative paths bypass AVIF and `srcset`.
+- Keep only the gitignored `witch-banner.avif` and `witch-avatar.avif` in `src/assets/images/`. `ImageWrapper` can publish every raster under `src/`.
 - Preserve the contractual text credit in the footer and `profileConfig.credit`. Link only the artist's name to their X profile, leaving the label outside the link.
 
 Read [docs/site-assets.md](docs/site-assets.md) before replacing artwork, accessing the R2 bucket, its token or Workers Builds secrets, or editing the following.

@@ -90,14 +90,14 @@ test("raw tables, fenced examples and math do not gain scroll wrappers", async (
 test("RSS receives native tables and their contents without scroll controls", () => {
 	const html = renderFeedContent(table, {
 		postUrl: new URL("https://necofuryai.dev/posts/test/"),
-		images: new Map([["./check.png", "/_astro/check.webp"]]),
+		images: new Map([["./check.png", "/_astro/check.avif"]]),
 	});
 	assert.match(
 		html,
 		/<table>.*<thead>.*<th>Name<\/th>.*<tbody>.*<td>12<\/td>.*<\/table>/s,
 	);
 	assert.match(html, /<a href="\/about\/">About<\/a>/);
-	assert.match(html, /<img src="https:\/\/necofuryai.dev\/_astro\/check.webp"/);
+	assert.match(html, /<img src="https:\/\/necofuryai.dev\/_astro\/check.avif"/);
 	assert.doesNotMatch(
 		html,
 		/scroll-table|table-viewport|tabindex|横にスクロール|Scroll horizontally/,

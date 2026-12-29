@@ -6,7 +6,7 @@
  * findPublishingProblems を参照。
  *
  * あわせて、SNS 用の画像 (dist/og/ の 1200x630 の JPEG) と favicon (dist/favicon/ の
- * 正方形の PNG) が一覧どおりにだけあり、原画や WebP と同じ中身でないことを確かめる
+ * 正方形の PNG) が一覧どおりにだけあり、原画や AVIF と同じ中身でないことを確かめる
  * (findPublicProblems)。どちらも中身はハッシュと寸法を取るだけで、表示はしない。
  */
 import { readdir, readFile } from "node:fs/promises";
@@ -34,13 +34,15 @@ for (const asset of SITE_ASSETS) {
 }
 // 原本と同じ内容のファイルは、名前に関係なく探す (中身を読むのは画像だけ)
 const names = (await readdir(distDir)).filter((name) =>
-	/\.(png|jpe?g|webp|avif|gif)$/.test(name),
+	/\.(png|jpe?g|webp|avif|gif)$/i.test(name),
 );
 const distFiles = [];
 for (const name of names) {
+	const data = await readFile(path.join(distDir, name));
 	distFiles.push({
 		name,
-		sha256: sha256Hex(await readFile(path.join(distDir, name))),
+		sha256: sha256Hex(data),
+		mediaType: (await sharp(data).metadata()).mediaType,
 	});
 }
 
@@ -73,6 +75,9 @@ for (const dir of publicDirs) {
 }
 
 const problems = [
+	...(await readdir(path.join(root, "dist"), { recursive: true }))
+		.filter((file) => /\.webp$/i.test(file))
+		.map((file) => `unexpected WebP: dist/${file}`),
 	...findPublishingProblems(distFiles, outputDigests),
 	...findPublicProblems(publicFiles, publicEntries, outputDigests),
 ];
@@ -81,6 +86,6 @@ if (problems.length > 0) {
 	process.exitCode = 1;
 } else {
 	console.log(
-		"[site-assets] dist/_astro has only the resized banner and avatar, and dist/og and dist/favicon hold only the prepared social image and favicons",
+		"[site-assets] verified AVIF banner and avatar, social image and favicons. No WebP files in dist.",
 	);
 }

@@ -10,8 +10,12 @@ export function rehypeFeedImages() {
 		visit(tree, { type: "element", tagName: "img" }, (node) => {
 			const src = node.properties.src;
 			if (typeof src !== "string") return;
-			const index = indices.get(decodeURI(src));
-			if (index !== undefined) node.properties["data-feed-image"] = index;
+			const path = decodeURI(src);
+			const index = indices.get(path);
+			if (index === undefined) return;
+			node.properties["data-feed-image"] = index;
+			// Astro uses these properties for both the article and its feed URL.
+			if (!/\.svg(?:[?#]|$)/i.test(path)) node.properties.format = "avif";
 		});
 	};
 }

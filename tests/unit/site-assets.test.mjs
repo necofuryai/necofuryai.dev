@@ -20,13 +20,14 @@ import {
 	findPublicProblems,
 	findPublishingProblems,
 	ORIGINALS_DIR,
-	placeholderWebp,
+	placeholderOriginal,
 	prepareSiteAssets,
 	publicOutputsOf,
 	readR2Credentials,
 	resolveSource,
 	SITE_ASSETS,
 	sha256Hex,
+	toAvif,
 	validateFavicons,
 	validateOg,
 } from "../../scripts/site-assets.mjs";
@@ -52,7 +53,7 @@ async function fixture() {
 		sha256: sha256Hex(png),
 		width: 8,
 		height: 6,
-		output: "src/assets/images/sample.webp",
+		output: "src/assets/images/sample.avif",
 	};
 	return { root, png, asset };
 }
@@ -61,8 +62,8 @@ test("the manifest lists the banner and the avatar under src/assets/images", () 
 	assert.deepEqual(
 		SITE_ASSETS.map((a) => a.output),
 		[
-			"src/assets/images/witch-banner.webp",
-			"src/assets/images/witch-avatar.webp",
+			"src/assets/images/witch-banner.avif",
+			"src/assets/images/witch-avatar.avif",
 		],
 	);
 	for (const asset of SITE_ASSETS) {
@@ -148,7 +149,7 @@ test("readR2Credentials trims the values and builds the account endpoint", () =>
 	);
 });
 
-test("local converts a verified original to WebP without fetching", async (t) => {
+test("local converts a verified original to AVIF without fetching", async (t) => {
 	const { root, png, asset } = await fixture();
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await mkdir(path.join(root, ORIGINALS_DIR));
@@ -164,7 +165,10 @@ test("local converts a verified original to WebP without fetching", async (t) =>
 
 	assert.equal(result.source, "local");
 	const meta = await sharp(path.join(root, asset.output)).metadata();
-	assert.deepEqual([meta.format, meta.width, meta.height], ["webp", 8, 6]);
+	assert.deepEqual(
+		[meta.mediaType, meta.width, meta.height, meta.hasAlpha],
+		["image/avif", 8, 6, false],
+	);
 });
 
 test("local fails with a hint when the original is missing", async (t) => {
@@ -282,7 +286,10 @@ test("placeholder writes an image of the same size without touching originals", 
 	});
 	assert.equal(result.source, "placeholder");
 	const meta = await sharp(path.join(root, asset.output)).metadata();
-	assert.deepEqual([meta.format, meta.width, meta.height], ["webp", 8, 6]);
+	assert.deepEqual(
+		[meta.mediaType, meta.width, meta.height, meta.hasAlpha],
+		["image/avif", 8, 6, false],
+	);
 	await assert.rejects(stat(path.join(root, ORIGINALS_DIR)), {
 		code: "ENOENT",
 	});
@@ -300,29 +307,71 @@ test("an unchanged output is not rewritten", async (t) => {
 });
 
 const DIGESTS = {
-	"src/assets/images/witch-banner.webp": "a".repeat(64),
-	"src/assets/images/witch-avatar.webp": "b".repeat(64),
+	"src/assets/images/witch-banner.avif": "a".repeat(64),
+	"src/assets/images/witch-avatar.avif": "b".repeat(64),
 };
 
 test("findPublishingProblems accepts only resized copies", () => {
-	// 実際のビルドで出力された名前の形 (Astro 7.3.8)
 	const files = [
-		{ name: "witch-banner.D7hRH6Ek_1nlgtV.webp", sha256: "1".repeat(64) },
-		{ name: "witch-banner.D7hRH6Ek_tLI3p.webp", sha256: "2".repeat(64) },
-		{ name: "witch-avatar.DaQd6CJ1_Z217TDA.webp", sha256: "3".repeat(64) },
+		{
+			name: "witch-banner.D7hRH6Ek_1nlgtV.avif",
+			mediaType: "image/avif",
+			sha256: "1".repeat(64),
+		},
+		{
+			name: "witch-banner.D7hRH6Ek_tLI3p.avif",
+			mediaType: "image/avif",
+			sha256: "2".repeat(64),
+		},
+		{
+			name: "witch-avatar.DaQd6CJ1_Z217TDA.avif",
+			mediaType: "image/avif",
+			sha256: "3".repeat(64),
+		},
 	];
 	assert.deepEqual(findPublishingProblems(files, DIGESTS), []);
+});
+
+test("publishing rejects a renamed original and non-AVIF banner copies", () => {
+	const [banner] = SITE_ASSETS;
+	const files = [
+		{ name: "leak.png", sha256: banner.sha256, mediaType: "image/png" },
+		{
+			name: "witch-banner.old.webp",
+			sha256: "1".repeat(64),
+			mediaType: "image/webp",
+		},
+		{
+			name: "witch-banner.fake.avif",
+			sha256: "2".repeat(64),
+			mediaType: "image/png",
+		},
+	];
+	assert.deepEqual(findPublishingProblems(files, DIGESTS, [banner]), [
+		"original published: dist/_astro/leak.png",
+		"expected AVIF: dist/_astro/witch-banner.old.webp",
+		"expected AVIF: dist/_astro/witch-banner.fake.avif",
+		"no resized copy of witch-banner in dist/_astro",
+	]);
 });
 
 test("findPublishingProblems finds an original by content, even with '_' in its hash", () => {
 	// Vite のハッシュには "_" が入ることがある (例: Layout.Cc_ZZLyy.css)。名前の形では
 	// 変換後の画像と見分けられないので、内容で照合する
 	const files = [
-		{ name: "witch-banner.Cc_ZZLyy.webp", sha256: "a".repeat(64) },
-		{ name: "witch-banner.Cc_ZZLyy_1nlgtV.webp", sha256: "1".repeat(64) },
+		{
+			name: "witch-banner.Cc_ZZLyy.avif",
+			mediaType: "image/avif",
+			sha256: "a".repeat(64),
+		},
+		{
+			name: "witch-banner.Cc_ZZLyy_1nlgtV.avif",
+			mediaType: "image/avif",
+			sha256: "1".repeat(64),
+		},
 	];
 	assert.deepEqual(findPublishingProblems(files, DIGESTS), [
-		"original published: dist/_astro/witch-banner.Cc_ZZLyy.webp",
+		"original published: dist/_astro/witch-banner.Cc_ZZLyy.avif",
 		"no resized copy of witch-avatar in dist/_astro",
 	]);
 });
@@ -344,7 +393,7 @@ async function ogFixture() {
 		sha256: sha256Hex(png),
 		width: 16,
 		height: 12,
-		output: "src/assets/images/sample.webp",
+		output: "src/assets/images/sample.avif",
 		og: {
 			output: "public/og/sample.jpg",
 			crop: { left: 8, top: 4, width: 8, height: 4 },
@@ -484,7 +533,7 @@ test("a bad crop stops every asset before fetching or writing", async (t) => {
 	assert.deepEqual(await readdir(root), []);
 });
 
-test("local writes the WebP and the cropped social JPEG from one original", async (t) => {
+test("local writes the AVIF and the cropped social JPEG from one original", async (t) => {
 	const { root, png, asset } = await ogFixture();
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await mkdir(path.join(root, ORIGINALS_DIR));
@@ -545,10 +594,10 @@ test("placeholder crops the social image from a same-size placeholder", async (t
 	});
 	const meta = await sharp(path.join(root, asset.og.output)).metadata();
 	assert.deepEqual([meta.format, meta.width, meta.height], ["jpeg", 4, 2]);
-	// 仮のバナーの WebP は、SNS 用の画像を足す前と同じバイト列のまま
+	// 仮のバナーの AVIF は、SNS 用の画像を足す前と同じバイト列のまま
 	assert.deepEqual(
 		await readFile(path.join(root, asset.output)),
-		await placeholderWebp(sharp, asset),
+		await toAvif(sharp, asset, placeholderOriginal(asset)),
 	);
 	await assert.rejects(stat(path.join(root, ORIGINALS_DIR)), {
 		code: "ENOENT",
@@ -605,7 +654,7 @@ async function faviconFixture() {
 		sha256: sha256Hex(png),
 		width: 8,
 		height: 8,
-		output: "src/assets/images/sample.webp",
+		output: "src/assets/images/sample.avif",
 		favicons: [
 			{ output: "public/favicon/sample-2.png", size: 2 },
 			{ output: "public/favicon/sample-8.png", size: 8 },
@@ -686,7 +735,7 @@ test("a bad favicon stops every asset before fetching or writing", async (t) => 
 	assert.deepEqual(await readdir(root), []);
 });
 
-test("local writes the WebP and the opaque, uncropped favicons from one original", async (t) => {
+test("local writes the AVIF and the opaque, uncropped favicons from one original", async (t) => {
 	const { root, png, asset } = await faviconFixture();
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await mkdir(path.join(root, ORIGINALS_DIR));
@@ -760,7 +809,7 @@ test("placeholder resizes the favicons from a same-size placeholder", async (t) 
 	}
 	assert.deepEqual(
 		await readFile(path.join(root, asset.output)),
-		await placeholderWebp(sharp, asset),
+		await toAvif(sharp, asset, placeholderOriginal(asset)),
 	);
 	await assert.rejects(stat(path.join(root, ORIGINALS_DIR)), {
 		code: "ENOENT",
@@ -826,15 +875,15 @@ test("findPublicProblems reports a missing, wrong, copied, or stray social image
 			`${OG_PUBLISHED} is png 3840x2160, expected a 1200x630 JPEG`,
 		],
 	);
-	const webp = DIGESTS["src/assets/images/witch-banner.webp"];
+	const avif = DIGESTS["src/assets/images/witch-banner.avif"];
 	assert.deepEqual(
 		findPublicProblems(
-			{ [OG_OUTPUT]: publicFile({ sha256: webp, preparedSha256: webp }) },
+			{ [OG_OUTPUT]: publicFile({ sha256: avif, preparedSha256: avif }) },
 			[OG_PUBLISHED],
 			DIGESTS,
 			[BANNER],
 		),
-		[`${OG_PUBLISHED} is a copy of src/assets/images/witch-banner.webp`],
+		[`${OG_PUBLISHED} is a copy of src/assets/images/witch-banner.avif`],
 	);
 	assert.deepEqual(
 		findPublicProblems(
@@ -882,7 +931,7 @@ test("findPublicProblems reports a missing, wrong, or stray favicon", () => {
 		),
 		[`${FAVICON_PUBLISHED} is jpeg 32x32, expected a 32x32 PNG`],
 	);
-	const avatar = DIGESTS["src/assets/images/witch-avatar.webp"];
+	const avatar = DIGESTS["src/assets/images/witch-avatar.avif"];
 	assert.deepEqual(
 		findPublicProblems(
 			{
@@ -890,7 +939,7 @@ test("findPublicProblems reports a missing, wrong, or stray favicon", () => {
 				[FAVICON_OUTPUT]: publicFile({
 					sha256: avatar,
 					preparedSha256: avatar,
-					format: "webp",
+					format: "heif",
 					width: 1024,
 					height: 1024,
 				}),
@@ -899,8 +948,8 @@ test("findPublicProblems reports a missing, wrong, or stray favicon", () => {
 			DIGESTS,
 		),
 		[
-			`${FAVICON_PUBLISHED} is a copy of src/assets/images/witch-avatar.webp`,
-			`${FAVICON_PUBLISHED} is webp 1024x1024, expected a 32x32 PNG`,
+			`${FAVICON_PUBLISHED} is a copy of src/assets/images/witch-avatar.avif`,
+			`${FAVICON_PUBLISHED} is heif 1024x1024, expected a 32x32 PNG`,
 		],
 	);
 	// テンプレートの favicon が残ったまま (public/favicon/ は生成物だけを置く)

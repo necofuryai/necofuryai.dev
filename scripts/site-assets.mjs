@@ -3,13 +3,12 @@
  *
  * 原画は公開リポジトリに置かない (.gitignore 済み)。手元では .site-assets/ に置き、
  * Workers Builds では非公開の R2 バケットからビルドのたびに取得する。取得した原画は
- * SHA-256 で照合してから WebP に変換し、src/assets/images/ に書き出す。Astro は
- * import.meta.glob で読み込んだ画像の原本も dist に出力するので、原画の PNG ではなく
- * この WebP を原本にして、可逆の原画が配信されないようにする。
+ * SHA-256 で照合してから AVIF に変換し、src/assets/images/ に書き出す。Astro が
+ * 読み込むのはこの中間ファイルだけ。原画の PNG は配信用のディレクトリに置かない。
  *
  * バナーからは、SNS で共有したときの画像 (og:image の既定) も同じ原画から作る。原画を
  * og.crop で切り抜いて 1200x630 の JPEG にし、public/og/ に書き出す (Astro がそのまま
- * dist/og/ に写す)。WebP の og:image は LINE・Facebook・Slack で表示がそろわないため JPEG にする。
+ * dist/og/ に写す)。SNS での互換性を保つため、共有用は JPEG を使う。
  * アバターからは、同じように favicon の PNG を作り、public/favicon/ に書き出す。
  *
  * 取得元 (SITE_ASSETS_SOURCE):
@@ -28,7 +27,8 @@ import path from "node:path";
 import { z } from "astro/zod";
 
 export const ORIGINALS_DIR = ".site-assets";
-export const WEBP_QUALITY = 92;
+// Astro が各表示幅に変換するため、中間画像は高画質で保存する。
+export const AVIF_QUALITY = 90;
 export const OG_JPEG_QUALITY = 85;
 export const SOURCES = ["local", "r2", "placeholder"];
 // Workers Builds の本番ブランチ (ダッシュボードの Settings > Build > Production branch)
@@ -50,7 +50,7 @@ export const SITE_ASSETS = [
 		sha256: "a1eeaa9a7dfe44bb575f81a78130751050bb70d24d1a9a0b4daf6b6cd38ce537",
 		width: 3840,
 		height: 2160,
-		output: "src/assets/images/witch-banner.webp",
+		output: "src/assets/images/witch-banner.avif",
 		// SNS 用の画像 (src/utils/seo/og-image.mjs の DEFAULT_OG_IMAGE と同じパスと寸法)。crop は
 		// 原画の座標 (px) で、縦横比は width:height (40:21) と正確に同じにする。全幅で切る
 		// (上下 72px だけ落とす)。顔を中心に寄せる候補は { left: 800, top: 330, width: 2240, height: 1176 }
@@ -66,7 +66,7 @@ export const SITE_ASSETS = [
 		sha256: "ff9e29bd9d54189ae8a097cc1f42bb5fb31678e33c3daf7fe7974e266e39efcc",
 		width: 1024,
 		height: 1024,
-		output: "src/assets/images/witch-avatar.webp",
+		output: "src/assets/images/witch-avatar.avif",
 		// favicon (src/utils/seo/favicon.mjs の AVATAR_FAVICONS と同じパスと寸法)。原画を切り抜かずに
 		// 正方形のまま縮小する
 		favicons: [
@@ -153,7 +153,7 @@ export function verifyOriginal(asset, buffer) {
 
 /**
  * 途中で止まっても壊れたファイルが残らないよう、一時ファイルに書いてから置き換える。
- * 失敗したら一時ファイルを消す (中身は原画やそこから作った WebP なので残さない)
+ * 失敗したら一時ファイルを消す (中身は原画やそこから作った AVIF なので残さない)
  */
 async function writeAtomic(file, data) {
 	await mkdir(path.dirname(file), { recursive: true });
@@ -176,8 +176,8 @@ export async function readIfExists(file) {
 	}
 }
 
-/** 原画を WebP にする。寸法が一覧と違えば、取り違えとみなして止める */
-export async function toWebp(sharp, asset, original) {
+/** 原画を AVIF にする。寸法が一覧と違えば、取り違えとみなして止める */
+export async function toAvif(sharp, asset, original) {
 	const image = sharp(original);
 	const { width, height } = await image.metadata();
 	if (width !== asset.width || height !== asset.height) {
@@ -187,7 +187,7 @@ export async function toWebp(sharp, asset, original) {
 	}
 	return image
 		.removeAlpha()
-		.webp({ quality: WEBP_QUALITY, effort: 4 })
+		.avif({ quality: AVIF_QUALITY, effort: 4 })
 		.toBuffer();
 }
 
@@ -240,7 +240,7 @@ export function validateOg(asset) {
 }
 
 /**
- * favicon の上限 (px)。favicon は可逆の PNG なので、原画に近い大きさで作ると、WebP で
+ * favicon の上限 (px)。favicon は可逆の PNG なので、原画に近い大きさで作ると、AVIF で
  * 避けている可逆の原画の配信と変わらなくなる。512 は Web アプリのアイコンの最大の寸法
  */
 export const FAVICON_MAX_SIZE = 512;
@@ -274,7 +274,7 @@ export function distPathOf(output) {
 	return `dist/${output.slice("public/".length)}`;
 }
 
-/** 原画を og.crop で切り抜き、og.width x og.height の JPEG にする (ベースライン。アルファは WebP と同じく外す) */
+/** 原画を og.crop で切り抜き、og.width x og.height の JPEG にする (ベースライン。アルファは AVIF と同じく外す) */
 export async function toOgJpeg(sharp, asset, original) {
 	const { crop, width, height } = asset.og;
 	return sharp(original)
@@ -285,7 +285,7 @@ export async function toOgJpeg(sharp, asset, original) {
 		.toBuffer();
 }
 
-/** 原画を size x size の PNG にする (アルファは WebP と同じく外す) */
+/** 原画を size x size の PNG にする (アルファは AVIF と同じく外す) */
 export async function toFaviconPng(sharp, size, original) {
 	return sharp(original).resize(size, size).removeAlpha().png().toBuffer();
 }
@@ -314,11 +314,6 @@ export function placeholderOriginal(asset) {
 	return Buffer.from(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${asset.width}" height="${asset.height}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9db4e8"/><stop offset="1" stop-color="#d9c8ef"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`,
 	);
-}
-
-/** 原画と同じ寸法の仮の画像 */
-export async function placeholderWebp(sharp, asset) {
-	return sharp(placeholderOriginal(asset)).webp({ quality: 80 }).toBuffer();
 }
 
 /** local と r2 の原画を、照合してから返す (r2 は .site-assets/ に無いか古いときだけ取得する) */
@@ -371,15 +366,11 @@ export async function prepareSiteAssets({
 	const results = [];
 	for (const asset of assets) {
 		// 出力をすべて作ってから書き込む (原画の寸法が違えば、何も書かずに止まる)
-		const outputs = [];
-		let original;
-		if (source === "placeholder") {
-			original = placeholderOriginal(asset);
-			outputs.push([asset.output, await placeholderWebp(sharp, asset)]);
-		} else {
-			original = await loadOriginal({ root, source, asset, fetchOriginal });
-			outputs.push([asset.output, await toWebp(sharp, asset, original)]);
-		}
+		const original =
+			source === "placeholder"
+				? placeholderOriginal(asset)
+				: await loadOriginal({ root, source, asset, fetchOriginal });
+		const outputs = [[asset.output, await toAvif(sharp, asset, original)]];
 		if (asset.og !== undefined) {
 			outputs.push([asset.og.output, await toOgJpeg(sharp, asset, original)]);
 		}
@@ -400,12 +391,12 @@ export async function prepareSiteAssets({
 /**
  * dist/_astro に、配信してはいけない原本が残っていないかを調べる。Astro は原本を
  * バイト単位でそのまま出力するので、ファイル名の形 (ハッシュに "_" が入ることがある)
- * ではなく内容のハッシュで、書き出した WebP と同じものを探す。原本が残る
+ * ではなく内容のハッシュで、書き出した AVIF と同じものを探す。原本が残る
  * (ImageWrapper がインポートした画像の src を読んだときなど) か、変換後の画像が 1 つも
  * 無ければ問題として返す。
  *
- * distFiles: [{ name, sha256 }] (dist/_astro のファイル)
- * outputDigests: { [asset.output]: sha256 } (src/assets/images に書き出した WebP)
+ * distFiles: [{ name, sha256, mediaType }] (dist/_astro のファイル)
+ * outputDigests: { [asset.output]: sha256 } (src/assets/images に書き出した AVIF)
  */
 export function findPublishingProblems(
 	distFiles,
@@ -414,15 +405,21 @@ export function findPublishingProblems(
 ) {
 	const problems = [];
 	for (const asset of assets) {
-		const stem = path.basename(asset.output, ".webp");
+		const stem = path.parse(asset.output).name;
 		const original = outputDigests[asset.output];
-		for (const file of distFiles.filter((f) => f.sha256 === original)) {
-			problems.push(`original published: dist/_astro/${file.name}`);
+		let hasCopy = false;
+		for (const file of distFiles) {
+			if (file.sha256 === original || file.sha256 === asset.sha256) {
+				problems.push(`original published: dist/_astro/${file.name}`);
+			} else if (file.name.startsWith(`${stem}.`)) {
+				if (!file.name.endsWith(".avif") || file.mediaType !== "image/avif") {
+					problems.push(`expected AVIF: dist/_astro/${file.name}`);
+				} else {
+					hasCopy = true;
+				}
+			}
 		}
-		const copies = distFiles.filter(
-			(f) => f.name.startsWith(`${stem}.`) && f.sha256 !== original,
-		);
-		if (copies.length === 0) {
+		if (!hasCopy) {
 			problems.push(`no resized copy of ${stem} in dist/_astro`);
 		}
 	}
@@ -431,12 +428,12 @@ export function findPublishingProblems(
 
 /**
  * dist に写った SNS 用の画像と favicon (publicOutputsOf の一覧) を調べる。無い、原画や
- * WebP と同じ中身、寸法か形式が違う、public/ の版と食い違う、または出力先に別のファイル
+ * AVIF と同じ中身、寸法か形式が違う、public/ の版と食い違う、または出力先に別のファイル
  * (止まった実行が残した一時ファイルなど) があれば問題として返す。
  *
  * publicFiles: { [output]: { sha256, preparedSha256, format, width, height } } (dist にあるものだけ)
  * distEntries: 出力先のディレクトリ (dist/og と dist/favicon) にあるファイル ("dist/og/<name>")
- * outputDigests: findPublishingProblems と同じ WebP のハッシュ
+ * outputDigests: findPublishingProblems と同じ AVIF のハッシュ
  */
 export function findPublicProblems(
 	publicFiles,
@@ -462,9 +459,9 @@ export function findPublicProblems(
 		if (originals.has(file.sha256)) {
 			problems.push(`original published: ${published}`);
 		}
-		for (const [webp, digest] of Object.entries(outputDigests)) {
+		for (const [avif, digest] of Object.entries(outputDigests)) {
 			if (digest === file.sha256) {
-				problems.push(`${published} is a copy of ${webp}`);
+				problems.push(`${published} is a copy of ${avif}`);
 			}
 		}
 		if (

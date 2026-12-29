@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dev と build の前に、バナーとアバターの WebP を src/assets/images/ に、バナーから
+ * dev と build の前に、バナーとアバターの AVIF を src/assets/images/ に、バナーから
  * 切り抜いた SNS 用の JPEG (og:image の既定) を public/og/ に、アバターを縮小した
  * favicon の PNG を public/favicon/ に書き出す。
  * 取得元と仕組みは scripts/site-assets.mjs の冒頭のコメントを参照。
