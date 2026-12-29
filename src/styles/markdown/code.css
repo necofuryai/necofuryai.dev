@@ -1,0 +1,92 @@
+.custom-md {
+    code {
+        @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1 py-0.5 rounded-md overflow-hidden;
+
+        font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+        &:before {
+            content:none;
+        }
+        &:after {
+            content:none;
+        }
+
+        counter-reset: line;
+        span.line {
+            &:before {
+                @apply text-white/25 mr-4 w-4 inline-block;
+                content: counter(line);
+                counter-increment: line;
+                direction: rtl;
+            }
+            &:last-child:empty, &:last-child:has(> span:empty:only-child) {
+                display: none;
+            }
+        }
+    }
+
+    /* Expressive Code resets display on every descendant of its frame. */
+    .expressive-code code-copy {
+        display: none;
+    }
+
+    @media screen {
+        .expressive-code code-copy:defined {
+            display: block;
+            position: absolute;
+            z-index: 3;
+            top: 0;
+            right: 0.25rem;
+            color: white;
+        }
+    }
+
+    .copy-btn {
+        all: initial;
+        @apply flex items-center justify-center size-[44px] cursor-pointer rounded-lg;
+
+        &:focus-visible {
+            outline: 2px solid white;
+            outline-offset: -3px;
+        }
+        &[aria-busy] {
+            cursor: progress;
+        }
+        > .copy-btn-icon {
+            @apply flex items-center justify-center size-8 rounded-lg transition
+                bg-[oklch(0.45_0.01_var(--hue))] dark:bg-[oklch(0.30_0.02_var(--hue))];
+        }
+        &:hover > .copy-btn-icon {
+            @apply bg-[oklch(0.50_0.01_var(--hue))] dark:bg-[oklch(0.40_0.03_var(--hue))];
+        }
+        svg {
+            @apply size-4 fill-white;
+        }
+        .success-icon {
+            display: none;
+        }
+        &.success {
+            > .copy-btn-icon {
+                background: oklch(0.75 0.14 var(--hue));
+            }
+            .copy-icon {
+                display: none;
+            }
+            .success-icon {
+                display: block;
+                fill: var(--deep-text);
+            }
+        }
+    }
+
+    code-copy [role="status"]:not(:empty) {
+        @apply pointer-events-none absolute right-full top-1/2 -translate-y-1/2 w-max px-2 py-1 rounded-md
+            font-sans text-sm leading-5 text-white bg-zinc-800 shadow-md;
+    }
+
+    .expressive-code {
+        @apply my-4;
+        ::selection {
+            @apply bg-[var(--codeblock-selection)];
+        }
+    }
+}
