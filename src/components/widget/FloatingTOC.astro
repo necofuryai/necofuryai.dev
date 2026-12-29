@@ -1,0 +1,114 @@
+---
+import { getLocale } from "@i18n/translation";
+import { Icon } from "astro-icon/components";
+
+const ja = getLocale(Astro.url) === "ja";
+const title = ja ? "この記事の目次" : "On this page";
+---
+
+<!-- The wide TOC's ancestors are hidden on smaller screens. Its custom
+     element mounts this control outside that subtree for the current post. -->
+<template data-floating-toc>
+	<div class="floating-toc" data-pagefind-ignore>
+		<button type="button" class="toc-trigger" popovertarget="post-toc-panel">
+			<Icon name="material-symbols:format-list-bulleted-rounded" class="text-xl" aria-hidden="true" />
+			{ja ? "目次" : "Contents"}
+		</button>
+		<nav id="post-toc-panel" popover="auto" aria-label={title}>
+			<div class="toc-header">
+				<span class="flex items-center gap-2 font-bold text-90">
+					<Icon name="material-symbols:format-list-bulleted-rounded" class="text-xl text-[var(--primary-text)]" aria-hidden="true" />
+					{title}
+				</span>
+				<button type="button" class="btn-plain size-[44px] rounded-full text-xl"
+					popovertarget="post-toc-panel" popovertargetaction="hide"
+					aria-label={ja ? "目次を閉じる" : "Close contents"}>
+					<Icon name="material-symbols:close-rounded" aria-hidden="true" />
+				</button>
+			</div>
+			<div class="toc-links text-90"></div>
+		</nav>
+	</div>
+</template>
+
+<style>
+	.floating-toc {
+		--toc-edge: max(1rem, env(safe-area-inset-right));
+		--toc-bottom: calc(1rem + env(safe-area-inset-bottom));
+		--toc-shadow: 0 4px 20px rgb(0 0 0 / 16%);
+	}
+	.toc-trigger {
+		position: fixed;
+		z-index: 40;
+		right: var(--toc-edge);
+		bottom: var(--toc-bottom);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-height: 44px;
+		padding: 0.5rem 1rem;
+		border-radius: 999px;
+		border: 1px solid var(--line-color);
+		background: var(--card-bg);
+		color: var(--primary-text);
+		box-shadow: var(--toc-shadow);
+		font-size: 14px;
+		font-weight: bold;
+	}
+	.toc-trigger:hover, .toc-trigger:has(+ :popover-open) {
+		background: var(--btn-regular-bg);
+	}
+	#post-toc-panel {
+		position: fixed;
+		inset: auto var(--toc-edge) calc(var(--toc-bottom) + 54px) auto;
+		margin: 0;
+		padding: 0;
+		border: 1px solid var(--line-color);
+		border-radius: var(--radius-large);
+		width: min(22rem, 100% - var(--toc-edge) - max(1rem, env(safe-area-inset-left)));
+		max-height: min(32rem, 100dvh - var(--toc-bottom) - 54px - 5.5rem);
+		background: var(--float-panel-bg);
+		box-shadow: var(--toc-shadow);
+		color: inherit;
+	}
+	#post-toc-panel:popover-open {
+		display: flex;
+		flex-direction: column;
+	}
+	.toc-header {
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.25rem 0.5rem 0.25rem 1rem;
+		border-bottom: 1px solid var(--line-divider);
+	}
+	.toc-links {
+		position: relative;
+		padding: 0.5rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.toc-links :global(a) {
+		min-height: 44px;
+		align-items: center;
+		overflow-wrap: anywhere;
+	}
+	.toc-links :global(a > :last-child) {
+		color: inherit;
+		font-size: max(0.875rem, 14px);
+	}
+	.toc-links :global(a[aria-current]) { background: var(--toc-btn-hover); }
+	.toc-links :global(a[aria-current] > :last-child) {
+		color: var(--btn-content);
+		font-weight: 700;
+	}
+	.toc-links :global(a:focus-visible) {
+		outline: 2px solid var(--primary-text);
+		outline-offset: -2px;
+	}
+	@media print {
+		.floating-toc { display: none; }
+	}
+</style>

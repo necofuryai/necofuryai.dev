@@ -3,6 +3,7 @@ import { getLocale } from "@i18n/translation";
 import type { MarkdownHeading } from "astro";
 import { siteConfig } from "../../config";
 import { localizedPath } from "../../utils/url-utils";
+import FloatingTOC from "./FloatingTOC.astro";
 
 interface Props {
 	class?: string;
@@ -35,6 +36,7 @@ const maxLevel = siteConfig.toc.depth;
 ---
 {isPostsRoute &&
 <table-of-contents class:list={[className, "group"]}>
+    <FloatingTOC />
     {headings.filter((heading) => heading.depth < minDepth + maxLevel).map((heading) =>
             <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
         hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)] py-2
@@ -62,6 +64,8 @@ const maxLevel = siteConfig.toc.depth;
 </table-of-contents>}
 
 <script>
+import { mountFloatingTOC } from "./floating-toc";
+
 class TableOfContents extends HTMLElement {
     tocEl: HTMLElement | null = null;
     visibleClass = "visible";
@@ -73,6 +77,7 @@ class TableOfContents extends HTMLElement {
     tocEntries: HTMLAnchorElement[] = [];
     active: boolean[] = [];
     activeIndicator: HTMLElement | null = null;
+    unmountFloatingTOC?: () => void;
 
     constructor() {
         super();
@@ -222,9 +227,7 @@ class TableOfContents extends HTMLElement {
 
         this.activeIndicator = document.getElementById("active-indicator");
 
-        this.tocEntries = Array.from(
-            document.querySelectorAll<HTMLAnchorElement>("#toc a[href^='#']")
-        );
+        this.tocEntries = Array.from(this.querySelectorAll<HTMLAnchorElement>("a[href^='#']"));
 
         if (this.tocEntries.length === 0) return;
 
@@ -241,6 +244,7 @@ class TableOfContents extends HTMLElement {
             }
         }
         this.active = Array.from({ length: this.tocEntries.length }, () => false);
+        this.unmountFloatingTOC = mountFloatingTOC(this, this.tocEntries, this.headings);
 
         this.sections.forEach((section) => {
             if (section) this.observer.observe(section);
@@ -251,6 +255,7 @@ class TableOfContents extends HTMLElement {
     };
 
     disconnectedCallback() {
+        this.unmountFloatingTOC?.();
         this.sections.forEach((section) => {
             if (section) this.observer.unobserve(section);
         });
