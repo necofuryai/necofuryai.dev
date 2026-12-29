@@ -9,6 +9,25 @@ test("a 16:9 image in a 65vh banner switches to height-bound below 52/45", () =>
 	);
 });
 
+test("the portrait square is selected only when it covers the same view by height", () => {
+	assert.deepEqual(coverImageSrcset(3840, 2160, 65).portrait, {
+		media: "(max-width: 767px) and (max-aspect-ratio: 13/20)",
+		sizes: "65vh",
+		widths: [480, 640, 828, 960, 1080, 1280, 1440, 1680, 1920, 2160],
+	});
+});
+
+test("square candidates stop at the source height and adapt to the box height", () => {
+	assert.deepEqual(coverImageSrcset(1600, 960, 67.5).portrait, {
+		media: "(max-width: 767px) and (max-aspect-ratio: 27/40)",
+		sizes: "67.5vh",
+		widths: [480, 640, 828, 960],
+	});
+	assert.deepEqual(coverImageSrcset(600, 400, 65).portrait.widths, [400]);
+	assert.equal(coverImageSrcset(800, 800, 65).portrait, undefined);
+	assert.equal(coverImageSrcset(600, 900, 65).portrait, undefined);
+});
+
 test("a 3:2 image reduces the ratio regardless of its pixel size", () => {
 	const expected = "(min-aspect-ratio: 39/40) 100vw, 97.5vh";
 	assert.equal(coverImageSrcset(3840, 2560, 65).sizes, expected);

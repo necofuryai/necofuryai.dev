@@ -3259,9 +3259,9 @@ test.describe("static banner", () => {
 	test("the banner is visible at its normal scale without JavaScript", async ({
 		page,
 	}) => {
-		for (const [path, width, height] of [
-			["/", 1280, 800],
-			["/en/about/", 375, 667],
+		for (const [path, width, height, square] of [
+			["/", 1280, 800, false],
+			["/en/about/", 375, 667, true],
 		] as const) {
 			await page.setViewportSize({ width, height });
 			await page.goto(path);
@@ -3277,9 +3277,12 @@ test.describe("static banner", () => {
 			const image = banner.locator("img");
 			await expect(image).toBeInViewport();
 			await expect(image).toBeVisible();
-			expect(
-				await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
-			).toBeGreaterThan(0);
+			const [w, h] = await image.evaluate((img: HTMLImageElement) => [
+				img.naturalWidth,
+				img.naturalHeight,
+			]);
+			expect(w).toBeGreaterThan(0);
+			expect(w === h).toBe(square);
 		}
 	});
 });
@@ -3400,6 +3403,85 @@ test("banner and avatar use the prepared AVIF images and credit the artist", asy
 	await expect(avatar).toHaveAttribute("width", "1024");
 	await expect(avatar).toHaveAttribute("height", "1024");
 	await expect(avatar).toHaveAttribute("loading", "lazy");
+});
+
+test.describe("responsive banner", () => {
+	test.use({ deviceScaleFactor: 3 });
+
+	for (const [width, height, square] of [
+		[390, 844, true],
+		[375, 667, true],
+		[390, 600, true],
+		[391, 600, false],
+		[768, 1280, false],
+		[667, 375, false],
+		[1280, 720, false],
+	] as const) {
+		test(`requests only the ${square ? "square" : "wide"} banner at ${width}x${height}`, async ({
+			page,
+		}) => {
+			const requests: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().includes("/_astro/witch-banner."))
+					requests.push(request.url());
+			});
+			await page.setViewportSize({ width, height });
+			await page.goto("/");
+			const banner = page.locator("#banner picture img");
+			await expect(banner).toHaveCSS("object-fit", "cover");
+			await expect(banner).toHaveCSS("object-position", "50% 50%");
+			const current = await banner.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				return {
+					src: img.currentSrc,
+					square: img.naturalWidth === img.naturalHeight,
+					width: img.clientWidth,
+					height: img.clientHeight,
+				};
+			});
+			expect(current.square).toBe(square);
+			expect(current.width).toBe(width);
+			expect(current.height).toBe(Math.round(height * 0.65));
+			const source = square ? page.locator("#banner picture source") : banner;
+			const candidates = ((await source.getAttribute("srcset")) ?? "")
+				.split(",")
+				.map((item) => item.trim().split(/\s+/));
+			const chosen = candidates.find(
+				([src]) => new URL(src, page.url()).href === current.src,
+			);
+			expect(chosen).toBeDefined();
+			if (width === 390 && height === 844) expect(chosen?.[1]).toBe("1680w");
+			expect(requests).toEqual([current.src]);
+		});
+	}
+
+	test("switches crops on rotation and keeps the banner across Swup visits", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme: "dark" });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto("/en/");
+		await waitForSwup(page);
+		const image = page.locator("#banner img");
+		const selected = () =>
+			image.evaluate((img: HTMLImageElement) => img.currentSrc);
+		const portrait = await selected();
+		await followSwupLink(
+			page.locator('main .content-tabs a[href="/en/bits/"]'),
+		);
+		await expect(page).toHaveURL("/en/bits/");
+		expect(await selected()).toBe(portrait);
+		await page.setViewportSize({ width: 844, height: 390 });
+		await expect.poll(selected).not.toBe(portrait);
+		await image.evaluate((img: HTMLImageElement) => img.decode());
+		expect(
+			await image.evaluate(
+				(img: HTMLImageElement) => img.naturalWidth > img.naturalHeight,
+			),
+		).toBe(true);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect.poll(selected).toBe(portrait);
+	});
 });
 
 test.describe("responsive profile avatar", () => {

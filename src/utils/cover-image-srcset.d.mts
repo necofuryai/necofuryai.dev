@@ -7,4 +7,8 @@ export function coverImageSrcset(
 	width: number,
 	height: number,
 	boxHeightVh: number,
-): { widths: number[]; sizes: string };
+): {
+	widths: number[];
+	sizes: string;
+	portrait?: { media: string; widths: number[]; sizes: string };
+};

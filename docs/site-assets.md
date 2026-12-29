@@ -44,6 +44,14 @@ The [renderer](../src/utils/seo/render-post-card.ts) combines an [independent SV
 
 The [card key](../src/utils/seo/post-card.ts) includes the source entry ID, displayed fields and template version. Increase `TEMPLATE_VERSION` when changing the artwork, typography or rendering logic so cached previews get a new URL.
 
+## Portrait banner
+
+[ImageWrapper](../src/components/common/ImageWrapper.astro) uses Astro's Sharp service to generate square AVIFs from the same prepared banner as the wide images. The centered crop keeps the full 2160px height and removes 840px from each side. There is no separate original or upload.
+
+The `<picture>` source applies up to 767px wide when the viewport width is at most 65% of its height. In that range the 65vh banner box fits inside the square. Both images scale by height, so the visible area, face guide, credit and stars stay in place. [The source sizes](../src/utils/cover-image-srcset.mjs) use `65vh` for the square and derive the aspect ratio limit from the banner height. Wider or shorter viewports use the existing landscape candidates on the same high-priority `<img>`.
+
+When changing the crop or banner height, verify the source selection on either side of the aspect ratio boundary, the initial request count, rotation and the geometry tests using placeholders.
+
 ## Banner credit placement
 
 The credit in [MainGridLayout](../src/layouts/MainGridLayout.astro) must stay clear of the face and the navbar. The reference face box spans x 1100–2740 and y 940–1260 on the centered 3840 × 2160 banner. Below `md`, the text-only pill is 1.25rem tall and ends 0.25rem above the cards. The face position and card overlap depend on viewport height.
