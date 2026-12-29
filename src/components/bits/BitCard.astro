@@ -68,7 +68,7 @@ const date = published.toLocaleString(locale === "ja" ? "ja-JP" : "en-US", {
 		{fallback && <p class="static-label mt-2">Japanese only</p>}
 	</header>
 	{promotion && <PromotionNotice class="mb-4" />}
-	<BitThread lang={lang} count={remarkPluginFrontmatter.threadCount} detail={detail} searchable={searchable}>
+	<BitThread lang={lang} count={remarkPluginFrontmatter.threadCount} githubRepos={remarkPluginFrontmatter.githubRepos} detail={detail} searchable={searchable}>
 		<Content />
 	</BitThread>
 	{(tags.length > 0 || !entry.data.draft) && (

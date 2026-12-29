@@ -1,0 +1,90 @@
+---
+import { getLocale } from "@i18n/translation";
+import { canFetchGitHubCards, getGitHubCard } from "@utils/github-card-metadata";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	repo: string;
+}
+
+const { repo } = Astro.props;
+const locale = getLocale(Astro.url);
+const ja = locale === "ja";
+const data = import.meta.env.PROD && canFetchGitHubCards(process.env)
+	? await getGitHubCard(repo)
+	: null;
+const [owner, name] = (data?.full_name ?? repo).split("/");
+const license = data?.license?.spdx_id;
+const count = new Intl.NumberFormat("en", {
+	notation: "compact",
+	maximumFractionDigits: 1,
+});
+---
+
+<a href={`https://github.com/${repo}`} class="card-github no-styling not-prose text-90" rel="noopener noreferrer" target="_blank">
+	<span class="gc-titlebar flex items-center gap-3">
+		<Icon name="fa6-brands:github" aria-hidden="true" class="shrink-0 text-2xl" />
+		<span class="min-w-0 grow"><span class="sr-only">GitHub </span><span class="text-75">{owner} / </span><strong>{name}</strong></span>
+		<Icon name="material-symbols:arrow-outward-rounded" aria-hidden="true" class="shrink-0 text-xl text-[var(--primary-text)]" />
+	</span>
+	{data && (
+		<span class="mt-2.5 block text-75" data-pagefind-ignore>
+			{data.description && <span class="gc-description mb-3 block">{data.description}</span>}
+			<span class="gc-infobar flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium" lang={locale}>
+				{data.language && <span class="gc-language">{data.language}</span>}
+				<span class="gc-stars" title={String(data.stargazers_count)}>
+					<Icon name="material-symbols:star-outline-rounded" role="img"
+						aria-label={`${ja ? "スター数" : "Stars"} ${data.stargazers_count}`} />
+					<span aria-hidden="true">{count.format(data.stargazers_count)}</span>
+				</span>
+				<span class="gc-forks" title={String(data.forks_count)}>
+					<Icon name="fa6-solid:code-fork" role="img"
+						aria-label={`${ja ? "フォーク数" : "Forks"} ${data.forks_count}`} />
+					<span aria-hidden="true">{count.format(data.forks_count)}</span>
+				</span>
+				{license && license !== "NOASSERTION" && (
+					<span class="gc-license">
+						<Icon name="material-symbols:balance-rounded" role="img"
+							aria-label={ja ? "ライセンス" : "License"} />
+						{license}
+					</span>
+				)}
+			</span>
+		</span>
+	)}
+</a>
+
+<style>
+	.card-github {
+		display: block;
+		margin-block: 1.25rem;
+		padding: 1.125rem 1.25rem;
+		border: 1px solid var(--line-color);
+		border-radius: var(--radius-large);
+		background: var(--license-block-bg);
+		line-height: 1.6;
+		overflow-wrap: anywhere;
+		text-decoration: none;
+	}
+	.card-github:hover {
+		background: var(--btn-regular-bg);
+	}
+	.card-github:focus-visible {
+		outline: 2px solid var(--primary-text);
+		outline-offset: 2px;
+	}
+	.gc-titlebar {
+		font-size: 1.125rem;
+		line-height: 1.4;
+	}
+	.gc-infobar > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+	.gc-infobar :global(svg) {
+		font-size: 1.15em;
+		color: var(--primary-text);
+		flex-shrink: 0;
+	}
+</style>

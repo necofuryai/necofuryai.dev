@@ -55,9 +55,23 @@ Cloudflare へのデプロイ後は、日英の主要ページや RSS などが�
 - Bits のファイル名には英小文字と数字を使い、単語をハイフンでつなぎます。`en` と `index` は使えません。ファイル名を変えるときも英訳を作るときも、`bitId` は維持してください。
 - Bits は 1 ファイルに 1 スレッドを書き、投稿の間に `<!-- thread -->` だけの行を置きます。
 - [英訳](docs/languages.md)は原文と同じファイル名で `src/content/posts/en/` または `src/content/bits/en/` に置きます。翻訳中は `lang: en` と `draft: true` を指定します。
-- GitHub カードは `::github{repo="owner/repo"}` と単独の行に書きます。`:::note` などの注意書きは `:::` だけの行で閉じます。
+- `:::note` などの注意書きは `:::` だけの行で閉じます。
 
 下書きの表示は `pnpm dev` で、Markdown の構文は `pnpm check:markdown --include-drafts` で確認できます。公開前に執筆用の HTML コメントを削除し、`draft: false` にします。
+
+### GitHub リポジトリをカードで紹介する
+
+公開リポジトリの所有者名とリポジトリ名を、次の例のように単独の行に書きます。
+
+```markdown
+::github{repo="withastro/astro"}
+```
+
+Workers Builds で `main` をビルドするときに、公開ページに載るカードの情報を [GitHub REST API](https://docs.github.com/en/rest/repos/repos#get-a-repository) から認証なしで取得します。同じリポジトリへの問い合わせは日英の記事や Bits を通じて1ビルドに最大1回です。説明、主要言語、スター数、フォーク数、ライセンスは取得時点の値です。読者のブラウザから GitHub に問い合わせることはありません。
+
+開発サーバー、通常のローカルビルド、PR のプレビューではリンクだけを表示します。ローカルでメタデータも確認する場合は `SITE_ASSETS_SOURCE=placeholder GITHUB_CARDS_FETCH=1 pnpm build` を実行し、`pnpm preview` で開いてください。公開対象の原稿に書いたリポジトリ名を GitHub に送信します。RSS には常にリンクを載せます。
+
+ビルド環境に `.astro/github-cards/` が残っていれば、取得後24時間はキャッシュを再利用します。通信障害や API の利用制限時は取得から7日未満のデータを使い、利用できるデータがなければリンクだけを表示します。GitHub が 404 または 410 を返した場合もリンクだけに戻します。
 
 ### コード例をタブで切り替える
 

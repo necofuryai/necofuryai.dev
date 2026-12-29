@@ -477,6 +477,40 @@ function readBit(html: string) {
 	};
 }
 
+async function checkGitHubCards(page: Page, html: string, file: string) {
+	const source = readFileSync(`src/content/${file}`, "utf8");
+	if (!source.includes("::github")) return;
+	const parsed = await parseMarkdown(source, { isPost: true });
+	if (!parsed) throw new Error(`Missing published manuscript: ${file}`);
+	const expected: string[] = [];
+	visit(parsed.tree, "leafDirective", (node) => {
+		if (node.name === "github")
+			expected.push(`https://github.com/${node.attributes?.repo}`);
+	});
+	const cards = await page.evaluate((sourceHtml) => {
+		const doc = new DOMParser().parseFromString(sourceHtml, "text/html");
+		const links = Array.from(
+			doc.querySelectorAll("main .custom-md a.card-github"),
+		);
+		return {
+			hrefs: links.map((link) => link.getAttribute("href")),
+			staticLinks: links.every(
+				(link) =>
+					link.textContent?.trim() &&
+					!link.matches(".fetch-waiting, .fetch-error") &&
+					!link.querySelector("script, img") &&
+					link.getAttribute("rel")?.includes("noopener"),
+			),
+			markers: doc.querySelectorAll("github-card[data-card]").length,
+		};
+	}, html);
+	expect(cards, file).toEqual({
+		hrefs: expected,
+		staticLinks: true,
+		markers: 0,
+	});
+}
+
 for (const bit of bits) {
 	test(`Bits publication, translation and static thread: ${bit.slug}`, async ({
 		page,
@@ -490,12 +524,11 @@ for (const bit of bits) {
 			expect(response.status(), pathname).toBe(bit.ja ? 200 : 404);
 			if (!bit.ja) continue;
 
-			const { parts, ...actual } = await page.evaluate(
-				readBit,
-				await response.text(),
-			);
+			const html = await response.text();
+			const { parts, ...actual } = await page.evaluate(readBit, html);
 			const fallback = locale === "en" && !bit.en;
 			const source = bit[locale] ?? bit.ja;
+			await checkGitHubCards(page, html, `bits/${source.file}`);
 			expect(actual, pathname).toEqual({
 				locale,
 				bitId: originalBitId(bit.slug),
@@ -616,12 +649,14 @@ for (const post of posts) {
 			expect(response.status(), pathname).toBe(post.ja ? 200 : 404);
 			if (!post.ja) continue;
 
+			const html = await response.text();
 			const { text, related, ...actual } = await page.evaluate(
 				readArticle,
-				await response.text(),
+				html,
 			);
 			const fallback = locale === "en" && !post.en;
 			const source = post[locale] ?? post.ja;
+			await checkGitHubCards(page, html, `posts/${source.file}`);
 			bodies[locale] = text;
 			expect(actual, pathname).toEqual({
 				actions: {

@@ -8,6 +8,7 @@ import { bitEntryId } from "../src/utils/bit-slug.ts";
 import { bitSchema, validateBitIds } from "../src/utils/bit-source.ts";
 import { parseCodeGroup } from "../src/utils/code-group.mjs";
 import { parseDiagramDirective } from "../src/utils/diagrams/registry.ts";
+import { parseGitHubDirective } from "../src/utils/github-card.ts";
 import { parseMarkdown, postId } from "./markdown-source.ts";
 
 const admonitions = new Set(
@@ -19,7 +20,6 @@ const codeGroupHint =
 	":::code-group と ::: の間にコードブロックを2つ以上置き、各言語名の後に [npm] のように異なるタブ名を書いてください。";
 const diagramHint =
 	'図は ::diagram{id="pipeline-timeline"} の形式で単独の行に書き、登録済みの ID を1つだけ指定してください。';
-const repoName = /^[a-z0-9][a-z0-9_-]*\/(?!\.{1,2}$)[a-z0-9_.-]+$/i;
 const root = fileURLToPath(new URL("../", import.meta.url));
 
 // A container can end at EOF or at the end of its enclosing list or quote.
@@ -46,15 +46,9 @@ function checkDirective(node, raw, error, record) {
 		return;
 	}
 	if (name === "github") {
-		if (
-			type !== "leafDirective" ||
-			children.length ||
-			!repoName.test(attributes.repo ?? "")
-		) {
-			error(cardHint);
-		} else {
-			record(`github:${attributes.repo.toLowerCase()}`);
-		}
+		const repo = type === "leafDirective" && parseGitHubDirective(raw);
+		if (repo) record(`github:${repo.toLowerCase()}`);
+		else error(cardHint);
 		return;
 	}
 	if (name === "code-group") {

@@ -25,7 +25,6 @@ import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-cop
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { rehypeBitAnchors } from "./src/plugins/rehype-bit-anchors.js";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
-import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeSponsoredLinks } from "./src/plugins/rehype-sponsored-links.mjs";
 import { remarkBitThread } from "./src/plugins/remark-bit-thread.js";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
@@ -207,7 +206,10 @@ export default defineConfig({
 				],
 				remarkDirective,
 				remarkSectionize,
-				parseDirectiveNode,
+				// Astro caches rendered Markdown by serialized config, excluding
+				// plugin functions. Bump this when the GitHub marker format changes
+				// so unchanged manuscripts cannot retain the old client script.
+				[parseDirectiveNode, { githubCardFormat: 1 }],
 			],
 			rehypePlugins: [
 				rehypeKatex,
@@ -217,7 +219,6 @@ export default defineConfig({
 					rehypeComponents,
 					{
 						components: {
-							github: GithubCardComponent,
 							note: (x, y) => AdmonitionComponent(x, y, "note"),
 							tip: (x, y) => AdmonitionComponent(x, y, "tip"),
 							important: (x, y) => AdmonitionComponent(x, y, "important"),

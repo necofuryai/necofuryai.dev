@@ -1,19 +1,25 @@
 ---
 import { getLocale } from "@i18n/translation";
+import { splitGitHubCards } from "@utils/github-card";
 import "@fontsource-variable/jetbrains-mono/index.css";
 import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+import GitHubCard from "./GitHubCard.astro";
 
 interface Props {
 	lang?: string;
 	searchable?: boolean;
+	githubRepos?: string[];
 	class: string;
 }
-const className = Astro.props.class;
+const { class: className, githubRepos } = Astro.props;
+const parts = githubRepos?.length
+	? splitGitHubCards(await Astro.slots.render("default"), githubRepos)
+	: undefined;
 ---
 <div lang={Astro.props.lang} data-ui-locale={getLocale(Astro.url)} data-pagefind-body={Astro.props.searchable ? "" : undefined} class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
-    <!--<div class="prose dark:prose-invert max-w-none custom-md">-->
-    <!--<div class="max-w-none custom-md">-->
-    <slot/>
+    {parts ? parts.map(part => typeof part === "string"
+        ? <Fragment set:html={part} />
+        : <GitHubCard repo={part.repo} />) : <slot/>}
 </div>
 
 <script>
