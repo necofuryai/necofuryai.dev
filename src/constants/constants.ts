@@ -4,6 +4,9 @@ export const LIGHT_MODE = "light";
 export const DARK_MODE = "dark";
 export const AUTO_MODE = "auto";
 export const DEFAULT_THEME: typeof AUTO_MODE = AUTO_MODE;
+export const DARK_MODE_QUERY = "(prefers-color-scheme: dark)";
+export const HUE_STEP = 5;
+export const HUE_MAX = 360;
 
 // Banner height unit: vh
 export const BANNER_HEIGHT = 35;

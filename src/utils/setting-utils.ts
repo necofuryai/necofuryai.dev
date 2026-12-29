@@ -1,11 +1,25 @@
 import {
 	AUTO_MODE,
 	DARK_MODE,
+	DARK_MODE_QUERY,
 	DEFAULT_THEME,
 	LIGHT_MODE,
 } from "@constants/constants.ts";
-import { expressiveCodeConfig } from "@/config";
 import type { LIGHT_DARK_MODE } from "@/types/config";
+
+// Layout reads storage once before paint. The root element then holds the
+// live preferences shared by the navbar islands for the entire document.
+function saveSetting(
+	key: "theme" | "hue" | "hideBannerStars",
+	value: string | null,
+) {
+	try {
+		if (value === null) localStorage.removeItem(key);
+		else localStorage.setItem(key, value);
+	} catch {
+		// The change is already visible, even with blocked or full storage.
+	}
+}
 
 export function getDefaultHue(): number {
 	const fallback = "250";
@@ -14,48 +28,53 @@ export function getDefaultHue(): number {
 }
 
 export function getHue(): number {
-	const stored = localStorage.getItem("hue");
-	return stored ? Number.parseInt(stored, 10) : getDefaultHue();
+	const hue = document.documentElement.style.getPropertyValue("--hue");
+	return hue ? Number(hue) : getDefaultHue();
 }
 
 export function setHue(hue: number): void {
-	localStorage.setItem("hue", String(hue));
-	const r = document.querySelector(":root") as HTMLElement;
-	if (!r) {
-		return;
-	}
-	r.style.setProperty("--hue", String(hue));
+	document.documentElement.style.setProperty("--hue", String(hue));
+	saveSetting("hue", String(hue));
 }
 
-export function applyThemeToDocument(theme: LIGHT_DARK_MODE): void {
-	switch (theme) {
-		case LIGHT_MODE:
-			document.documentElement.classList.remove("dark");
-			break;
-		case DARK_MODE:
-			document.documentElement.classList.add("dark");
-			break;
-		case AUTO_MODE:
-			if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-				document.documentElement.classList.add("dark");
-			} else {
-				document.documentElement.classList.remove("dark");
-			}
-			break;
-	}
+export function getStarsVisible(): boolean {
+	return !document.documentElement.hasAttribute("data-hide-stars");
+}
 
-	// Set the theme for Expressive Code
-	document.documentElement.setAttribute(
-		"data-theme",
-		expressiveCodeConfig.theme,
+export function setStarsVisible(visible: boolean): void {
+	document.documentElement.toggleAttribute("data-hide-stars", !visible);
+	saveSetting("hideBannerStars", visible ? null : "true");
+}
+
+export function getTheme(): LIGHT_DARK_MODE {
+	const theme = document.documentElement.dataset.colorMode;
+	return theme === LIGHT_MODE || theme === DARK_MODE || theme === AUTO_MODE
+		? theme
+		: DEFAULT_THEME;
+}
+
+function applyTheme(theme: LIGHT_DARK_MODE): void {
+	const root = document.documentElement;
+	root.dataset.colorMode = theme;
+	root.classList.toggle(
+		"dark",
+		theme === DARK_MODE ||
+			(theme === AUTO_MODE && window.matchMedia(DARK_MODE_QUERY).matches),
 	);
 }
 
 export function setTheme(theme: LIGHT_DARK_MODE): void {
-	localStorage.setItem("theme", theme);
-	applyThemeToDocument(theme);
+	applyTheme(theme);
+	saveSetting("theme", theme);
 }
 
-export function getStoredTheme(): LIGHT_DARK_MODE {
-	return (localStorage.getItem("theme") as LIGHT_DARK_MODE) || DEFAULT_THEME;
+export function watchSystemTheme() {
+	const preference = window.matchMedia(DARK_MODE_QUERY);
+	const sync = () => {
+		if (getTheme() === AUTO_MODE) applyTheme(AUTO_MODE);
+	};
+	preference.addEventListener("change", sync);
+	// The system preference may have changed between first paint and hydration.
+	sync();
+	return () => preference.removeEventListener("change", sync);
 }
