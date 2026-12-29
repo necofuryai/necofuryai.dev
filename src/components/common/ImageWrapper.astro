@@ -14,6 +14,8 @@ interface Props {
 	 * 広く描かれることを sizes に反映する。SVG は単一の src のまま。
 	 */
 	coverHeightVh?: number;
+	/** 表示幅が決まっているローカル画像の候補と表示サイズ */
+	responsive?: { widths: number[]; sizes: string };
 	/** ファーストビューの画像。遅延読み込みをやめ、高い優先度で取得する */
 	priority?: boolean;
 }
@@ -74,10 +76,12 @@ if (isLocal) {
 // getter)、記録された原本はビルドで dist に残る。ここで src を読むと、srcset を
 // 作るだけでバナーの原本まで配信されてしまう (<Image> と getImage は記録しない
 // 経路で src を読む)。漏れは build 後の scripts/check-published-assets.mjs が検出する
-const responsive =
-	img && coverHeightVh !== undefined && img.format !== "svg"
-		? coverImageSrcset(img.width, img.height, coverHeightVh)
-		: undefined;
+let responsive: Props["responsive"];
+if (img && img.format !== "svg") {
+	responsive = coverHeightVh === undefined
+		? Astro.props.responsive
+		: coverImageSrcset(img.width, img.height, coverHeightVh);
+}
 
 const imageClass = "w-full h-full object-cover";
 const imageStyle = `object-position: ${position}`;

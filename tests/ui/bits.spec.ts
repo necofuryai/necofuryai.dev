@@ -507,6 +507,18 @@ if (first) {
 				await expect(avatar).toBeVisible();
 				await expect(avatar).toHaveAttribute("src", profileSrc);
 				await expect(avatar).toHaveAttribute("alt", "");
+				await expect(avatar).toHaveAttribute(
+					"sizes",
+					"(min-width: 48rem) 28px, 24.5px",
+				);
+				await avatar.evaluate((img: HTMLImageElement) => img.decode());
+				expect(
+					await avatar.evaluate((img: HTMLImageElement) =>
+						img.srcset
+							.split(",")
+							.map((candidate) => candidate.trim().split(/\s+/)[1]),
+					),
+				).toEqual(["28w", "56w", "84w"]);
 				const copy = card.locator("button[data-share-url]");
 				await expect(copy).toHaveText(
 					locale === "ja" ? "URLをコピー" : "Copy URL",
