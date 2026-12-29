@@ -20,7 +20,7 @@ interface Props {
 	priority?: boolean;
 }
 
-import { Image } from "astro:assets";
+import { getImage, Image } from "astro:assets";
 import { coverImageSrcset } from "../../utils/cover-image-srcset.mjs";
 import { url } from "../../utils/url-utils";
 
@@ -76,18 +76,47 @@ if (isLocal) {
 // getter)、記録された原本はビルドで dist に残る。ここで src を読むと、srcset を
 // 作るだけでバナーの原本まで配信されてしまう (<Image> と getImage は記録しない
 // 経路で src を読む)。漏れは build 後の scripts/check-published-assets.mjs が検出する
-let responsive: Props["responsive"];
-if (img && img.format !== "svg") {
-	responsive = coverHeightVh === undefined
-		? Astro.props.responsive
-		: coverImageSrcset(img.width, img.height, coverHeightVh);
+const cover = img && img.format !== "svg" && coverHeightVh !== undefined
+	? coverImageSrcset(img.width, img.height, coverHeightVh)
+	: undefined;
+const responsive = img?.format === "svg" ? undefined : cover ?? Astro.props.responsive;
+// Keep the full height and crop equally from both sides. The browser chooses
+// one source before requesting the image, including when JavaScript is off.
+let portrait: { media: string; sizes: string; srcset: string } | undefined;
+if (img && cover?.portrait && position === "center") {
+	const { media, sizes, widths } = cover.portrait;
+	const square = await getImage({
+		src: img,
+		format: "avif",
+		width: img.height,
+		height: img.height,
+		widths,
+		fit: "cover",
+		position: "center",
+	});
+	portrait = { media, sizes, srcset: square.srcSet.attribute };
 }
 
 const imageClass = "w-full h-full object-cover";
 const imageStyle = `object-position: ${position}`;
+const localImage = img && {
+	src: img,
+	format: img.format === "svg" ? "svg" : "avif",
+	alt: alt || "",
+	class: imageClass,
+	style: imageStyle,
+	widths: responsive?.widths,
+	sizes: responsive?.sizes,
+	priority,
+} as const;
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
     <div class="transition absolute inset-0 dark:bg-black/10 pointer-events-none"></div>
-    {isLocal && img && <Image src={img} format={img.format === "svg" ? "svg" : "avif"} alt={alt || ""} class={imageClass} style={imageStyle} widths={responsive?.widths} sizes={responsive?.sizes} priority={priority}/>}
+    {localImage && (portrait ? (
+        <picture class="block size-full">
+            <source type="image/avif" {...portrait} />
+            <Image {...localImage} />
+        </picture>
+    ) : <Image {...localImage} />)}
     {!isLocal && <img src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle} fetchpriority={priority ? "high" : undefined}/>}
 </div>
