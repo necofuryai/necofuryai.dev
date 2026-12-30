@@ -46,10 +46,7 @@ export const openSourceContributions = [
 					before: "Cloudflare 公式プラグイン ",
 					after: " でリリースされました。",
 				},
-				en: {
-					before: "Included in version ",
-					after: " of the official Cloudflare plugin.",
-				},
+				en: { before: "Released in ", after: "." },
 			},
 			version: "1.0.3",
 			url: "https://github.com/cloudflare/skills/pull/254",
@@ -70,7 +67,7 @@ export const openSourceContributions = [
 			state: "released",
 			message: {
 				ja: { before: "Biome ", after: " でリリースされました。" },
-				en: { before: "This fix shipped in Biome ", after: "." },
+				en: { before: "Released in ", after: "." },
 			},
 			version: "2.6.12",
 			url: "https://github.com/biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12",
