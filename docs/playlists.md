@@ -6,6 +6,8 @@ The [playlist page](../src/pages/playlists.astro) renders `/playlists/` and `/en
 
 Each file implements [`PlaylistData`](../src/types/playlist.ts). The filename supplies the section ID and shortcut label. The page loads every `*.json` in the directory and sorts by `order`. The set of files determines which years appear. [Each playlist](../src/components/playlists/AppleMusicPlaylist.astro) shows the first five tracks and puts the rest in a collapsible list. A playlist marked `placeholder: true` displays a notice.
 
+Each playlist cover has width candidates for the 96px and 160px layouts. Keep the `sizes` attribute in sync with the `sm` breakpoint. Track rows reuse the same 96px thumbnail for the preview player. Even collapsed tracks keep their titles and Apple Music links in the initial HTML so the native disclosure works without JavaScript.
+
 Both languages share track IDs, ordering, artwork and previews from the Japanese storefront. On the English page, [`englishPlaylist()`](../src/utils/playlist-utils.ts) applies the optional `track.en` overrides for title, artist and album independently. Missing fields retain their original values. Playlist and track links use [Apple Music Global Links](https://performance-partners.apple.com/linking) on the English page. Only the host changes to `geo.music.apple.com`. The path and query, including the track-selecting `i` parameter, stay intact.
 
 ## Three-year Replay

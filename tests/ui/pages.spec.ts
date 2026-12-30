@@ -438,6 +438,24 @@ test("the skip link preserves the selected playlist in dark mode @playlist-detai
 test.describe("static navigation", () => {
 	test.use({ javaScriptEnabled: false });
 
+	test("playlist links remain available when a list opens without JavaScript", async ({
+		page,
+	}) => {
+		for (const root of ["/", "/en/"]) {
+			await page.goto(`${root}playlists/`);
+			const list = await firstTrackList(page);
+			const link = list.locator("li a[href]").first();
+			await expect(link).toBeHidden();
+			await list.locator("summary").press("Enter");
+			await expect(link).toBeVisible();
+			const href = new URL((await link.getAttribute("href")) ?? "");
+			expect(href.hostname).toBe(
+				root === "/" ? "music.apple.com" : "geo.music.apple.com",
+			);
+			await expect(link.locator("[data-am-title]")).not.toBeEmpty();
+		}
+	});
+
 	test("post actions still offer sharing links without JavaScript", async ({
 		page,
 	}) => {
@@ -2694,6 +2712,27 @@ test("admonition titles, icons and side bars use their theme colors", async ({
 	}
 });
 
+test.describe("playlist artwork", () => {
+	test.use({ deviceScaleFactor: 2 });
+	test("playlist covers match their mobile and desktop display sizes", async ({
+		page,
+	}) => {
+		for (const [width, size] of [
+			[390, 96],
+			[1280, 160],
+		]) {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto("/playlists/");
+			const cover = page.locator(".am-header img").first();
+			await cover.scrollIntoViewIfNeeded();
+			await expect(cover).toHaveCSS("width", `${size}px`);
+			await expect
+				.poll(() => cover.evaluate((img: HTMLImageElement) => img.currentSrc))
+				.toContain(`${size * 2}x${size * 2}`);
+		}
+	});
+});
+
 async function firstTrackList(page: Page) {
 	const trackList = page.locator("main details").first();
 	await expect(trackList).toBeVisible();
@@ -2984,9 +3023,16 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 	const player = page.getByRole("region", { name: "試聴プレイヤー" });
 	const audio = page.locator("audio[data-am-preview-audio]");
 
+	const icon = () =>
+		buttons.first().evaluate((el) => getComputedStyle(el, "::after").clipPath);
+	await expect(buttons.first()).toHaveCSS("width", "40px");
+	await expect(buttons.first()).toHaveCSS("height", "40px");
+	await expect(page.locator("[data-am-preview-url] svg")).toHaveCount(0);
+	expect(await icon()).toMatch(/^path\(/);
 	await expect(player).toBeHidden();
 	await buttons.first().click();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+	expect(await icon()).toMatch(/^inset\(/);
 	await expect(player).toBeVisible();
 	await expect(audio).toHaveJSProperty("paused", false);
 	const mute = player.getByRole("button", { name: "ミュート" });
@@ -2996,6 +3042,7 @@ test("playlist preview starts, switches tracks and stops", async ({ page }) => {
 
 	await buttons.nth(1).click();
 	await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+	expect(await icon()).toMatch(/^path\(/);
 	await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(page.locator("[data-am-playing]")).toHaveCount(1);
 	await expect(audio).toHaveJSProperty(
