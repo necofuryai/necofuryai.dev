@@ -372,6 +372,7 @@ const gaInlineScript = gaMeasurementId
 import { initContentOverflow } from "../utils/content-overflow";
 import { initScrollControls } from "../utils/scroll-controls";
 import { initSwupLifecycle } from "../utils/swup-lifecycle";
+import { initWebVitals } from "../utils/web-vitals";
 
 // Swup can replay an inlined script. These controls live for the document.
 const root = document.documentElement;
@@ -380,5 +381,13 @@ if (!root.hasAttribute("data-layout-ready")) {
 	initContentOverflow();
 	initScrollControls();
 	initSwupLifecycle();
+
+	if (
+		import.meta.env.PROD && import.meta.env.PUBLIC_GA_MEASUREMENT_ID &&
+		location.origin === new URL(import.meta.env.SITE).origin &&
+		document.querySelector('link[rel="canonical"]')
+	) {
+		initWebVitals(window);
+	}
 }
 </script>

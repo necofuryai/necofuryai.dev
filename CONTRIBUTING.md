@@ -299,7 +299,7 @@ pnpm dev:worker
 
 起動時に表示された HTTPS の URL で `/bits/` を開きます。`pnpm preview` では Worker は起動しません。
 
-[記事の図解](docs/diagrams.md)、[SNS で共有するときの画像](docs/site-assets.md#article-cards)、[関連記事と人気記事](docs/post-discovery.md)の仕様と確認方法は各ガイドにまとめています。
+[記事の図解](docs/diagrams.md)、[SNS で共有するときの画像](docs/site-assets.md#article-cards)、[Core Web Vitals の計測](docs/core-web-vitals.md)、[関連記事と人気記事](docs/post-discovery.md)の仕様と確認方法は各ガイドにまとめています。
 
 ## ライセンス
 

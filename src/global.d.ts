@@ -2,6 +2,11 @@ import type { Swup } from "@swup/astro/client";
 
 declare global {
 	interface Window {
+		gtag?: (
+			command: "event",
+			name: string,
+			parameters: Record<string, string | number>,
+		) => void;
 		swup?: Swup;
 		loadPagefind?: () => Promise<void>;
 		pagefind?: {
