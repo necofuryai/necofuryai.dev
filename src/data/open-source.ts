@@ -44,7 +44,7 @@ export const openSourceContributions = [
 			message: {
 				ja: {
 					before: "Cloudflare 公式プラグイン ",
-					after: " に反映されました。",
+					after: " でリリースされました。",
 				},
 				en: {
 					before: "Included in version ",
@@ -69,7 +69,7 @@ export const openSourceContributions = [
 		status: {
 			state: "released",
 			message: {
-				ja: { before: "Biome ", after: " に反映されました。" },
+				ja: { before: "Biome ", after: " でリリースされました。" },
 				en: { before: "This fix shipped in Biome ", after: "." },
 			},
 			version: "2.6.12",
