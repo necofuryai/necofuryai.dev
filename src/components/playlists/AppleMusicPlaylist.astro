@@ -13,6 +13,9 @@ interface Props {
 const { playlist, slug } = Astro.props;
 const text = playlistText[getLocale(Astro.url)];
 
+// Match the header cover at both breakpoints, including high-density displays.
+const COVER_WIDTHS = [96, 160, 192, 288, 320, 480, 640];
+const artwork = playlist.artwork;
 const VISIBLE_TRACKS = 5;
 const visibleTracks = playlist.tracks.slice(0, VISIBLE_TRACKS);
 const hiddenTracks = playlist.tracks.slice(VISIBLE_TRACKS);
@@ -24,8 +27,8 @@ const totalMs = playlist.tracks.reduce(
 const totalMinutes = Math.round(totalMs / 60000);
 
 // Apple 算出のテーマカラー。欠落時はサイトの hue にフォールバックする
-const headerBg = playlist.artwork?.bgColor
-	? `#${playlist.artwork.bgColor}`
+const headerBg = artwork?.bgColor
+	? `#${artwork.bgColor}`
 	: "oklch(0.5 0.09 var(--hue))";
 ---
 
@@ -33,10 +36,11 @@ const headerBg = playlist.artwork?.bgColor
 	<div class="am-header px-5 py-5 sm:p-6 md:px-8">
 		<div class="flex items-center gap-4 sm:gap-6">
 			{
-				playlist.artwork ? (
+				artwork ? (
 					<img
-						src={artworkUrl(playlist.artwork.urlTemplate, 320)}
-						srcset={`${artworkUrl(playlist.artwork.urlTemplate, 320)} 1x, ${artworkUrl(playlist.artwork.urlTemplate, 640)} 2x`}
+						src={artworkUrl(artwork.urlTemplate, 320)}
+						srcset={COVER_WIDTHS.map((width) => `${artworkUrl(artwork.urlTemplate, width)} ${width}w`).join(", ")}
+						sizes="(min-width: 40rem) 160px, 96px"
 						width="160"
 						height="160"
 						alt={text.artwork(playlist.name)}

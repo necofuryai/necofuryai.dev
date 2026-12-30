@@ -11,61 +11,31 @@ interface Props {
 
 const { track, number } = Astro.props;
 const text = playlistText[getLocale(Astro.url)];
+const Artwork = track.previewUrl ? "button" : "span";
 const Element = track.url ? "a" : "div";
 const showRanks = Astro.slots.has("default");
 ---
 
-<li class="am-track flex items-center gap-2 rounded-xl px-2 py-2 transition hover:bg-[var(--btn-plain-bg-hover)] sm:gap-3">
+<li class="am-track flex items-center gap-2 rounded-xl p-2 hover:bg-[var(--btn-plain-bg-hover)] sm:gap-3">
 	{number !== undefined && <span class="w-6 shrink-0 text-right text-sm tabular-nums text-muted sm:w-7">{number}</span>}
-	<span class="relative size-[40px] shrink-0">
-		{
-			track.artworkUrlTemplate ? (
-				<img
-					src={artworkUrl(track.artworkUrlTemplate, 96)}
-					width="40"
-					height="40"
-					alt=""
-					class="size-full rounded-md"
-					loading="lazy"
-					decoding="async"
-				/>
-			) : (
-				<span class="block size-full rounded-md bg-[var(--btn-regular-bg)]" aria-hidden="true" />
-			)
-		}
-		{
-			track.previewUrl && (
-				<button
-					type="button"
-					data-am-preview-url={track.previewUrl}
-					aria-label={text.preview(track.title, track.artist)}
-					aria-pressed="false"
-					class="am-preview absolute inset-0 flex items-center justify-center rounded-md text-white"
-				>
-					<svg
-						class="am-icon-play"
-						viewBox="0 0 16 16"
-						width="16"
-						height="16"
-						fill="currentColor"
-						aria-hidden="true"
-					>
-						<path d="M4.5 2.7a.8.8 0 0 1 1.2-.7l8 5.3a.8.8 0 0 1 0 1.4l-8 5.3a.8.8 0 0 1-1.2-.7z" />
-					</svg>
-					<svg
-						class="am-icon-stop"
-						viewBox="0 0 16 16"
-						width="16"
-						height="16"
-						fill="currentColor"
-						aria-hidden="true"
-					>
-						<rect x="3" y="3" width="10" height="10" rx="1.5" />
-					</svg>
-				</button>
-			)
-		}
-	</span>
+	<Artwork
+		class="relative size-[40px] shrink-0 overflow-hidden rounded-md bg-[var(--btn-regular-bg)]"
+		type={track.previewUrl ? "button" : undefined}
+		data-am-preview-url={track.previewUrl || undefined}
+		aria-label={track.previewUrl ? text.preview(track.title, track.artist) : undefined}
+		aria-pressed={track.previewUrl ? "false" : undefined}
+	>
+		{track.artworkUrlTemplate && (
+			<img
+				src={artworkUrl(track.artworkUrlTemplate, 96)}
+				width="40"
+				height="40"
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
+		)}
+	</Artwork>
 	<Element
 		href={track.url ?? undefined}
 		target={track.url ? "_blank" : undefined}
@@ -87,7 +57,9 @@ const showRanks = Astro.slots.has("default");
 	</Element>
 </li>
 
-<style>
+<style is:global>
+	/* Keep the icons and their styles here instead of repeating SVGs and
+	   Astro scope attributes for every track, including collapsed rows. */
 	.am-track a[href]:is(:hover, :focus-visible) [data-am-title] {
 		color: var(--primary-text);
 	}
@@ -95,24 +67,29 @@ const showRanks = Astro.slots.has("default");
 		background: color-mix(in oklab, var(--am-bg, var(--primary)) 12%, var(--card-bg));
 		box-shadow: inset 3px 0 var(--am-bg, var(--primary));
 	}
-	.am-preview {
-		background: rgb(0 0 0 / 0.35);
+	[data-am-preview-url]::before,
+	[data-am-preview-url]::after {
+		content: "";
+		forced-color-adjust: none;
+		position: absolute;
+		inset: 0;
+	}
+	[data-am-preview-url]::before {
+		/* Keep the white icon legible even against a white cover. */
+		background: rgb(0 0 0 / 0.45);
 		transition: background 0.15s;
 	}
-	.am-preview:hover,
-	.am-preview:focus-visible {
+	[data-am-preview-url]:is(:hover, :focus-visible)::before {
 		background: rgb(0 0 0 / 0.55);
 	}
-	.am-preview svg {
-		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+	[data-am-preview-url]::after {
+		margin: auto;
+		width: 16px;
+		height: 16px;
+		background: white;
+		clip-path: path("M4.5 2.7a.8.8 0 0 1 1.2-.7l8 5.3a.8.8 0 0 1 0 1.4l-8 5.3a.8.8 0 0 1-1.2-.7z");
 	}
-	.am-icon-stop {
-		display: none;
-	}
-	.am-preview[data-am-playing] .am-icon-play {
-		display: none;
-	}
-	.am-preview[data-am-playing] .am-icon-stop {
-		display: block;
+	[data-am-preview-url][data-am-playing]::after {
+		clip-path: inset(3px round 1.5px);
 	}
 </style>
