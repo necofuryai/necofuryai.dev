@@ -71,61 +71,61 @@ const mainPanelTop = siteConfig.banner.enable
     {locale === "ja" ? "本文へスキップ" : "Skip to main content"}
 </a>
 
-<!-- Navbar -->
-<!-- Apply breakpoint padding and font size immediately, even during a banner transition. -->
-<div id="top-row" class="z-50 pointer-events-none relative transition-[height] duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
-    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition">
-        <Navbar></Navbar>
+<header>
+    <!-- Navbar -->
+    <!-- Apply breakpoint padding and font size immediately, even during a banner transition. -->
+    <div id="top-row" class="z-50 pointer-events-none relative transition-[height] duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
+        <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition">
+            <Navbar></Navbar>
+        </div>
     </div>
-</div>
 
-<!-- Banner -->
-{siteConfig.banner.enable && <div id="banner-wrapper" class="absolute z-10 w-full transition duration-700 overflow-hidden" style={`top: -${BANNER_HEIGHT_EXTEND}vh`}>
-    <ImageWrapper id="banner" alt={locale === "en" ? "Blog banner" : "ブログのバナー"} class="object-cover h-full transition duration-700"
-                  src={siteConfig.banner.src} position={siteConfig.banner.position}
-                  coverHeightVh={BANNER_HEIGHT_HOME} priority
-    >
-    </ImageWrapper>
-    <BannerStars />
-</div>}
+    <!-- Banner -->
+    {siteConfig.banner.enable && <div id="banner-wrapper" class="absolute z-10 w-full transition duration-700 overflow-hidden" style={`top: -${BANNER_HEIGHT_EXTEND}vh`}>
+        <ImageWrapper id="banner" alt={locale === "en" ? "Blog banner" : "ブログのバナー"} class="object-cover h-full transition duration-700"
+                      src={siteConfig.banner.src} position={siteConfig.banner.position}
+                      coverHeightVh={BANNER_HEIGHT_HOME} priority
+        >
+        </ImageWrapper>
+        <BannerStars />
+    </div>}
+
+    <!-- Align the credit with the grid while keeping it with the banner in the header. -->
+    {hasBannerCredit && <div id="banner-credit-row" class="absolute inset-x-0 z-40 max-w-[var(--page-width)] mx-auto transition duration-700" style={`top: ${mainPanelTop}`}>
+        <a href={siteConfig.banner.credit.url} id="banner-credit" lang={locale} target="_blank" rel="noopener"
+           class:list={["group onload-animation transition-all absolute flex justify-center items-center rounded-full " +
+           "px-2 md:px-3 right-4 -top-6 md:-top-[3.25rem] bg-black/60 hover:bg-black/70 h-5 md:h-9", {"hover:pr-9 active:bg-black/80": hasBannerLink}]}
+        >
+            <Icon class="hidden md:block text-white/75 text-[1.25rem] mr-1" name="material-symbols:copyright-outline-rounded" />
+            <div class="text-white/75 text-xs leading-none whitespace-nowrap">{bannerCreditText}</div>
+            <Icon class:list={["transition absolute text-[oklch(0.75_0.14_var(--hue))] right-4 text-[0.75rem] opacity-0",
+                {"group-hover:opacity-100": hasBannerLink}]}
+                  name="fa6-solid:arrow-up-right-from-square">
+            </Icon>
+        </a>
+    </div>}
+</header>
 
 <!-- Main content -->
 <div id="main-panel" class="absolute w-full z-30 pointer-events-none" style={`top: ${mainPanelTop}`}>
     <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
     <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
-        <div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
+        <div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto_1fr] lg:gap-y-0
     mx-auto gap-4 px-0 md:px-4"
         >
-            <!-- Banner image credit -->
-            {hasBannerCredit && <a href={siteConfig.banner.credit.url} id="banner-credit" lang={locale} target="_blank" rel="noopener"
-                                   class:list={["group onload-animation transition-all absolute flex justify-center items-center rounded-full " +
-                                   "px-2 md:px-3 right-4 -top-6 md:-top-[3.25rem] bg-black/60 hover:bg-black/70 h-5 md:h-9", {"hover:pr-9 active:bg-black/80": hasBannerLink}]}
-            >
-                <Icon class="hidden md:block text-white/75 text-[1.25rem] mr-1" name="material-symbols:copyright-outline-rounded" />
-                <div class="text-white/75 text-xs leading-none whitespace-nowrap">{bannerCreditText}</div>
-                <Icon class:list={["transition absolute text-[oklch(0.75_0.14_var(--hue))] right-4 text-[0.75rem] opacity-0",
-                    {"group-hover:opacity-100": hasBannerLink}]}
-                      name="fa6-solid:arrow-up-right-from-square">
-                </Icon>
-            </a>}
-
-
-            <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
+            <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
 
             <main id="swup-container" tabindex="-1" data-pagefind-filter={`language:${locale}`} class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->
                     <slot></slot>
-                    <div class="footer col-span-2 onload-animation hidden lg:block">
-                        <Footer></Footer>
-                    </div>
                 </div>
             </main>
 
-            <div class="footer col-span-2 onload-animation block lg:hidden">
-                <Footer></Footer>
-            </div>
+            <footer class="footer col-span-2 min-w-0 flow-root onload-animation lg:col-span-1">
+                <Footer />
+            </footer>
         </div>
 
         <BackToTop></BackToTop>
@@ -138,6 +138,7 @@ const mainPanelTop = siteConfig.banner.enable
         <!-- TOC component -->
         {siteConfig.toc.enable && <div id="toc-wrapper" class:list={["hidden lg:block transition absolute top-0 -right-[var(--toc-width)] w-[var(--toc-width)] items-center",
             {"toc-hide": siteConfig.banner.enable}]}
+            inert={siteConfig.banner.enable}
         >
             <div id="toc-inner-wrapper" class="fixed top-14 w-[var(--toc-width)] h-[calc(100vh_-_20rem)] overflow-y-scroll overflow-x-hidden hide-scrollbar">
                 <div id="toc" class="w-full h-full transition-swup-fade ">

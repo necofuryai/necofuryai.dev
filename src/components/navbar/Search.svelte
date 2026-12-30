@@ -14,10 +14,12 @@ let { icons, locale }: { locale: Locale; icons: { search: IconifyIcon; chevronRi
 
 const messages = {
 	ja: {
+		results: (count: number) => `日本語の検索結果は${count}件です。`,
 		empty: "日本語の検索結果は0件です。",
 		error: "検索できませんでした。ページを再読み込みしてください。",
 	},
 	en: {
+		results: (count: number) => `${count} ${count === 1 ? "result" : "results"} in English.`,
 		empty: "No results in English.",
 		error: "Search is unavailable. Please reload the page.",
 	},
@@ -31,7 +33,12 @@ let keyword = $state("");
 const panelOpen = $derived($activePanel === "search-panel");
 let mobileInput: HTMLInputElement;
 let result = $state<SearchResult[]>([]);
-let notice = $state<"empty" | "error" | null>(null);
+let notice = $state<"results" | "empty" | "error" | null>(null);
+const status = $derived.by(() => {
+	if (!notice) return "";
+	if (notice === "results") return messages[locale].results(result.length);
+	return messages[locale][notice];
+});
 let composingInput: HTMLInputElement | null = null;
 let searchTimer: number | undefined;
 let latestSearchRequest = 0;
@@ -120,6 +127,8 @@ function handleSearchInput(event: Event & { currentTarget: HTMLInputElement }) {
 		return;
 	}
 	cancelPendingSearch();
+	// Keep the old links usable, but clear the count so equal totals are announced again.
+	if (notice === "results") notice = null;
 	if (event.type === "compositionstart") composingInput = input;
 	if (event.type === "compositionend") {
 		composingInput = null;
@@ -151,6 +160,7 @@ async function search(input: HTMLInputElement, query: string) {
 	const pagefind = window.pagefind;
 	if (import.meta.env.DEV) {
 		result = fakeResult;
+		notice = "results";
 	} else if (!pagefind) {
 		result = [];
 		notice = "error";
@@ -163,7 +173,7 @@ async function search(input: HTMLInputElement, query: string) {
 			const matches = await Promise.all(response.results.map((item) => item.data()));
 			if (requestId !== latestSearchRequest) return;
 			result = matches;
-			notice = matches.length === 0 ? "empty" : null;
+			notice = matches.length === 0 ? "empty" : "results";
 		} catch (error) {
 			if (requestId !== latestSearchRequest) return;
 			console.error("Search error:", error);
@@ -218,6 +228,9 @@ onMount(() => {
     <Icon icon={icons.search} class="text-[1.25rem]"></Icon>
 </button>
 
+<!-- Keep the live region available even before the desktop panel stops being inert. -->
+<div id="search-status" role="status" aria-atomic="true" class="sr-only">{panelOpen ? status : ""}</div>
+
 <!-- search panel -->
 <div id="search-panel" inert={!panelOpen} class={[
     "float-panel search-panel absolute md:w-[30rem] top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2",
@@ -238,11 +251,9 @@ onMount(() => {
         >
     </div>
 
-    <div role="status" aria-atomic="true">
-        {#if notice}
-            <p class="px-3 py-3 text-sm leading-6 text-75">{messages[locale][notice]}</p>
-        {/if}
-    </div>
+    {#if notice && notice !== "results"}
+        <p aria-hidden="true" class="px-3 py-3 text-sm leading-6 text-75">{status}</p>
+    {/if}
 
     <!-- search results -->
     {#each result as item}

@@ -14,9 +14,9 @@ Swup's accessibility plugin checks `prefers-reduced-motion` on every visit. [The
 
 ## Layout
 
-[Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) loads its bindings and styles only for pages with article images or a cover. The Swup hooks dispose of the gallery before replacing the article and check the new page on `page:view`. Keep the full viewer import deferred until someone opens an image.
+[Layout.astro](../src/layouts/Layout.astro) initializes [scroll controls](../src/utils/scroll-controls.ts), [scrollbars](../src/utils/content-overflow.ts) and Swup hooks once per document. The navbar, sidebar, footer and body persist across visits. [PhotoSwipe](../src/utils/image-lightbox.ts) loads its bindings and styles only for pages with article images or a cover. The Swup hooks dispose of the gallery before replacing the article and check the new page on `page:view`. Keep the full viewer import deferred until someone opens an image.
 
-The article table of contents lives in [`src/components/toc/`](../src/components/toc/). Swup replaces `#toc` with the article. [TOC.astro](../src/components/toc/TOC.astro) renders the links and tracks the current section. [The floating panel](../src/components/toc/floating-toc.ts) reuses those links on smaller screens and in focus mode.
+The article table of contents lives in [`src/components/toc/`](../src/components/toc/). Swup replaces `#toc` with the article. [TOC.astro](../src/components/toc/TOC.astro) renders the links and tracks the current section. [The floating panel](../src/components/toc/floating-toc.ts) reuses those links on smaller screens and in focus mode. The wide table of contents stays inert while the banner or a Swup transition hides it. If it contains focus when it disappears, focus moves to the main content without changing the scroll position. While its links have focus, the list follows the keyboard and drops its edge fade so the focus outline stays visible.
 
 Astro prerenders search and the theme switch so the navbar keeps its width while the Svelte islands load. Both controls are disabled until they can handle input. The theme icon follows the root element's `data-color-mode` from the first paint. Display settings stay client-only because the closed panel takes no space in the row.
 
@@ -64,7 +64,7 @@ The navbar sits outside Swup's containers. Its document listeners are installed 
 
 ## Search (`Search.svelte`, `PagefindLoader`)
 
-`Search.svelte` filters the shared Pagefind index by the language on `main`. Both inputs share a query. A successful search with no matches displays the current language in a status message. Clearing the field hides the message and closes the desktop panel. On mobile the panel stays open so the input remains available.
+`Search.svelte` filters the shared Pagefind index by the language on `main`. Both inputs share a query. The live region outside the inert panel announces the result count, an empty result or an error in the current language. Editing the query clears the previous count so consecutive searches can announce the same total. Empty results and errors also appear in the panel. Clearing the field hides the message and closes the desktop panel. On mobile the panel stays open so the input remains available.
 
 Both fields wait 300 ms after the last edit before searching. During IME composition, they ignore intermediate input and start the timer on `compositionend`. A final `input` event resets the same timer. Clearing the field or refocusing the desktop field takes effect immediately.
 

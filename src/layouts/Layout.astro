@@ -319,7 +319,7 @@ const gaInlineScript = gaMeasurementId
 	.enable-banner.lg\:is-home #banner {
 		@apply h-[var(--banner-height-home)] translate-y-0;
 	}
-	.enable-banner.lg\:is-home #main-grid {
+	.enable-banner.lg\:is-home :is(#main-grid, #banner-credit-row) {
 		@apply translate-y-[var(--banner-height-extend)];
 	}
 	.enable-banner.lg\:is-home #sidebar-sticky {

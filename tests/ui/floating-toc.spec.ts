@@ -224,6 +224,44 @@ test("English TOC fits a narrow dark viewport and hands off to the wide TOC on r
 	await expect(panel).toBeVisible();
 });
 
+test("keyboard focus stays clear of the fade at the edge of a long wide TOC", async ({
+	page,
+	browserName,
+}) => {
+	await serveArticle(page, 24);
+	await page.setViewportSize({ width: 1728, height: 720 });
+	await page.goto(`/en${articlePath}`);
+	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	await page.locator("#Section-2").scrollIntoViewIfNeeded();
+	await expect(page.locator("#toc-wrapper")).not.toHaveAttribute("inert");
+	await expect(page.locator('#toc a[href="#Section-2"]')).toHaveClass(
+		/\bvisible\b/,
+	);
+	const scroller = page.locator("#toc-inner-wrapper");
+	const links = scroller.getByRole("link");
+	await expect(links).toHaveCount(24);
+	await expect(scroller).not.toHaveCSS("mask-image", "none");
+	await links.nth(22).focus();
+	await expect(links.nth(22)).toBeFocused();
+	await page.keyboard.press(
+		process.platform === "darwin" && browserName === "webkit"
+			? "Alt+Tab"
+			: "Tab",
+	);
+	await expect(links.last()).toBeFocused();
+	await expect(links.last()).toBeInViewport({ ratio: 1 });
+	await expect(links.last()).toHaveCSS("outline-style", "solid");
+	await expect(scroller).toHaveCSS("mask-image", "none");
+
+	// Changing the current section must not scroll the focused link out of view.
+	await page.locator("#Section-4").scrollIntoViewIfNeeded();
+	await expect(links.nth(3)).toHaveClass(/\bvisible\b/);
+	await expect(links.last()).toBeFocused();
+	await expect(links.last()).toBeInViewport({ ratio: 1 });
+	await page.locator("main").focus();
+	await expect(scroller).not.toHaveCSS("mask-image", "none");
+});
+
 test("the wide TOC indicator follows the same section across resizes without scrolling", async ({
 	page,
 }) => {

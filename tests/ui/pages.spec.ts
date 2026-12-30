@@ -731,7 +731,7 @@ for (const device of ["desktop", "mobile"]) {
 		});
 		await page.clock.fastForward(500);
 		expect(await queries.jsonValue()).toEqual([]);
-		await expect(page.locator("#search-panel [role=status]")).toBeEmpty();
+		await expect(page.locator("#search-status")).toBeEmpty();
 
 		// Some IMEs send a final input after compositionend, others don't.
 		await input.evaluate((field: HTMLInputElement) => {
@@ -755,7 +755,7 @@ for (const [path, message] of [
 	["/", "日本語の検索結果は0件です。"],
 	["/en/", "No results in English."],
 ]) {
-	test(`search reports no matches in the active language: ${path}`, async ({
+	test(`search reports results in the active language: ${path}`, async ({
 		page,
 	}) => {
 		for (const mobile of [false, true]) {
@@ -766,7 +766,7 @@ for (const [path, message] of [
 			const field = page.locator(mobile ? "#search-bar-inside" : "#search-bar");
 			const input = field.getByRole("searchbox");
 			const panel = page.locator("#search-panel");
-			const status = panel.locator('[role="status"]');
+			const status = page.locator("#search-status");
 			await input.focus();
 			const [accent] = await resolveColors(page, ["var(--primary-text)"]);
 			await expect(field).toHaveCSS("outline-color", accent);
@@ -777,9 +777,11 @@ for (const [path, message] of [
 			]);
 			await expect(input).toHaveCSS("color", readableText);
 			if (mobile) await expect(input).toHaveCSS("color-scheme", "dark");
+			await expect(status).toHaveRole("status");
+			await expect(status).toHaveAttribute("aria-atomic", "true");
 			await expect(status).toBeEmpty();
 			await input.fill("zzxqvnomatchqq");
-			await expect(status).toBeVisible();
+			await expect(panel.getByText(message)).toBeVisible();
 			await expect(status).toHaveText(message);
 			await expect(panel.locator("a")).toHaveCount(0);
 			await input.press("Escape");
@@ -790,7 +792,16 @@ for (const [path, message] of [
 			await expect(
 				panel.locator(`a[href="${path}${markdownPath.slice(1)}"]`),
 			).toBeVisible();
-			await expect(status).toBeEmpty();
+			const links = panel.getByRole("link");
+			const count = await links.count();
+			await expect(status).toHaveText(
+				path === "/"
+					? `日本語の検索結果は${count}件です。`
+					: `${count} ${count === 1 ? "result" : "results"} in English.`,
+			);
+			await expect(input).toBeFocused();
+			await input.press(tabKey(page));
+			await expect(links.first()).toBeFocused();
 			await input.fill("zzxqvnomatchqq");
 			await expect(status).toHaveText(message);
 			await input.fill("   ");
@@ -818,13 +829,15 @@ test("a slow Pagefind load resumes only the last query without flashing a no-res
 		await page.clock.fastForward(300);
 		await input.fill(searchQuery);
 		await page.clock.fastForward(300);
-		await expect(panel.locator("[role=status]")).toBeEmpty();
+		await expect(page.locator("#search-status")).toBeEmpty();
 		await expect(panel).toBeHidden();
 	} finally {
 		resolve();
 	}
 	await expect(panel.locator(`a[href="${markdownPath}"]`)).toBeVisible();
-	await expect(panel.locator("[role=status]")).toBeEmpty();
+	await expect(page.locator("#search-status")).toHaveText(
+		/^日本語の検索結果は[1-9]\d*件です。$/,
+	);
 });
 
 test("a failed search module does not look like zero matches", async ({
@@ -833,11 +846,9 @@ test("a failed search module does not look like zero matches", async ({
 	await page.route("**/pagefind/pagefind.js", (route) => route.abort());
 	await page.goto("/en/");
 	await page.locator("#site-search-desktop").fill("Hello");
-	const status = page.locator("#search-panel [role=status]");
-	await expect(status).toHaveText(
-		"Search is unavailable. Please reload the page.",
-	);
-	await expect(status).toBeVisible();
+	const error = "Search is unavailable. Please reload the page.";
+	await expect(page.locator("#search-status")).toHaveText(error);
+	await expect(page.locator("#search-panel").getByText(error)).toBeVisible();
 });
 
 test("Escape from a result returns to the desktop field without running the query again", async ({
@@ -854,6 +865,7 @@ test("Escape from a result returns to the desktop field without running the quer
 	await expect(input).toBeFocused();
 	await expect(input).toHaveValue(searchQuery);
 	await expect(panel).toHaveJSProperty("inert", true);
+	await expect(page.locator("#search-status")).toBeEmpty();
 	await expect(panel).toBeHidden();
 	await input.click();
 	await expect(link).toBeVisible();
@@ -879,18 +891,18 @@ test("reopening mobile search retries the query and removes a temporary error", 
 		};
 	});
 	await page.locator("#site-search-mobile").fill("depatrol");
-	await expect(panel.getByRole("status")).toContainText(
-		"Search is unavailable",
-	);
+	const status = page.locator("#search-status");
+	await expect(status).toContainText("Search is unavailable");
 	await button.click();
 	await expect(panel).toBeHidden();
 	await button.click();
 	await expect(panel.locator('a[href="/en/about/"]')).toBeVisible();
-	await expect(panel.getByRole("status")).toBeEmpty();
+	await expect(status).toHaveText(/^[1-9]\d* results? in English\.$/);
+	await expect(panel).not.toContainText("Search is unavailable");
 });
 
 // Pause a result after Pagefind finds it but before its data reaches Svelte.
-async function startPendingSearch(page: Page) {
+async function startPendingSearch(page: Page, query = "Delayed") {
 	await page.locator("#site-search-desktop").focus();
 	await page.waitForFunction(() => "pagefind" in window);
 	const pending = await page.evaluateHandle(() => {
@@ -915,7 +927,7 @@ async function startPendingSearch(page: Page) {
 		};
 		return { started: started.promise, release: release.resolve };
 	});
-	await page.locator("#site-search-desktop").fill("Delayed");
+	await page.locator("#site-search-desktop").fill(query);
 	await pending.evaluate(({ started }) => started);
 	return () =>
 		pending.evaluate(async ({ release }) => {
@@ -926,6 +938,21 @@ async function startPendingSearch(page: Page) {
 			);
 		});
 }
+
+test("search clears the announcement between queries with the same count", async ({
+	page,
+}) => {
+	await page.goto("/en/");
+	const status = page.locator("#search-status");
+	const first = await startPendingSearch(page);
+	await first();
+	await expect(status).toHaveText("1 result in English.");
+	const second = await startPendingSearch(page, "Another");
+	await expect(status).toBeEmpty();
+	await expect(page.locator("#search-panel a")).toBeVisible();
+	await second();
+	await expect(status).toHaveText("1 result in English.");
+});
 
 test("switching to settings drops a pending result but refocusing search runs the latest query", async ({
 	page,
@@ -955,11 +982,12 @@ for (const action of ["clear", "compose"] as const) {
 		const input = page.locator("#site-search-desktop");
 		const panel = page.locator("#search-panel");
 		const release = await startPendingSearch(page);
-		await expect(panel.locator("[role=status]")).toBeEmpty();
+		await expect(page.locator("#search-status")).toBeEmpty();
 		if (action === "clear") await input.clear();
 		else await input.dispatchEvent("compositionstart");
 		await release();
 		await expect(panel.locator("a")).toHaveCount(0);
+		await expect(page.locator("#search-status")).toBeEmpty();
 		await expect(panel).toHaveClass(/float-panel-closed/);
 	});
 }
@@ -1764,7 +1792,9 @@ test("post actions invoke native sharing directly after Swup navigation", async 
 	await article.click();
 	const actions = page.locator("#post-container .post-actions");
 	const edit = actions.getByRole("link", { name: "GitHub で修正を提案する" });
-	await expect(edit).toHaveAccessibleDescription(/日本語の原稿 .*\.mdx?$/);
+	await expect(edit).toHaveAccessibleName(
+		/^GitHub で修正を提案する 日本語の原稿 .*\.mdx?$/,
+	);
 	await expect(edit).toHaveAttribute("target", "_blank");
 	await expect(edit).toHaveAttribute("rel", "noopener noreferrer");
 	await expect(
@@ -1963,8 +1993,10 @@ test("archive filters posts by tag after hydration", async ({ page }) => {
 		const href = decodeURI(postUrl(tagged.slug, "ja").pathname);
 		const article = page.locator(`main a[href=${JSON.stringify(href)}]`);
 		await expect(article).toBeVisible();
-		await expect(article).toContainText(
-			tagged.ja.published.toISOString().slice(5, 10),
+		const date = tagged.ja.published.toISOString().slice(5, 10);
+		await expect(article).toContainText(date);
+		await expect(article).toHaveAccessibleName(
+			[date, tagged.ja.title, ...tagged.ja.tags.map((t) => `#${t}`)].join(" "),
 		);
 	}
 	await page.goto("/archive/?tag=__nonexistent__", { waitUntil: "load" });
@@ -2361,6 +2393,78 @@ test("links use the readable --primary-text color in both themes", async ({
 		dark.primaryText,
 		dark.primaryText,
 	]);
+});
+
+test("landmarks and post headings follow the responsive layout in both languages", async ({
+	page,
+}) => {
+	for (const en of [false, true]) {
+		await page.goto(en ? "/en/" : "/");
+		const banner = page.getByRole("banner");
+		const menu = banner.getByRole("navigation", {
+			name: en ? "Main menu" : "メインメニュー",
+		});
+		const sidebar = page.getByRole("complementary");
+		const main = page.getByRole("main");
+		const footer = page.getByRole("contentinfo");
+		await expect(banner).toHaveCount(1);
+		await expect(banner.locator("#banner-credit")).toBeAttached();
+		await expect(sidebar).toHaveAttribute("id", "sidebar");
+		await expect(page.locator(".footer")).toHaveCount(1);
+		await expect(footer).toContainText("All Rights Reserved");
+		if (hasPosts) {
+			await expect(main.locator("h2 a[href*='/posts/']").first()).toBeVisible();
+		}
+		for (const width of [1280, 390]) {
+			await page.setViewportSize({ width, height: 840 });
+			if (width < 1024) {
+				await expect(menu).toHaveCount(0);
+				await page.locator("#nav-menu-switch").click();
+			}
+			await expect(menu.getByRole("link").first()).toBeVisible();
+			if (width < 1024) await page.keyboard.press("Escape");
+			const [content, side, credit] = await Promise.all(
+				[main, sidebar, footer].map((el) =>
+					el.evaluate((node) => {
+						const { x, y, bottom, width } = node.getBoundingClientRect();
+						return { x, y, bottom, width };
+					}),
+				),
+			);
+			expect(credit.x).toBeCloseTo(content.x);
+			expect(credit.width).toBeCloseTo(content.width);
+			expect(credit.y).toBeGreaterThanOrEqual(
+				width < 1024 ? side.bottom : content.bottom,
+			);
+		}
+	}
+});
+
+test("each sidebar category takes one keyboard stop and opens its archive", async ({
+	page,
+}) => {
+	test.skip(!hasPosts, "No published post.");
+	await page.goto("/");
+	await waitForSwup(page);
+	const categories = page.locator("#categories");
+	const category = categories.getByRole("link").first();
+	await expect(category).toHaveAccessibleName(/.+ [0-9]+ 件の投稿/);
+	await expect(categories.locator("a button")).toHaveCount(0);
+	await category.focus();
+	await page.keyboard.press(tabKey(page));
+	expect(await category.evaluate((el) => el.matches(":focus-within"))).toBe(
+		false,
+	);
+	await page.keyboard.press(`Shift+${tabKey(page)}`);
+	await expect(category).toBeFocused();
+	await expect(category).toHaveCSS("outline-style", "solid");
+	const href = await category.getAttribute("href");
+	if (!href) throw new Error("Missing category URL");
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(href);
+	await expect(
+		page.getByRole("region", { name: "絞り込み条件" }),
+	).toBeVisible();
 });
 
 test("footer distinguishes the base theme, design inspiration and illustrator", async ({
@@ -3412,7 +3516,6 @@ test("banner and avatar use the prepared AVIF images and credit the artist", asy
 		.filter({ visible: true });
 	await expect(footerCredit).toHaveText("こでびる");
 	await expect(footerCredit).toHaveAttribute("rel", "noopener");
-	// フッターは PC 用とスマホ用の 2 つがあり、見えているのは片方だけ
 	await expect(page.locator(".footer").filter({ visible: true })).toContainText(
 		"Illustration: こでびる",
 	);

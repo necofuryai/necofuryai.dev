@@ -17,6 +17,7 @@ import Search from "./Search.svelte";
 const className = Astro.props.class;
 
 const locale = getLocale(Astro.url);
+const mainMenu = locale === "ja" ? "メインメニュー" : "Main menu";
 const presets = getLinkPresets(locale);
 const links = navBarConfig.links.map((item) => {
 	const link = typeof item === "number" ? presets[item] : item;
@@ -58,14 +59,14 @@ const displaySettingsIcons = {
                 {siteConfig.title}
             </div>
         </a>
-        <div class="hidden lg:flex">
+        <nav aria-label={mainMenu} class="hidden lg:flex">
             {links.map(({ name, icon, href, ...attrs }) => !icon && (
                 <a href={href} {...attrs} aria-label={name} class="btn-plain scale-animation rounded-lg h-11 font-bold px-3 xl:px-5 active:scale-95">
                     {name}
                     {attrs.target && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]" />}
                 </a>
             ))}
-        </div>
+        </nav>
         <div class="flex">
             <LanguageSwitch />
             <Search client:load locale={locale} icons={searchIcons} />
@@ -89,7 +90,7 @@ const displaySettingsIcons = {
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
         </div>
-        <NavMenuPanel links={links} />
+        <NavMenuPanel links={links} label={mainMenu} />
     </div>
 </div>
 
