@@ -2175,6 +2175,33 @@ test("about separates personal projects from employment and links only the publi
 	}
 });
 
+async function expectContributionLinks(section: Locator, locale: "ja" | "en") {
+	const entries = section.locator(":scope > ol > li");
+	for (const [project, path, label] of [
+		["Biome", "biomejs/biome/issues/11872", "Issue #11872"],
+		[
+			"mise",
+			"jdx/mise/pull/13424",
+			locale === "ja" ? "メンテナーの PR #13424" : "Maintainer’s PR #13424",
+		],
+		[
+			"Claude Code Action",
+			"anthropics/claude-code-action/pull/1259",
+			locale === "ja" ? "元の PR #1259" : "Original PR #1259",
+		],
+		[
+			"Claude Code Action",
+			"anthropics/claude-code-action/issues/1252",
+			"Issue #1252",
+		],
+	]) {
+		const entry = entries.filter({ hasText: project });
+		await expect(
+			entry.getByRole("link", { name: label, exact: true }),
+		).toHaveAttribute("href", `https://github.com/${path}`);
+	}
+}
+
 test("about lists open source contributions without dates or review history", async ({
 	page,
 }) => {
@@ -2228,12 +2255,7 @@ test("about lists open source contributions without dates or review history", as
 	}
 	const action = entries.filter({ hasText: "Claude Code Action" });
 	await expect(action).toContainText("another contributor’s fix");
-	await expect(
-		action.getByRole("link", { name: "Original fix #1259", exact: true }),
-	).toHaveAttribute(
-		"href",
-		"https://github.com/anthropics/claude-code-action/pull/1259",
-	);
+	await expectContributionLinks(section, "en");
 
 	await page.waitForLoadState("networkidle");
 	expect(githubApiRequests).toEqual([]);
@@ -3343,16 +3365,7 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	await expect(contributions.locator("[data-status]").first()).toHaveText(
 		"PR 作成済み",
 	);
-	for (const [path, label] of [
-		["biomejs/biome/issues/11872", "Issue #11872"],
-		["jdx/mise/pull/13424", "メンテナーの PR #13424"],
-		["anthropics/claude-code-action/pull/1259", "元の PR #1259"],
-		["anthropics/claude-code-action/issues/1252", "Issue #1252"],
-	]) {
-		await expect(
-			contributions.getByRole("link", { name: label, exact: true }),
-		).toHaveAttribute("href", `https://github.com/${path}`);
-	}
+	await expectContributionLinks(contributions, "ja");
 	const cloudflare = contributions.locator("ol > li").filter({
 		hasText: "Cloudflare Skills",
 	});
