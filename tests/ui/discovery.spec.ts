@@ -5,6 +5,7 @@ import type { Root } from "mdast";
 import sharp from "sharp";
 import { visit } from "unist-util-visit";
 import { parseMarkdown } from "../../scripts/markdown-source";
+import { PAGE_SIZE } from "../../src/constants/constants";
 import { renderFeedContent } from "../../src/utils/markdown/rss-content.mjs";
 import {
 	bits,
@@ -830,6 +831,7 @@ function readArticle(html: string) {
 				fallback: link.textContent?.includes("(Japanese only)"),
 			})),
 		},
+		licenseUrl: doc.querySelector(".license-container a")?.getAttribute("href"),
 		hasViewCount: !!doc.querySelector("#post-container [data-post-views]"),
 		text: body?.textContent?.trim(),
 		locale: doc.documentElement.lang,
@@ -915,6 +917,7 @@ for (const post of posts) {
 					shareUrl: fallback ? ja : href,
 					shareTitle: source.title,
 				},
+				licenseUrl: fallback ? ja : href,
 				hasViewCount: false,
 				locale,
 				title: source.title,
@@ -970,6 +973,11 @@ async function readSocialMetadata(page: Page, path: string) {
 				);
 			};
 			return {
+				title: head.querySelector("title")?.textContent,
+				canonical: Array.from(
+					head.querySelectorAll('link[rel="canonical"]'),
+					(link) => link.getAttribute("href"),
+				),
 				images: {
 					og: meta("og:image"),
 					twitter: meta("twitter:image"),
@@ -999,6 +1007,48 @@ async function readSocialMetadata(page: Page, path: string) {
 		await response.text(),
 	);
 }
+
+test("Bits and paginated post lists describe each page in the initial HTML", async ({
+	page,
+}) => {
+	const lastPage = Math.ceil(
+		posts.filter((post) => post.ja).length / PAGE_SIZE,
+	);
+	const descriptions = new Set<string>();
+	for (const locale of locales) {
+		const root = locale === "en" ? "/en/" : "/";
+		const paths = [root, `${root}bits/`];
+		for (let number = 2; number <= lastPage; number++)
+			paths.push(`${root}${number}/`);
+		for (const path of paths) {
+			const { title, canonical, article, jsonLd } = await readSocialMetadata(
+				page,
+				path,
+			);
+			const description = article.description[0];
+			expect(description, path).toMatch(/\S/);
+			expect(description, path).not.toBe(title);
+			expect(descriptions.has(description), path).toBe(false);
+			descriptions.add(description);
+			expect(canonical, path).toEqual([SITE_ORIGIN + path]);
+			expect(article, path).toMatchObject({
+				title: [title],
+				twitterTitle: [title],
+				description: [description],
+				ogDescription: [description],
+				twitterDescription: [description],
+			});
+			if (path === root) expect(jsonLd).toMatchObject([{ "@type": "WebSite" }]);
+			const number = path.match(/\/(\d+)\/$/)?.[1];
+			if (number) {
+				const label = locale === "en" ? `Page ${number}` : `${number}ページ目`;
+				expect(title, path).toContain(label);
+				expect(description, path).toContain(label);
+				expect(jsonLd, path).toEqual([]);
+			}
+		}
+	}
+});
 
 function publicCover(image: string) {
 	if (/^https?:\/\//.test(image)) return image;
@@ -1040,43 +1090,50 @@ for (const { kind, entries, urlFor } of [
 					alt,
 					twitterAlt: alt,
 				});
+				const canonical = post[locale] ? href : urlFor(post.slug, "ja").href;
+				const pageTitle = `${title} - necofuryai.dev`;
+				const description = article.description[0];
+				expect(description, pathname).toMatch(/\S/);
+				if (locale === "ja") originalDescription = description;
+				if (!post[locale])
+					expect(description, pathname).toBe(originalDescription);
+				expect(article, pathname).toEqual({
+					type: ["article"],
+					title: [pageTitle],
+					twitterTitle: [pageTitle],
+					url: [canonical],
+					twitterUrl: [canonical],
+					description: [description],
+					ogDescription: [description],
+					twitterDescription: [description],
+				});
+				const published = post.ja.published.toISOString();
 				expect(jsonLd, pathname).toMatchObject([
-					{ "@type": "BlogPosting", image },
-				]);
-				if (kind === "bit") {
-					const canonical = post[locale] ? href : bitUrl(post.slug, "ja").href;
-					const pageTitle = `${title} - necofuryai.dev`;
-					const description = article.description[0];
-					expect(description, pathname).toMatch(/\S/);
-					if (locale === "ja") originalDescription = description;
-					if (!post[locale])
-						expect(description, pathname).toBe(originalDescription);
-					expect(article, pathname).toEqual({
-						type: ["article"],
-						title: [pageTitle],
-						twitterTitle: [pageTitle],
-						url: [canonical],
-						twitterUrl: [canonical],
-						description: [description],
-						ogDescription: [description],
-						twitterDescription: [description],
-					});
-					expect(jsonLd, pathname).toMatchObject([
-						{
-							"@context": "https://schema.org",
-							url: canonical,
-							headline: title,
-							description,
-							inLanguage: source.lang,
-							datePublished: post.ja.published.toISOString(),
-							keywords: post.ja.tags.map((tag) => tag.trim()),
-							author: {
-								"@type": "Person",
-								"@id": `${SITE_ORIGIN}/about/#person`,
-								name: "necofuryai",
-							},
+					{
+						"@context": "https://schema.org",
+						"@type": "BlogPosting",
+						image,
+						url: canonical,
+						headline: title,
+						description,
+						inLanguage: source.lang,
+						datePublished: kind === "bit" ? published : published.slice(0, 10),
+						keywords:
+							kind === "bit"
+								? post.ja.tags.map((tag) => tag.trim())
+								: post.ja.tags,
+						author: {
+							"@type": "Person",
+							"@id": `${SITE_ORIGIN}/about/#person`,
+							name: "necofuryai",
 						},
-					]);
+					},
+				]);
+				if (kind === "post") {
+					const updated = source.updated?.toISOString().slice(0, 10);
+					expect(jsonLd[0].dateModified, pathname).toBe(
+						updated && updated > published.slice(0, 10) ? updated : undefined,
+					);
 				}
 				if (locale === "ja") originalImage = image;
 				if (!post[locale]) {

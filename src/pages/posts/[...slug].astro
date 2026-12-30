@@ -16,13 +16,13 @@ import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getPostPaths } from "@utils/content-utils";
+import { postDates } from "@utils/date-utils";
 import { seriesNeighbors } from "@utils/post-series";
 import { getPostCard } from "@utils/seo/post-card";
 import { author } from "@utils/seo/structured-data";
 import { getPostUrlBySlug, resolveOgImageUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { licenseConfig, siteConfig } from "@/config";
-import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export const getStaticPaths = () => getPostPaths("ja");
 
@@ -33,19 +33,22 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
 const fallback = locale === "en" && !entry.hasEnglish;
 const language = entry.data.lang.replace("_", "-");
+const permalink = new URL(getPostUrlBySlug(entry.slug, fallback ? "ja" : locale), Astro.site);
+const description = entry.data.description.trim() || remarkPluginFrontmatter.excerpt?.trim() || entry.data.title;
 const image = getPostCard(entry, siteConfig.title)?.image ?? entry.data.image;
 const jsonLd = {
 	"@type": "BlogPosting",
 	headline: entry.data.title,
-	description: entry.data.description || entry.data.title,
+	description,
+	url: permalink.href,
 	keywords: entry.data.tags,
 	author,
-	datePublished: formatDateToYYYYMMDD(entry.data.published),
+	...postDates(entry.data.published, entry.data.updated),
 	inLanguage: language,
 	image: resolveOgImageUrl(image, Astro.site),
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}
     hasKatex={remarkPluginFrontmatter.hasKatex}>
     <JsonLd slot="head" data={jsonLd} />
     {fallback && <p class="card-base mb-4 px-6 py-4">This post is currently available in Japanese only.</p>}
@@ -118,9 +121,9 @@ const jsonLd = {
 
             {neighbors && <SeriesPager previous={neighbors.previous} next={neighbors.next} />}
 
-            {licenseConfig.enable && <License title={entry.data.title} lang={language} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation" />}
+            {licenseConfig.enable && <License permalink={permalink} title={entry.data.title} lang={language} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation" />}
 
-            {!entry.data.draft && <PostActions entry={entry} />}
+            {!entry.data.draft && <PostActions entry={entry} permalink={permalink} />}
 
         </div>
     </div>

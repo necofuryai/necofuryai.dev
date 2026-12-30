@@ -1754,6 +1754,12 @@ test("post page renders a single title, links its author and emits no empty hash
 	await expect(page.locator("#post-container h1")).toHaveText(
 		firstPost?.ja?.title ?? "",
 	);
+	const permalink = page.locator(".license-container a").first();
+	await expect(permalink).toContainText(firstPost?.ja?.title ?? "");
+	await expect(permalink).toHaveAttribute(
+		"href",
+		new URL(articlePath, SITE_ORIGIN).href,
+	);
 	const author = page.locator('.license-container a[rel~="author"]');
 	await expect(author).toHaveAttribute("href", "/about/");
 	await expect(author).toContainText(AUTHOR.name);

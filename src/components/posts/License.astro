@@ -8,24 +8,22 @@ import { localizedPath } from "../../utils/url-utils";
 
 interface Props {
 	title: string;
+	permalink: URL;
 	lang: string;
 	pubDate: Date;
 	class: string;
 }
 
 const locale = getLocale(Astro.url);
-const { title, pubDate } = Astro.props;
+const { title, pubDate, permalink } = Astro.props;
 const className = Astro.props.class;
 const profileConf = profileConfig;
 const licenseConf = licenseConfig;
-const postUrl = decodeURIComponent(Astro.url.toString());
 ---
 <div class={`relative transition overflow-hidden bg-[var(--license-block-bg)] py-5 px-6 ${className}`}>
-    <div lang={Astro.props.lang} class="transition font-bold text-black/75 dark:text-white/75">
-        {title}
-    </div>
-    <a href={postUrl} class="link text-[var(--primary-text)]">
-        {postUrl}
+    <a href={permalink.href} class="link block w-fit max-w-full text-[var(--primary-text)] [overflow-wrap:anywhere]">
+        <span lang={Astro.props.lang} class="block font-bold text-black/75 dark:text-white/75">{title}</span>
+        <span>{decodeURI(permalink.href)}</span>
     </a>
     <div class="flex flex-wrap gap-x-6 gap-y-2 mt-2">
         <div>

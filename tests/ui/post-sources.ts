@@ -10,6 +10,7 @@ type Source = {
 	title: string;
 	image: string;
 	published: Date;
+	updated?: Date;
 	lang: string;
 	pinned: boolean;
 	tags: string[];
@@ -57,6 +58,7 @@ export function readPostSources(
 			title: frontmatter.title,
 			image: frontmatter.image ?? "",
 			published: frontmatter.published,
+			updated: frontmatter.updated,
 			pinned: frontmatter.pinned === true,
 			tags: frontmatter.tags ?? [],
 			category: frontmatter.category ?? null,
