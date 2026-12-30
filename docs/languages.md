@@ -11,6 +11,8 @@ The default language is Japanese. English pages use the same paths prefixed with
 
 The original controls the publication date, tags, category and series membership. These shared values keep archive filters, pagination and series order aligned. The promotion disclosure applies to the translation if either file sets `promotion: true`.
 
+The displayed manuscript supplies the description and optional `updated` date. If the description is blank, the page uses the first paragraph or, when no paragraph exists, the title. The byline and `BlogPosting` data include the update only when its calendar date is later than the original publication date.
+
 A missing or draft original hides both versions in production. Until an English translation is published, the English route labels the article as Japanese only, displays the original, and points its canonical URL to the Japanese page. Only translated pairs have alternate language links in the page head. English search excludes fallback pages.
 
 The [post footer](../src/components/posts/PostActions.astro) shows the language and file path of the displayed manuscript and links to its GitHub editor. On an English fallback page, the controls stay in English and point to the Japanese manuscript and canonical URL.

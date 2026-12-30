@@ -10,9 +10,13 @@ import { compareBitOrder } from "@utils/bits/bit-filters";
 import { reactionIcons } from "@utils/bits/bit-reaction-icons";
 import { getSortedBits } from "@utils/content-utils";
 import { Icon } from "astro-icon/components";
+import { profileConfig } from "@/config";
 
 const locale = getLocale(Astro.url);
 const text = bitText[locale];
+const description = locale === "ja"
+	? `Bits は、${profileConfig.name}（${profileConfig.alternateName}）が開発中の気づきや技術メモを短い投稿やスレッドで残す場所です。`
+	: `Short posts and threads by ${profileConfig.name} with technical notes and observations from everyday software development.`;
 const chronological = await getSortedBits(locale);
 const latest = chronological.find(entry => !entry.data.draft);
 // Share the render result with BitCard. Even collapsed parts need the
@@ -24,7 +28,7 @@ bits.sort((a, b) => compareBitOrder(a.entry.data, b.entry.data, "newest"));
 const hasKatex = bits.some(({ rendered }) => rendered.remarkPluginFrontmatter.hasKatex);
 ---
 
-<MainGridLayout title={text.title} hasKatex={hasKatex}>
+<MainGridLayout title={text.title} description={description} hasKatex={hasKatex}>
 	<ContentTabs active="bits" />
 	<BitFilters client:load locale={locale} icons={reactionIcons}>
 		{bits.length ? bits.map(({ entry, dateOrder, rendered }) => (

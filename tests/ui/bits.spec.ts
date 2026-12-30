@@ -11,10 +11,14 @@ test("the content links switch between posts and Bits without replacing the docu
 	await page.evaluate(() =>
 		document.documentElement.setAttribute("data-bits-test", ""),
 	);
+	const description = page.locator('meta[name="description"]');
+	const homeDescription = await description.getAttribute("content");
+	if (!homeDescription) throw new Error("Missing home description");
 	const tabs = page.locator("main .content-tabs");
 	await expect(tabs.locator("[aria-current]")).toHaveText("記事");
 	await tabs.getByRole("link", { name: "Bits" }).click();
 	await expect(page).toHaveURL("/bits/");
+	await expect(description).toHaveAttribute("content", /短い|短文/);
 	await expect(tabs.locator("[aria-current]")).toHaveText("Bits");
 	await expect(page.locator("main h1").first()).toHaveText(
 		"あたらしいインターネッツ",
@@ -28,6 +32,7 @@ test("the content links switch between posts and Bits without replacing the docu
 	await tabs.getByRole("link", { name: "記事" }).click();
 	await expect(page).toHaveURL("/");
 	await expect(tabs.locator("[aria-current]")).toHaveText("記事");
+	await expect(description).toHaveAttribute("content", homeDescription);
 	await expect(page.locator("html")).toHaveAttribute("data-bits-test", "");
 });
 

@@ -2,7 +2,7 @@
 import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import { getPostViews } from "@utils/content-utils";
-import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { postDates } from "@utils/date-utils";
 import { viewCount, viewPeriod } from "@utils/post-discovery";
 import { getCategoryUrl, getTagUrl } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
@@ -28,6 +28,7 @@ const {
 	hideUpdateDate = false,
 } = Astro.props;
 const className = Astro.props.class;
+const { datePublished, dateModified } = postDates(published, updated);
 const categoryName = category || i18n(I18nKey.uncategorized, locale);
 const report = await getPostViews();
 const views = report?.counts.get(slug);
@@ -40,17 +41,17 @@ const views = report?.counts.get(slug);
         >
             <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl"></Icon>
         </div>
-        <span class="text-sm font-medium">{formatDateToYYYYMMDD(published)}</span>
+        <time class="text-sm font-medium" datetime={datePublished}>{datePublished}</time>
     </div>
 
     <!-- update date -->
-    {!hideUpdateDate && updated && updated.getTime() !== published.getTime() && (
+    {!hideUpdateDate && dateModified && (
         <div class="flex items-center">
             <div class="meta-icon"
             >
                 <Icon name="material-symbols:edit-calendar-outline-rounded" class="text-xl" />
             </div>
-            <span class="text-sm font-medium">{formatDateToYYYYMMDD(updated)}</span>
+            <time class="text-sm font-medium" datetime={dateModified}>{dateModified}</time>
         </div>
     )}
 
