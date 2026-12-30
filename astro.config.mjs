@@ -276,6 +276,14 @@ export default defineConfig({
 		}),
 	},
 	vite: {
+		build: {
+			// Keep small Fontsource subsets out of CSS so unicode-range can
+			// defer their download. Leave other assets to Vite's default.
+			assetsInlineLimit(filePath) {
+				if (/[/\\]@fontsource(?:-variable)?[/\\].*\.woff2?$/i.test(filePath))
+					return false;
+			},
+		},
 		// One value for every prerendered page, including both locales.
 		define: { "import.meta.env.SITE_BUILD_ID": JSON.stringify(randomUUID()) },
 		// Astro's build default ("error") also quiets vite-plugin-svelte.
