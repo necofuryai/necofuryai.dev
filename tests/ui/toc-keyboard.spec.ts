@@ -20,7 +20,9 @@ async function showContents(page: Page) {
 			behavior: "instant",
 		}),
 	);
-	await expect(page.locator("#toc-wrapper")).toHaveCSS("opacity", "1");
+	const toc = page.locator("#toc-wrapper");
+	await expect(toc).toHaveJSProperty("inert", false);
+	await expect(toc).toHaveCSS("opacity", "1");
 }
 
 test("Home from a wide TOC link keeps keyboard focus visible in the article", async ({
@@ -70,8 +72,22 @@ test("Swup keeps the wide TOC inert through the transition and until the banner 
 	expect(inertDuringVisit).toBe(true);
 	await expect(toc).not.toHaveClass(/toc-not-ready/);
 	await expect(toc).toHaveAttribute("inert");
+	// Swup's smooth scroll to About can outlast the page transition.
+	// If Back interrupts it, it can pull the article back under the banner.
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 
+	// History navigation can replace #toc before Swup restores scroll and focus.
+	const visit = await page.evaluateHandle(() => ({
+		ended: new Promise<void>((resolve) =>
+			document.addEventListener("swup:visit:end", () => resolve(), {
+				once: true,
+			}),
+		),
+	}));
 	await page.goBack();
+	await visit.evaluate(({ ended }) => ended);
+	await visit.dispose();
+	await expect(page).toHaveURL(articlePath);
 	const link = page.locator("#toc a").first();
 	await expect(link).toBeAttached();
 	await expect(toc).not.toHaveClass(/toc-not-ready/);
