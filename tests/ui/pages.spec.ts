@@ -2355,6 +2355,34 @@ test("profile, footer and article metadata use the readable secondary color", as
 	await checkTheme();
 });
 
+test("Roboto and JetBrains Mono fetch extended subsets on demand", async ({
+	page,
+}) => {
+	const subsets: string[] = [];
+	page.on("request", (request) => {
+		const path = new URL(request.url()).pathname;
+		if (/\/(roboto-greek-ext|jetbrains-mono-cyrillic-ext)-/.test(path)) {
+			subsets.push(path);
+		}
+	});
+	await page.goto("/about/");
+	await page.evaluate(() => document.fonts.ready);
+	expect(subsets).toEqual([]);
+
+	// Greek Extended (U+1F00) and Cyrillic Extended (U+04D8).
+	for (const [font, text, name] of [
+		["16px Roboto", "ἀ", "roboto-greek-ext"],
+		['16px "JetBrains Mono Variable"', "Ә", "jetbrains-mono-cyrillic-ext"],
+	]) {
+		const loaded = await page.evaluate(
+			async ([font, text]) => (await document.fonts.load(font, text)).length,
+			[font, text],
+		);
+		expect(loaded, font).toBeGreaterThan(0);
+		expect(subsets).toContainEqual(expect.stringContaining(`/_astro/${name}-`));
+	}
+});
+
 test("links use the readable --primary-text color in both themes", async ({
 	page,
 }) => {
