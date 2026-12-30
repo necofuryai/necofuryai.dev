@@ -45,7 +45,7 @@ export const openSourceContributions = [
 				ja: { before: "", after: " でリリースされました。" },
 				en: { before: "Released in ", after: "." },
 			},
-			version: "1.0.3",
+			version: "v1.0.3",
 			url: "https://github.com/cloudflare/skills/pull/254",
 		},
 		summary: {
@@ -66,7 +66,7 @@ export const openSourceContributions = [
 				ja: { before: "", after: " でリリースされました。" },
 				en: { before: "Released in ", after: "." },
 			},
-			version: "2.6.12",
+			version: "v2.6.12",
 			url: "https://github.com/biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12",
 		},
 		summary: {
