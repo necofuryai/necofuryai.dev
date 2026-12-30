@@ -11,7 +11,7 @@ export const personalProjects = [
 		title: "depatrol",
 		url: "https://github.com/necofuryai/depatrol",
 		description: {
-			ja: "複数の GitHub リポジトリで Dependabot による依存パッケージの更新状況を調べるコマンドラインツールです。更新対象から漏れたパッケージや更新が滞っている理由を示し、マージした修正が反映されたかを確認します。",
+			ja: "複数の GitHub リポジトリを横断して、Dependabot による依存パッケージの更新状況を調べる CLI です。更新対象から漏れたパッケージや、更新が滞っている理由を表示します。PR のマージ後に変更が反映されたかどうかも確認できます。",
 			en: "A command-line tool that checks whether Dependabot is keeping dependencies up to date across GitHub repositories. It flags gaps in coverage, explains why updates stall, and checks whether merged fixes took effect.",
 		},
 		technologies: ["Go", "GitHub API", "Dependabot"],

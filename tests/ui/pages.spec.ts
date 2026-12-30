@@ -3324,7 +3324,7 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	await expect(page.locator("main h2")).toHaveText([
 		"職歴",
 		"個人開発",
-		"オープンソースへの貢献",
+		"OSS 活動",
 	]);
 	await expect(page.locator("main")).toContainText(
 		"ソフトウェアエンジニアの necofuryai（ねこふりゃい）です。",
@@ -3336,15 +3336,23 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 	await expect(page.getByRole("region", { name: "個人開発" })).toContainText(
 		"iOS 向けタスク管理アプリ",
 	);
-	const contributions = page.getByRole("region", {
-		name: "オープンソースへの貢献",
-	});
+	const contributions = page.getByRole("region", { name: "OSS 活動" });
 	await expect(contributions.locator("h3")).toHaveText(
 		openSourceContributions.map((item) => item.title.ja),
 	);
 	await expect(contributions.locator("[data-status]").first()).toHaveText(
-		"提出済み",
+		"PR 作成済み",
 	);
+	for (const [path, label] of [
+		["biomejs/biome/issues/11872", "Issue #11872"],
+		["jdx/mise/pull/13424", "メンテナーの PR #13424"],
+		["anthropics/claude-code-action/pull/1259", "元の PR #1259"],
+		["anthropics/claude-code-action/issues/1252", "Issue #1252"],
+	]) {
+		await expect(
+			contributions.getByRole("link", { name: label, exact: true }),
+		).toHaveAttribute("href", `https://github.com/${path}`);
+	}
 	const cloudflare = contributions.locator("ol > li").filter({
 		hasText: "Cloudflare Skills",
 	});

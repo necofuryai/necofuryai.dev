@@ -10,7 +10,7 @@ interface Props {
 const LABELS = {
 	released: { ja: "リリース済み", en: "Released" },
 	merged: { ja: "マージ済み", en: "Merged" },
-	submitted: { ja: "提出済み", en: "Submitted" },
+	submitted: { ja: "PR 作成済み", en: "Submitted" },
 } satisfies Record<Props["state"], Record<Locale, string>>;
 
 const { state, locale } = Astro.props;

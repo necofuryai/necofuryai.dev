@@ -11,11 +11,11 @@ export const experienceItems = [
 	{
 		startYear: 2026,
 		title: {
-			ja: "法人向けサポートシステムのソフトウェアエンジニア",
+			ja: "ソフトウェアエンジニア（法人向けサポートシステム）",
 			en: "Software Engineer, B2B Support Systems",
 		},
 		description: {
-			ja: "法人のお客様と社内の担当者が問い合わせの対応状況を共有・管理するチケットシステムを開発しています。バックエンドには TypeScript と Hono、フロントエンドには Next.js を使っています。",
+			ja: "法人のお客様と社内の担当者が、問い合わせの対応状況を共有できるチケット管理システムを開発しています。バックエンドには TypeScript と Hono、フロントエンドには Next.js を使っています。",
 			en: "I work on a ticketing system that our business customers and internal teams use to track and manage inquiries. We use TypeScript and Hono on the backend and Next.js on the frontend.",
 		},
 	},
@@ -27,7 +27,7 @@ export const experienceItems = [
 			en: "Cloud Infrastructure & CI/CD Lead",
 		},
 		description: {
-			ja: "社内向け Web アプリケーションのクラウドインフラと CI/CD の整備を主導しました。既存の AWS リソースを Terraform の管理下に移し、キーレス認証、自動ロールバック、監視を導入しました。運用手順書も作成しました。",
+			ja: "社内向け Web アプリケーションのクラウドインフラと CI/CD の整備を主導しました。既存の AWS リソースを Terraform で管理できるようにし、キーレス認証、自動ロールバック、監視を導入しました。運用手順書も作成しました。",
 			en: "I led cloud infrastructure and CI/CD for an internal web application. I brought existing AWS resources under Terraform management and introduced keyless authentication, automated rollbacks, monitoring, and operational runbooks.",
 		},
 	},
@@ -63,7 +63,7 @@ export const experienceItems = [
 			en: "Security Operations",
 		},
 		description: {
-			ja: "セキュリティ監視基盤を運用し、定期的な保守作業を Ansible で自動化しました。ログの収集元を追加する手順や、監視基盤をアップグレードする手順も改善しました。",
+			ja: "セキュリティ監視基盤を運用し、定期メンテナンスを Ansible で自動化しました。ログ収集元の追加や監視基盤のアップグレードに伴う作業手順も改善しました。",
 			en: "I operated a security monitoring platform, automated routine maintenance with Ansible, and improved the procedures for adding log sources and upgrading the platform.",
 		},
 	},
@@ -75,7 +75,7 @@ export const experienceItems = [
 			en: "Enterprise Systems & Automation",
 		},
 		description: {
-			ja: "オープンソースソフトウェアを社内向けにカスタマイズし、定型業務を自動化しました。その後は、安全にファイルを転送するサービスの開発・運用を主導しました。人手による確認を減らすため、承認と検知の仕組みを見直しました。",
+			ja: "OSS を社内向けにカスタマイズし、定型業務を自動化しました。その後は、セキュアなファイル転送サービスの開発・運用を主導しました。手作業での確認を減らすため、承認と検知の仕組みを見直しました。",
 			en: "I customized open source software for internal use and automated routine tasks. I later led development and operations for a secure file transfer service, redesigning approval and detection workflows to reduce manual reviews.",
 		},
 	},
