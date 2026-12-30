@@ -22,7 +22,7 @@ const { Content, remarkPluginFrontmatter } = await render(aboutPost);
 const authorName = `${author.name} (${author.alternateName})`;
 const description =
 	locale === "ja"
-		? `ソフトウェアエンジニア ${author.name}（${author.alternateName}）のプロフィールです。Web アプリケーションの開発やクラウドインフラの構築・運用、個人で開発したモバイルアプリや開発者向けツール、オープンソースへの貢献を紹介します。`
+		? `ソフトウェアエンジニア ${author.name}（${author.alternateName}）のプロフィールです。バックエンド開発やクラウドインフラの構築・運用の経験、個人で開発したモバイルアプリや開発者向けツール、OSS 活動を紹介します。`
 		: `About ${authorName}, a software engineer building web applications, cloud infrastructure, mobile apps, and open source developer tools.`;
 const profilePage = {
 	"@type": "ProfilePage",
