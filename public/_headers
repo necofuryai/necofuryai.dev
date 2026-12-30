@@ -19,9 +19,19 @@
 # 許容する方針を HTTP レスポンスヘッダーでも表明する (robots.txt 側と一致させる)。
 # robots.txt を事前に読まない個別ページ取得エージェント向けであり、将来 Pro プラン
 # 以上で Markdown for Agents を有効化した場合にもオリジンの値がそのまま引き継がれる。
+#
+# サイトをフレーム内に表示させず、base 要素による URL の変更、プラグインの
+# 埋め込み、フォーム送信を禁止する。Bits は fetch で送信する。
+# 検索やアクセス解析に必要なスクリプトと外部メディアの配信元は制限しない。
+# Worker が生成する Bits API の応答には worker/index.ts で設定する。
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Signal: search=yes, ai-input=yes, ai-train=yes
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 # キャッシュ期間。Workers Static Assets のデフォルトは全アセット一律の
 # `public, max-age=0, must-revalidate` で、ファイル名にハッシュを持つビルド成果物まで

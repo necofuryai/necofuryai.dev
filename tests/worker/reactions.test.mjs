@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { get } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,9 +26,16 @@ let origin;
 
 before(async () => {
 	// A dedicated site leaves the author's manuscripts and local database alone.
-	for (const dir of ["api/bits", "bits", "en"]) {
+	for (const dir of ["api/bits", "bits", "en", "_astro", "pagefind"]) {
 		mkdirSync(join(assets, dir), { recursive: true });
 	}
+	copyFileSync(
+		new URL("../../public/_headers", import.meta.url),
+		join(assets, "_headers"),
+	);
+	writeFileSync(join(assets, "_astro/site.css"), "body {}");
+	writeFileSync(join(assets, "_astro/site.js"), "export {}");
+	writeFileSync(join(assets, "pagefind/pagefind.js"), "export {}");
 	writeFileSync(join(assets, "bits/index.html"), "Bits");
 	writeFileSync(join(assets, "404.html"), "Japanese 404");
 	writeFileSync(join(assets, "en/404.html"), "English 404");
@@ -63,6 +76,33 @@ after(async () => {
 	}
 });
 
+const assetPolicy =
+	"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
+const apiPolicy =
+	"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+
+function assertSecurityHeaders(response, policy) {
+	const { headers, url } = response;
+	assert.equal(headers.get("X-Content-Type-Options"), "nosniff", url);
+	assert.equal(headers.get("X-Frame-Options"), "DENY", url);
+	assert.equal(headers.get("Content-Security-Policy"), policy, url);
+	assert.equal(
+		headers.get("Referrer-Policy"),
+		"strict-origin-when-cross-origin",
+		url,
+	);
+	assert.equal(
+		headers.get("Permissions-Policy"),
+		"camera=(), microphone=(), geolocation=()",
+		url,
+	);
+	assert.equal(
+		headers.get("Strict-Transport-Security"),
+		"max-age=31536000; includeSubDomains",
+		url,
+	);
+}
+
 async function call(
 	path,
 	{ method = "GET", cookie, status = 200, headers, body } = {},
@@ -81,10 +121,7 @@ async function call(
 	assert.match(response.headers.get("content-type"), /^application\/json/);
 	assert.match(response.headers.get("cache-control"), /private, no-store/);
 	assert.equal(response.headers.get("access-control-allow-origin"), null);
-	assert.match(
-		response.headers.get("strict-transport-security"),
-		/includeSubDomains/,
-	);
+	assertSecurityHeaders(response, apiPolicy);
 	const set = response.headers.get("set-cookie");
 	if (status !== 428) assert.ok(!set);
 	return { data: await response.json(), set, headers: response.headers };
@@ -97,16 +134,36 @@ test("the Worker preserves asset redirects and both 404 pages", async () => {
 		new URL(redirect.headers.get("location"), origin).pathname,
 		"/bits/",
 	);
-	assert.equal(await (await fetch(`${origin}/bits/`)).text(), "Bits");
-	for (const [path, body] of [
-		["/missing/", "Japanese 404"],
-		["/en/missing/", "English 404"],
+	for (const [path, status, body] of [
+		["/bits/", 200, "Bits"],
+		["/missing/", 404, "Japanese 404"],
+		["/en/missing/", 404, "English 404"],
 	]) {
 		const response = await fetch(origin + path);
-		assert.equal(response.status, 404);
+		assert.equal(response.status, status);
+		assertSecurityHeaders(response, assetPolicy);
 		assert.equal(await response.text(), body);
 	}
 	await call("/api/bits/catalog.json", { status: 404 });
+});
+
+test("scripts and styles keep their MIME types and cache rules with nosniff", async () => {
+	for (const [path, mime] of [
+		["/_astro/site.js", /^(?:application|text)\/javascript\b/],
+		["/_astro/site.css", /^text\/css\b/],
+		["/pagefind/pagefind.js", /^(?:application|text)\/javascript\b/],
+	]) {
+		const response = await fetch(origin + path, { method: "HEAD" });
+		assert.equal(response.status, 200, path);
+		assertSecurityHeaders(response, assetPolicy);
+		assert.match(response.headers.get("Content-Type"), mime, path);
+		const cache = response.headers.get("Cache-Control") ?? "";
+		assert.equal(
+			cache.includes("immutable"),
+			path.startsWith("/_astro/"),
+			path,
+		);
+	}
 });
 
 test("Bits API routes take precedence over static assets on navigations and HEAD probes", async () => {
@@ -131,6 +188,7 @@ test("Bits API routes take precedence over static assets on navigations and HEAD
 		redirect: "manual",
 	});
 	assert.equal(head.status, 200);
+	assertSecurityHeaders(head, apiPolicy);
 	assert.match(head.headers.get("content-type"), /^application\/json/);
 	assert.equal(head.headers.get("cache-control"), "private, no-store");
 	assert.equal(head.headers.has("set-cookie"), false);
