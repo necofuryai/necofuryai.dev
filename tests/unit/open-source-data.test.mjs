@@ -36,10 +36,12 @@ test("related links reject invalid GitHub issue and PR targets", () => {
 	}
 });
 
-test("contributions link to numbered GitHub items and related labels match their targets", () => {
+test("related links stay in the contribution repository and match their labels", () => {
 	for (const item of openSourceContributions) {
 		assert.match(item.url, githubItem);
+		const repo = new URL("../", item.url).href;
 		for (const link of item.related ?? []) {
+			assert.ok(link.url.startsWith(repo), link.url);
 			const { origin, pathname } = new URL(link.url);
 			const path = pathname.replace(/\/$/, "");
 			assert.match(origin + path, githubItem);
