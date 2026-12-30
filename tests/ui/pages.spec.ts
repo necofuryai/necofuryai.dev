@@ -2178,6 +2178,8 @@ test("about separates personal projects from employment and links only the publi
 async function expectContributionLinks(section: Locator, locale: "ja" | "en") {
 	const entries = section.locator(":scope > ol > li");
 	for (const [project, path, label] of [
+		["Cloudflare Skills", "cloudflare/skills/pull/254", "v1.0.3"],
+		["Biome", "biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12", "v2.6.12"],
 		["Biome", "biomejs/biome/issues/11872", "Issue #11872"],
 		[
 			"mise",
@@ -3370,9 +3372,6 @@ test("Japanese About and the shared UI stay Japanese across Swup visits", async 
 		hasText: "Cloudflare Skills",
 	});
 	await expect(cloudflare.locator("[data-status]")).toHaveText("リリース済み");
-	await expect(
-		cloudflare.getByRole("link", { name: "1.0.3", exact: true }),
-	).toHaveAttribute("href", "https://github.com/cloudflare/skills/pull/254");
 	await expect(
 		page.locator('.language-switch:visible a[hreflang="en"]'),
 	).toHaveAttribute("href", "/en/about/");
