@@ -13,6 +13,29 @@ export interface OpenSourceContribution {
 	related?: { label: Record<Locale, string>; url: string }[];
 }
 
+export function relatedGitHubLink(
+	url: string,
+	prefix?: Record<Locale, string>,
+) {
+	const { origin, pathname } = new URL(url);
+	const match = /^\/[\w.-]+\/[\w.-]+\/(issues|pull)\/([1-9]\d*)\/?$/.exec(
+		pathname,
+	);
+	if (origin !== "https://github.com" || !match) {
+		throw new Error(`Expected a GitHub issue or pull request URL: ${url}`);
+	}
+
+	const [, kind, number] = match;
+	const reference = `${kind === "issues" ? "Issue" : "PR"} #${number}`;
+	return {
+		url,
+		label: {
+			ja: prefix ? `${prefix.ja} ${reference}` : reference,
+			en: prefix ? `${prefix.en} ${reference}` : reference,
+		},
+	};
+}
+
 export const openSourceContributions = [
 	{
 		project: "Zed extensions",
@@ -61,13 +84,7 @@ export const openSourceContributions = [
 			en: "I reported and fixed a bug in Biome’s useAnchorContent rule for Astro, Vue, and Svelte. The rule now counts custom components with explicit closing tags as link content. Since Astro’s Image component ignores its children, the rule checks attributes such as alt for an accessible name.",
 		},
 		related: [
-			{
-				label: {
-					ja: "Issue #11872",
-					en: "Issue #11872",
-				},
-				url: "https://github.com/biomejs/biome/issues/11872",
-			},
+			relatedGitHubLink("https://github.com/biomejs/biome/issues/11872"),
 		],
 	},
 	{
@@ -87,13 +104,10 @@ export const openSourceContributions = [
 			en: "I documented a case where files disappeared from an installed tool, helping the maintainer trace the cause to cache pruning that followed symlinks outside the cache. I also identified a second bug where manual pruning ignored the setting intended to disable it.",
 		},
 		related: [
-			{
-				label: {
-					ja: "メンテナーの PR #13424",
-					en: "Maintainer’s PR #13424",
-				},
-				url: "https://github.com/jdx/mise/pull/13424",
-			},
+			relatedGitHubLink("https://github.com/jdx/mise/pull/13424", {
+				ja: "メンテナーの",
+				en: "Maintainer’s",
+			}),
 		],
 	},
 	{
@@ -113,20 +127,16 @@ export const openSourceContributions = [
 			en: "I picked up another contributor’s fix for repeated cache save failures, rebased it onto the main branch, and verified that it eliminated the retries. I also documented a related failure in workflows triggered by workflow_run.",
 		},
 		related: [
-			{
-				label: {
-					ja: "元の PR #1259",
-					en: "Original PR #1259",
+			relatedGitHubLink(
+				"https://github.com/anthropics/claude-code-action/pull/1259",
+				{
+					ja: "元の",
+					en: "Original",
 				},
-				url: "https://github.com/anthropics/claude-code-action/pull/1259",
-			},
-			{
-				label: {
-					ja: "Issue #1252",
-					en: "Issue #1252",
-				},
-				url: "https://github.com/anthropics/claude-code-action/issues/1252",
-			},
+			),
+			relatedGitHubLink(
+				"https://github.com/anthropics/claude-code-action/issues/1252",
+			),
 		],
 	},
 ] satisfies OpenSourceContribution[];
