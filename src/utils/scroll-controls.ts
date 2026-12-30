@@ -12,6 +12,21 @@ function scrollTop() {
 	return Math.max(document.body.scrollTop, document.documentElement.scrollTop);
 }
 
+// Scrolling and Swup can hide the wide TOC independently. Keep it out of
+// the Tab order until both the banner and the page transition are gone.
+export function setTocHidden(
+	reason: "toc-hide" | "toc-not-ready",
+	hidden: boolean,
+) {
+	const toc = document.getElementById("toc-wrapper");
+	if (!toc || toc.classList.contains(reason) === hidden) return;
+	if (hidden && toc.contains(document.activeElement)) {
+		document.getElementById("swup-container")?.focus({ preventScroll: true });
+	}
+	toc.classList.toggle(reason, hidden);
+	toc.inert = toc.matches(".toc-hide, .toc-not-ready");
+}
+
 // The homepage banner shrinks as soon as a visit starts. Hide the navbar
 // before it can overlap the incoming content.
 export function prepareNavbarForVisit() {
@@ -28,7 +43,6 @@ export function prepareNavbarForVisit() {
 
 export function initScrollControls() {
 	const backToTop = document.getElementById("back-to-top-btn");
-	const toc = document.getElementById("toc-wrapper");
 	const navbar = document.getElementById("navbar-wrapper");
 	const banner = document.getElementById("banner");
 
@@ -37,7 +51,7 @@ export function initScrollControls() {
 		const pastBanner = top > (window.innerHeight * BANNER_HEIGHT) / 100;
 		backToTop?.classList.toggle("hide", !pastBanner);
 		if (!banner) return;
-		toc?.classList.toggle("toc-hide", !pastBanner);
+		setTocHidden("toc-hide", !pastBanner);
 		const wideHome =
 			window.innerWidth >= 1024 &&
 			document.body.classList.contains("lg:is-home");

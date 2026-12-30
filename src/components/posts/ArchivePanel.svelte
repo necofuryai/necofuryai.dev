@@ -125,7 +125,6 @@ onMount(() => {
                 {const fallback = $derived(locale === "en" && !post.hasEnglish)}
                 <a
                         href={getPostUrlBySlug(post.slug, locale)}
-                        aria-label={fallback ? `${post.data.title} (Japanese only)` : post.data.title}
                         class="group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
                 >
                     <div class="flex flex-row justify-start items-center h-full">

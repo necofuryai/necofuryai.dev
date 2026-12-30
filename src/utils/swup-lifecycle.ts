@@ -1,14 +1,12 @@
 import type { Swup } from "@swup/astro/client";
-import { prepareNavbarForVisit } from "./scroll-controls";
+import { prepareNavbarForVisit, setTocHidden } from "./scroll-controls";
 import { localizedPath, pathsEqual, url } from "./url-utils";
 
 function setTransitionLayout(active: boolean) {
 	document
 		.getElementById("page-height-extend")
 		?.classList.toggle("hidden", !active);
-	document
-		.getElementById("toc-wrapper")
-		?.classList.toggle("toc-not-ready", active);
+	setTocHidden("toc-not-ready", active);
 }
 
 // Import the binding code and its styles only when this visit has zoomable

@@ -11,7 +11,7 @@
         animation: 300ms fade-in-up forwards;
     }
 
-    #toc-inner-wrapper {
+    #toc-inner-wrapper:not(:focus-within) {
         scroll-behavior: smooth;
     }
 }

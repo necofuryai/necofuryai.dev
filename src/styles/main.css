@@ -81,8 +81,14 @@
         @apply opacity-0 pointer-events-none
     }
 
-    #toc-inner-wrapper {
+    /* Tab can scroll a focused link right up to the edge of the list. */
+    #toc-inner-wrapper:not(:focus-within) {
         mask-image: linear-gradient(to bottom, transparent 0%, black 2rem, black calc(100% - 2rem), transparent 100%);
+    }
+
+    #toc-inner-wrapper a:focus-visible {
+        outline: 2px solid var(--primary-text);
+        outline-offset: -2px;
     }
 
     .hide-scrollbar {

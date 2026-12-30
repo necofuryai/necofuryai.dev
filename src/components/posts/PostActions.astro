@@ -34,11 +34,10 @@ const links = shareLinks(entry.data.title, permalink.href);
 <footer class="post-actions mb-2 flex flex-col gap-4 onload-animation" data-pagefind-ignore>
 	{source && (
 		<a href={source.url} target="_blank" rel="noopener noreferrer" data-no-swup
-			aria-describedby="post-edit-source" aria-labelledby="post-edit-label"
 			class="btn-plain gap-3 rounded-xl border border-black/15 p-3 text-start dark:border-white/20 sm:px-4">
 			<Icon name="fa6-brands:github" class="shrink-0 text-2xl" aria-hidden="true" />
 			<span class="min-w-0 grow">
-				<span id="post-edit-label" class="block font-bold">
+				<span class="block font-bold">
 					{japanese ? "GitHub で修正を提案する" : "Suggest an edit on GitHub"}
 				</span>
 				<span id="post-edit-source" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-75">
