@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	githubRelease,
 	openSourceContributions,
 	relatedGitHubLink,
 } from "../../src/data/open-source.ts";
@@ -50,6 +51,48 @@ test("contributions link to numbered GitHub items and related labels match their
 	}
 });
 
+test("release labels come from the tag, preserving the original URL", () => {
+	for (const [tag, version] of [
+		["v2026.9.13", "v2026.9.13"],
+		["1.2.3/?ref=4.5.6#notes", "v1.2.3"],
+		["@scope%2Fpackage@2.3.4", "v2.3.4"],
+		["%40scope%2Fpackage%401.2.3-rc.1", "v1.2.3-rc.1"],
+	]) {
+		const url = `https://github.com/example/project/releases/tag/${tag}`;
+		assert.deepEqual(githubRelease(url), { state: "released", url, version });
+	}
+});
+
+test("a release needs a manual version when the URL has no versioned tag", () => {
+	for (const url of [
+		"https://github.com/example/project/pull/254?ref=v9.9.9",
+		"https://github.com/example/project/releases/tag/stable",
+	]) {
+		assert.throws(() => githubRelease(url), /version/);
+		assert.deepEqual(githubRelease(url, "v1.0.3"), {
+			state: "released",
+			url,
+			version: "v1.0.3",
+		});
+	}
+});
+
+test("a recognizable release tag takes precedence over a manual fallback", () => {
+	const url = "https://github.com/example/project/releases/tag/v1.2.3";
+	assert.equal(githubRelease(url, "v1.0.0").version, "v1.2.3");
+});
+
+test("release links reject non-GitHub URLs and invalid manual versions", () => {
+	assert.throws(
+		() => githubRelease("https://example.com/owner/repo/pull/42", "v1.0.3"),
+		/GitHub URL/,
+	);
+	assert.throws(
+		() => githubRelease("https://github.com/owner/repo/pull/42", "unknown"),
+		/version/,
+	);
+});
+
 test("a release links to its tag or version bump PR in the same repository", () => {
 	for (const { url, status } of openSourceContributions) {
 		// Cloudflare lists the changes in the plugin version bump PR without tagging a release.
@@ -61,10 +104,14 @@ test("a release links to its tag or version bump PR in the same repository", () 
 		}
 		if (status.state !== "released") continue;
 		assert.match(status.version, /^v\d/);
-		// Biome tags use the scoped package name and omit the display prefix "v".
-		const tag = url.startsWith("https://github.com/biomejs/biome/")
-			? `@biomejs%2Fbiome@${status.version.slice(1)}`
-			: status.version;
-		assert.equal(status.url, new URL(`../releases/tag/${tag}`, url).href);
+		const repo = new URL("../", url).href;
+		assert.ok(status.url.startsWith(repo), status.url);
+		const path = status.url.slice(repo.length).split(/[?#]/, 1)[0];
+		if (/^pull\/[1-9]\d*\/?$/.test(path)) continue;
+		assert.match(path, /^releases\/tag\/.+/);
+		const version = decodeURIComponent(path).match(
+			/[/@]v?(\d[\w.+-]*)\/?$/,
+		)?.[1];
+		if (version) assert.equal(status.version, `v${version}`);
 	}
 });
