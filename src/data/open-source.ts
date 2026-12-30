@@ -93,8 +93,8 @@ export const openSourceContributions = [
 		status: {
 			state: "released",
 			message: {
-				ja: { before: "どちらの不具合も ", after: " で修正されました。" },
-				en: { before: "Both issues were fixed in ", after: "." },
+				ja: { before: "", after: " でリリースされました。" },
+				en: { before: "Released in ", after: "." },
 			},
 			version: "v2026.9.13",
 			url: "https://github.com/jdx/mise/releases/tag/v2026.9.13",
