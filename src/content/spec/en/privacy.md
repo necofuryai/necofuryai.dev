@@ -12,13 +12,16 @@ As you browse the site and interact with its pages, your browser sends the follo
 
 - The URL and title of the page you visit and the referring URL
 - How long the page was in focus
+- How quickly the main content appears (LCP), how quickly the page responds to interactions (INP), how much the layout shifts (CLS), and a rating for each measurement
 - Whether you scrolled 90% of the way down the page
 - Clicks on external links and the destination URLs
 - Details about your device and browser, such as browser type, operating system, screen resolution, and language settings
 - A browser identifier stored in a cookie
 - Your IP address
 
-This site uses this information to understand how people use the site, improve its content, and show view counts and rankings for popular posts.
+This site uses this information to understand how people use the site, improve its speed, usability and content, and show view counts and rankings for popular posts.
+
+When the page becomes hidden, for example when you switch tabs, the site sends the available Core Web Vitals measurements together. If you return to the tab, the site sends another report only if a value or rating changes. It uses a temporary ID to group reports from the same visit. It does not store this ID in cookies or local storage. These reports omit query strings and fragments from the measured page URL. They do not include what you type or the text of the elements you interact with.
 
 Each site update combines views of the Japanese and English versions of each post for the 30 days ending the day before the update. The site shows the reporting period alongside the totals. It does not publish individual browsing histories.
 
@@ -85,4 +88,4 @@ Use the [GitHub bug report form](https://github.com/necofuryai/necofuryai.dev/is
 
 Effective July 19, 2026
 
-Last revised December 25, 2026
+Last revised December 30, 2026
