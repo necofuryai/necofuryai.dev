@@ -2,7 +2,6 @@
 import { getLocale } from "@i18n/translation";
 import type { MarkdownHeading } from "astro";
 import { siteConfig } from "../../config";
-import { localizedPath } from "../../utils/url-utils";
 import FloatingTOC from "./FloatingTOC.astro";
 
 interface Props {
@@ -19,7 +18,6 @@ for (const heading of headings) {
 }
 
 const className = Astro.props.class;
-const isPostsRoute = Astro.url.pathname.startsWith(localizedPath("/posts/", locale));
 
 const removeTailingHash = (text: string) => {
 	const lastIndexOfHash = text.lastIndexOf("#");
@@ -34,7 +32,6 @@ let heading1Count = 1;
 
 const maxLevel = siteConfig.toc.depth;
 ---
-{isPostsRoute &&
 <table-of-contents class:list={[className, "group"]} role={headings.length ? "navigation" : undefined}
                    aria-label={headings.length ? (locale === "ja" ? "この記事の目次" : "On this page") : undefined}>
     <FloatingTOC />
@@ -59,7 +56,7 @@ const maxLevel = siteConfig.toc.depth;
     )}
     <div id="active-indicator" style="opacity: 0" class:list={[{'hidden': headings.length === 0}, "-z-10 absolute bg-[var(--toc-btn-hover)] left-0 right-0 rounded-xl transition-all " +
         "group-hover:bg-transparent border-2 border-[var(--toc-btn-hover)] group-hover:border-[var(--toc-btn-active)] border-dashed"]} />
-</table-of-contents>}
+</table-of-contents>
 
 <script>
 import { mountFloatingTOC } from "./floating-toc";

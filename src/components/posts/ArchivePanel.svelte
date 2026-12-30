@@ -1,7 +1,6 @@
 <script lang="ts">
 
-import I18nKey from "@i18n/i18nKey";
-import { i18n, type Locale } from "@i18n/translation";
+import type { Locale, Translation } from "@i18n/translation";
 import {
 	type ArchiveFilter,
 	filterArchivePosts,
@@ -25,10 +24,11 @@ interface Post {
 
 interface Props {
 	locale: Locale;
+	labels: Pick<Translation, "postCount" | "postsCount" | "tags" | "categories" | "uncategorized">;
 	sortedPosts?: Post[];
 }
 
-const { sortedPosts = [], locale }: Props = $props();
+const { sortedPosts = [], locale, labels }: Props = $props();
 
 // 初期描画 (SSR とハイドレーション初回) は全記事を UTC 基準で表示し、クエリ文字列の
 // 絞り込みはハイドレーション後の onMount で反映する。トップレベルで window を参照せず、
@@ -39,8 +39,7 @@ const matches = $derived(filterArchivePosts(sortedPosts, filter));
 const groups = $derived(groupArchivePostsByYear(matches));
 
 function postCount(count: number) {
-	const key = count === 1 ? I18nKey.postCount : I18nKey.postsCount;
-	return `${count} ${i18n(key, locale)}`;
+	return `${count} ${count === 1 ? labels.postCount : labels.postsCount}`;
 }
 
 function formatTag(tagList: string[]) {
@@ -89,10 +88,10 @@ onMount(() => {
                 </a>
             </div>
             <ul class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                {@render criterion(i18n(I18nKey.tags, locale), filter.tags)}
-                {@render criterion(i18n(I18nKey.categories, locale), filter.categories)}
+                {@render criterion(labels.tags, filter.tags)}
+                {@render criterion(labels.categories, filter.categories)}
                 {#if filter.uncategorized}
-                    <li class="static-label">{i18n(I18nKey.uncategorized, locale)}</li>
+                    <li class="static-label">{labels.uncategorized}</li>
                 {/if}
             </ul>
             {#if !matches.length}

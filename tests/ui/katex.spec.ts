@@ -115,6 +115,55 @@ test("KaTeX styles follow the article through Swup history", async ({
 	).toHaveCount(1);
 });
 
+test("native overlays defer custom scrollbars until a formula needs them", async ({
+	page,
+}) => {
+	// Make the scrollbars take no space even on CI hosts with classic scrollbars.
+	await page.route("/", async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace(
+			"</head>",
+			"<style>* { scrollbar-width: none !important }</style></head>",
+		);
+		await route.fulfill({ response, body });
+	});
+	const modulePath = "**/_astro/overlayscrollbars.*.js";
+	let requests = 0;
+	const release = Promise.withResolvers<void>();
+	await page.route(modulePath, async (route) => {
+		requests++;
+		await release.promise;
+		await route.fallback();
+	});
+	try {
+		await page.goto("/");
+		await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+		await expect(
+			page.locator("[data-overlayscrollbars-initialize]"),
+		).toHaveCount(0);
+		expect(requests).toBe(0);
+		await page.locator("#nav-menu-switch").click();
+		await page.locator('#nav-menu-panel a[href="/about/"]').click();
+		const viewport = page.locator("[data-test-math] .katex-viewport");
+		await viewport.scrollIntoViewIfNeeded();
+		await expect.poll(() => requests).toBe(1);
+		await expect(viewport).toHaveAttribute("tabindex", "0");
+		await expect(viewport).toHaveCSS("overflow-x", "auto");
+		await page.goBack();
+		await expect(viewport).toHaveCount(0);
+	} finally {
+		release.resolve();
+	}
+	await page.goForward();
+	await page
+		.locator("[data-test-math] .katex-viewport")
+		.scrollIntoViewIfNeeded();
+	await expect(
+		page.locator("[data-test-math] [data-overlayscrollbars-viewport]"),
+	).toHaveCount(1);
+	await checkMath(page);
+});
+
 test.describe("static math", () => {
 	test.use({ javaScriptEnabled: false, colorScheme: "dark" });
 	test("a long equation stays readable without JavaScript", async ({

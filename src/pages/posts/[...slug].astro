@@ -12,6 +12,7 @@ import PostMetadata from "@components/posts/PostMeta.astro";
 import ReadingMode from "@components/posts/ReadingMode.astro";
 import RelatedPosts from "@components/posts/RelatedPosts.astro";
 import SeriesPager from "@components/posts/SeriesPager.astro";
+import TOC from "@components/toc/TOC.astro";
 import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -48,9 +49,10 @@ const jsonLd = {
 	image: resolveOgImageUrl(image, Astro.site),
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} headings={headings} image={image}
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={description} hasEnglish={entry.hasEnglish} setOGTypeArticle={true} image={image}
     hasKatex={remarkPluginFrontmatter.hasKatex}>
     <JsonLd slot="head" data={jsonLd} />
+    <TOC slot="toc" headings={headings} />
     {fallback && <p class="card-base mb-4 px-6 py-4">This post is currently available in Japanese only.</p>}
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
         <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",

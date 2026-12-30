@@ -1,7 +1,6 @@
 <script lang="ts">
 import { AUTO_MODE, DARK_MODE, LIGHT_MODE } from "@constants/constants.ts";
-import I18nKey from "@i18n/i18nKey";
-import { i18n, type Locale } from "@i18n/translation";
+import type { Locale, Translation } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { getTheme, setTheme, watchSystemTheme } from "@utils/setting-utils";
 import { onMount } from "svelte";
@@ -11,11 +10,11 @@ import { activePanel, closePanel, DESKTOP_QUERY } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
-let {
-	icons,
-	locale,
-}: { locale: Locale; icons: { light: IconifyIcon; dark: IconifyIcon; auto: IconifyIcon } } =
-	$props();
+let { icons, locale, labels }: {
+	locale: Locale;
+	labels: Pick<Translation, "lightMode" | "darkMode" | "systemMode">;
+	icons: { light: IconifyIcon; dark: IconifyIcon; auto: IconifyIcon };
+} = $props();
 
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
 let mode = $state<LIGHT_DARK_MODE>();
@@ -132,7 +131,7 @@ function handleMouseLeave(event: MouseEvent) {
                     onclick={() => switchScheme(LIGHT_MODE)}
             >
                 <Icon icon={icons.light} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.lightMode, locale)}
+                {labels.lightMode}
             </button>
             <button type="button"
                     class={[
@@ -143,7 +142,7 @@ function handleMouseLeave(event: MouseEvent) {
                     onclick={() => switchScheme(DARK_MODE)}
             >
                 <Icon icon={icons.dark} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.darkMode, locale)}
+                {labels.darkMode}
             </button>
             <button type="button"
                     class={[
@@ -154,7 +153,7 @@ function handleMouseLeave(event: MouseEvent) {
                     onclick={() => switchScheme(AUTO_MODE)}
             >
                 <Icon icon={icons.auto} class="text-[1.25rem] mr-3"></Icon>
-                {i18n(I18nKey.systemMode, locale)}
+                {labels.systemMode}
             </button>
         </div>
     </div>

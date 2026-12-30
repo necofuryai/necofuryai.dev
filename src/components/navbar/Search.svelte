@@ -1,6 +1,5 @@
 <script lang="ts">
-import I18nKey from "@i18n/i18nKey";
-import { i18n, type Locale } from "@i18n/translation";
+import type { Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { url } from "@utils/url-utils.ts";
 import { onMount } from "svelte";
@@ -9,8 +8,11 @@ import { activePanel, closePanel, togglePanel } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
-let { icons, locale }: { locale: Locale; icons: { search: IconifyIcon; chevronRight: IconifyIcon } } =
-	$props();
+let { icons, locale, label }: {
+	locale: Locale;
+	label: string;
+	icons: { search: IconifyIcon; chevronRight: IconifyIcon };
+} = $props();
 
 const messages = {
 	ja: {
@@ -213,8 +215,8 @@ onMount(() => {
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
     <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
-    <label class="sr-only" for="site-search-desktop">{i18n(I18nKey.search, locale)}</label>
-    <input id="site-search-desktop" disabled={!ready} type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword}
+    <label class="sr-only" for="site-search-desktop">{label}</label>
+    <input id="site-search-desktop" disabled={!ready} type="search" placeholder={label} bind:value={keyword}
            oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
            aria-controls="search-panel" oninput={handleSearchInput} onfocus={handleSearchInput} onkeydown={handleSearchKey} onclick={reopenResults}
            class="h-full w-48 xl:w-60 pl-10 pr-3 text-sm text-75 bg-transparent outline-0"
@@ -243,8 +245,8 @@ onMount(() => {
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <Icon icon={icons.search} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/60 dark:text-white/65"></Icon>
-        <label class="sr-only" for="site-search-mobile">{i18n(I18nKey.search, locale)}</label>
-        <input id="site-search-mobile" type="search" placeholder="{i18n(I18nKey.search, locale)}" bind:value={keyword} bind:this={mobileInput}
+        <label class="sr-only" for="site-search-mobile">{label}</label>
+        <input id="site-search-mobile" type="search" placeholder={label} bind:value={keyword} bind:this={mobileInput}
                oncompositionstart={handleSearchInput} oncompositionend={handleSearchInput}
                oninput={handleSearchInput} onkeydown={handleSearchKey}
                class="h-full w-full min-w-0 pl-10 pr-3 text-[16px] text-75 bg-transparent outline-0"
