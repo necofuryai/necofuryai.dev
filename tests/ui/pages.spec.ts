@@ -2292,6 +2292,31 @@ test("about labels follow the theme and contribution links highlight on hover an
 	await checkTheme();
 });
 
+test("profile, footer and article metadata use the readable secondary color", async ({
+	page,
+}) => {
+	await page.goto(hasPosts ? articlePath : "/");
+	const checkTheme = async () => {
+		const [muted] = await resolveColors(page, ["var(--muted-text)"]);
+		const credit = page.locator(`#sidebar a[href="${CREDIT_HREF}"]`);
+		await expect(credit.locator("..")).toHaveCSS("color", muted);
+		await expect(
+			page.locator(".footer:visible").getByText(/All Rights Reserved/),
+		).toHaveCSS("color", muted);
+		if (hasPosts) {
+			await expect(
+				page.locator("#post-container [data-reading-extra] .text-sm").first(),
+			).toHaveCSS("color", muted);
+			await expect(
+				page.locator('#post-container a[href*="/archive/"]').first(),
+			).toHaveCSS("color", muted);
+		}
+	};
+	await checkTheme();
+	await reloadInDarkMode(page);
+	await checkTheme();
+});
+
 test("links use the readable --primary-text color in both themes", async ({
 	page,
 }) => {

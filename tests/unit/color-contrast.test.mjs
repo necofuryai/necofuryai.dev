@@ -110,6 +110,25 @@ const assertContrast = (scope, fgName, bgNames, minimum) => {
 	}
 };
 
+test("secondary text reads on cards, the page, the license and interactive rows", () => {
+	for (const scope of ["light", "dark"]) {
+		assertContrast(
+			scope,
+			"--muted-text",
+			[
+				"--card-bg",
+				"--page-bg",
+				"--license-block-bg",
+				"--btn-plain-bg-hover",
+				"--btn-plain-bg-active",
+				"--toc-btn-hover",
+				"--toc-btn-active",
+			],
+			TEXT,
+		);
+	}
+});
+
 test("light --primary-text reads as text on the backgrounds links and marks sit on", () => {
 	assertContrast(
 		"light",
