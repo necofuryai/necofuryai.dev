@@ -83,7 +83,7 @@ export const openSourceContributions = [
 			{
 				label: {
 					ja: "Issue #11872",
-					en: "Bug report #11872",
+					en: "Issue #11872",
 				},
 				url: "https://github.com/biomejs/biome/issues/11872",
 			},
@@ -113,7 +113,7 @@ export const openSourceContributions = [
 			{
 				label: {
 					ja: "メンテナーの PR #13424",
-					en: "Maintainer’s fix #13424",
+					en: "Maintainer’s PR #13424",
 				},
 				url: "https://github.com/jdx/mise/pull/13424",
 			},
@@ -143,7 +143,7 @@ export const openSourceContributions = [
 			{
 				label: {
 					ja: "元の PR #1259",
-					en: "Original fix #1259",
+					en: "Original PR #1259",
 				},
 				url: "https://github.com/anthropics/claude-code-action/pull/1259",
 			},
