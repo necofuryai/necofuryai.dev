@@ -52,6 +52,27 @@ test("Home from a wide TOC link keeps keyboard focus visible in the article", as
 	await expect(page.locator("main :focus")).toBeInViewport();
 });
 
+async function waitForSwupEvent(
+	page: Page,
+	event: "swup:scroll:end" | "swup:visit:end",
+	action: () => Promise<unknown>,
+) {
+	const pending = await page.evaluateHandle(
+		(name) => ({
+			ended: new Promise<void>((resolve) =>
+				document.addEventListener(name, () => resolve(), { once: true }),
+			),
+		}),
+		event,
+	);
+	try {
+		await action();
+		await pending.evaluate(({ ended }) => ended);
+	} finally {
+		await pending.dispose();
+	}
+}
+
 test("Swup keeps the wide TOC inert through the transition and until the banner scrolls away", async ({
 	page,
 }) => {
@@ -67,26 +88,19 @@ test("Swup keeps the wide TOC inert through the transition and until the banner 
 		);
 		await route.continue();
 	});
-	await page.locator('#navbar a[aria-label="About"]').dispatchEvent("click");
+	// scrollY can round to zero while Swup still has frames left to scroll.
+	// Wait for the animation itself before changing the history entry.
+	await waitForSwupEvent(page, "swup:scroll:end", () =>
+		page.locator('#navbar a[aria-label="About"]').dispatchEvent("click"),
+	);
 	await expect(page.locator("#personal-projects-heading")).toBeAttached();
 	expect(inertDuringVisit).toBe(true);
 	await expect(toc).not.toHaveClass(/toc-not-ready/);
 	await expect(toc).toHaveAttribute("inert");
-	// Swup's smooth scroll to About can outlast the page transition.
-	// If Back interrupts it, it can pull the article back under the banner.
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 
 	// History navigation can replace #toc before Swup restores scroll and focus.
-	const visit = await page.evaluateHandle(() => ({
-		ended: new Promise<void>((resolve) =>
-			document.addEventListener("swup:visit:end", () => resolve(), {
-				once: true,
-			}),
-		),
-	}));
-	await page.goBack();
-	await visit.evaluate(({ ended }) => ended);
-	await visit.dispose();
+	await waitForSwupEvent(page, "swup:visit:end", () => page.goBack());
 	await expect(page).toHaveURL(articlePath);
 	const link = page.locator("#toc a").first();
 	await expect(link).toBeAttached();
