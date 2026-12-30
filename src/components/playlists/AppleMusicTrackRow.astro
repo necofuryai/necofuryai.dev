@@ -16,7 +16,7 @@ const showRanks = Astro.slots.has("default");
 ---
 
 <li class="am-track flex items-center gap-2 rounded-xl px-2 py-2 transition hover:bg-[var(--btn-plain-bg-hover)] sm:gap-3">
-	{number !== undefined && <span class="w-6 shrink-0 text-right text-sm tabular-nums text-50 sm:w-7">{number}</span>}
+	{number !== undefined && <span class="w-6 shrink-0 text-right text-sm tabular-nums text-muted sm:w-7">{number}</span>}
 	<span class="relative size-[40px] shrink-0">
 		{
 			track.artworkUrlTemplate ? (
@@ -82,7 +82,7 @@ const showRanks = Astro.slots.has("default");
 			</span>
 		</span>
 		<slot>
-			<span class="shrink-0 text-sm tabular-nums text-50">{formatDuration(track.durationMs)}</span>
+			<span class="shrink-0 text-sm tabular-nums text-muted">{formatDuration(track.durationMs)}</span>
 		</slot>
 	</Element>
 </li>

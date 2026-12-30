@@ -82,7 +82,7 @@ const series = part && (await getPostSeries(locale)).get(part.id);
         </div>
 
         <!-- word count and read time  -->
-        <div class="text-sm text-black/30 dark:text-white/30 flex gap-4 transition">
+        <div class="text-sm text-muted flex gap-4 transition">
             <div>
                 {remarkPluginFrontmatter.words} {` ${i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount, locale)}`}
             </div>

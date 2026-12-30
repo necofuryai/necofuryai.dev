@@ -116,7 +116,7 @@ onMount(() => {
                   -outline-offset-[2px] z-50 outline-3"
                     ></div>
                 </div>
-                <div class="w-[70%] md:w-[80%] transition text-left text-50">
+                <div class="w-[70%] md:w-[80%] transition text-left text-muted">
                     {postCount(group.posts.length)}
                 </div>
             </div>
@@ -130,7 +130,7 @@ onMount(() => {
                 >
                     <div class="flex flex-row justify-start items-center h-full">
                         <!-- date -->
-                        <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
+                        <div class="w-[15%] md:w-[10%] transition text-sm text-right text-muted">
                             {formatArchiveDate(post.data.published)}
                         </div>
 
@@ -159,7 +159,7 @@ onMount(() => {
                         <!-- tag list -->
                         <div
                                 class="hidden md:block md:w-[15%] text-left text-sm transition
-                     whitespace-nowrap text-ellipsis overflow-hidden text-30"
+                     whitespace-nowrap text-ellipsis overflow-hidden text-muted"
                         >
                             {formatTag(post.data.tags)}
                         </div>

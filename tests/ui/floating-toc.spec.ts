@@ -31,7 +31,7 @@ async function serveArticle(page: Page, count = 12) {
 		const links = sections
 			.map(
 				({ title, id }, index) =>
-					`<a href="#${id}" class="flex"><div>${index + 1}</div><div class="text-50">${title}</div></a>`,
+					`<a href="#${id}" class="flex"><div>${index + 1}</div><div class="text-muted">${title}</div></a>`,
 			)
 			.join("");
 		const html = (await response.text())
@@ -234,7 +234,7 @@ test("the wide TOC indicator follows the same section across resizes without scr
 	const active = page.locator('#toc a[href="#Section-4"]');
 	// Keep the same section in view so no intersection change can mask a
 	// stale measurement. The link wraps only at the narrower sidebar width.
-	await active.locator(".text-50").evaluate((label) => {
+	await active.locator(".text-muted").evaluate((label) => {
 		label.textContent = "Comparing cold and warm starts";
 	});
 	await page.locator("#Section-4").evaluate((heading) => {

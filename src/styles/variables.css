@@ -9,6 +9,7 @@
     /* --primary は文字として 2.1〜2.9:1 しかないため、リンクやアイコンなど文字として読む箇所はこちらを使う。
        L 0.48 は色相 0〜360 のすべてでカード・ページ背景・ホバーの下地に対し 4.5:1 以上 (最悪 4.87) */
     --primary-text: oklch(0.48 0.14 var(--hue));
+    --muted-text: oklch(0.48 0.01 var(--hue));
     --page-bg: oklch(0.95 0.01 var(--hue));
     --card-bg: white;
     /* ボタン・タグ・インラインコードの文字。通常・ホバー・押下のどの下地でも 4.5:1 以上 (最悪 4.85) */
@@ -35,7 +36,7 @@
     --codeblock-selection: oklch(0.4 0.08 var(--hue));
     --codeblock-bg: oklch(0.17 0.015 var(--hue));
     --codeblock-topbar-bg: oklch(0.3 0.02 var(--hue));
-    --license-block-bg: rgba(0,0,0,0.03);
+    --license-block-bg: oklch(0.977 0 0);
     /* リンク文字は本文と明度が近いので、下線を色以外の手がかりとしてカードとページ背景に 3:1 以上で見せる */
     --link-underline: oklch(0.6 0.12 var(--hue));
     --link-hover: oklch(0.95 0.025 var(--hue));
@@ -77,6 +78,7 @@
     --primary-text: var(--primary);
     /* ライトの値を濃くしたので、ダークは従来の値を明示して変えない */
     --title-active: oklch(0.6 0.1 var(--hue));
+    --muted-text: oklch(0.72 0.01 var(--hue));
     --page-bg: oklch(0.16 0.014 var(--hue));
     --card-bg: oklch(0.23 0.015 var(--hue));
     --btn-content: oklch(0.75 0.1 var(--hue));
