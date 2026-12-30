@@ -1,7 +1,6 @@
 <script lang="ts">
 import { HUE_MAX, HUE_STEP } from "@constants/constants";
-import I18nKey from "@i18n/i18nKey";
-import { i18n, type Locale } from "@i18n/translation";
+import type { Locale } from "@i18n/translation";
 import Icon, { type IconifyIcon } from "@iconify/svelte";
 import {
 	getDefaultHue,
@@ -14,7 +13,8 @@ import { activePanel } from "./navbar-panels";
 
 // Icon data resolved at build time in Navbar.astro, so that @iconify/svelte
 // renders it without fetching from the Iconify API
-let { icons, locale, hasBanner }: {
+let { icons, locale, label, hasBanner }: {
+	label: string;
 	locale: Locale;
 	icons: { reset: IconifyIcon };
 	hasBanner: boolean;
@@ -57,7 +57,7 @@ function resetHue(event: MouseEvent) {
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
             before:absolute before:-left-3 before:top-[0.33rem]"
         >
-            {i18n(I18nKey.themeColor, locale)}
+            {label}
             <button type="button" aria-label={locale === "ja" ? "既定の色に戻す" : "Reset to Default"}
                     class={[
                         "btn-regular transition-all w-7 h-7 rounded-md active:scale-90 will-change-transform",
@@ -77,7 +77,7 @@ function resetHue(event: MouseEvent) {
         </div>
     </div>
     <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded-sm select-none">
-        <input aria-label={i18n(I18nKey.themeColor, locale)} type="range" min="0" max={HUE_MAX} step={HUE_STEP} value={hue}
+        <input aria-label={label} type="range" min="0" max={HUE_MAX} step={HUE_STEP} value={hue}
                oninput={(event) => changeHue(event.currentTarget.valueAsNumber)}
                class="slider" id="colorSlider" style="width: 100%" bind:this={slider}>
     </div>

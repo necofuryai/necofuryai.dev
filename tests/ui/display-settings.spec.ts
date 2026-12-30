@@ -114,6 +114,18 @@ for (const [width, mode] of [
 		}
 		await expect(theme).toBeEnabled();
 		await expect(page.locator(search)).toBeEnabled();
+		const english = width < 1024;
+		await expect(page.locator("#site-search-desktop")).toHaveAttribute(
+			"placeholder",
+			english ? "Search" : "検索",
+		);
+		await expect(page.locator("#colorSlider")).toHaveAttribute(
+			"aria-label",
+			english ? "Theme Color" : "テーマカラー",
+		);
+		await expect(page.locator("#light-dark-panel button")).toHaveText(
+			english ? ["Light", "Dark", "System"] : ["ライト", "ダーク", "システム"],
+		);
 		await expect(icon).toHaveAttribute("data-mode", mode);
 		expect(await positions()).toEqual(before);
 		if (mode === "auto") await expect(root).not.toHaveClass(/\bdark\b/);

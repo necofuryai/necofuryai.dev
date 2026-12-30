@@ -1,9 +1,32 @@
 import "overlayscrollbars/overlayscrollbars.css";
-import { OverlayScrollbars } from "overlayscrollbars";
+import type { OverlayScrollbars } from "overlayscrollbars";
 
-function initFormulaScrollbar(target: HTMLElement, viewport: HTMLElement) {
+// Check an independent scroll box. The root scrollbar is hidden during
+// initialization, and a short page may not overflow at all.
+function hasOverlayScrollbars() {
+	const probe = document.createElement("div");
+	probe.style.cssText =
+		"position:fixed;visibility:hidden;overflow:scroll;width:100px;height:100px";
+	document.body.append(probe);
+	const overlaid =
+		probe.offsetWidth === probe.clientWidth ||
+		probe.offsetHeight === probe.clientHeight;
+	probe.remove();
+	return overlaid;
+}
+
+async function loadScrollbars() {
+	const { OverlayScrollbars } = await import("overlayscrollbars");
+	return OverlayScrollbars;
+}
+
+function initFormulaScrollbar(
+	create: typeof OverlayScrollbars,
+	target: HTMLElement,
+	viewport: HTMLElement,
+) {
 	// Keep the server-rendered element as the keyboard scroll target.
-	return OverlayScrollbars(
+	return create(
 		{ target, elements: { viewport } },
 		{
 			scrollbars: {
@@ -29,6 +52,7 @@ function watchFormulas() {
 	);
 	if (!formulas.length) return;
 	const instances: OverlayScrollbars[] = [];
+	let disposed = false;
 	const observer = new IntersectionObserver(
 		(entries) => {
 			for (const { target, isIntersecting } of entries) {
@@ -36,7 +60,15 @@ function watchFormulas() {
 				observer.unobserve(target);
 				const viewport = target.querySelector<HTMLElement>(".katex-viewport");
 				if (!(target instanceof HTMLElement) || !viewport) continue;
-				instances.push(initFormulaScrollbar(target, viewport));
+				loadScrollbars()
+					.then((create) => {
+						// A Swup visit can finish while the module is in flight.
+						if (!disposed && target.isConnected)
+							instances.push(initFormulaScrollbar(create, target, viewport));
+					})
+					.catch((error) =>
+						console.error("Could not enhance formula scrolling", error),
+					);
 			}
 		},
 		{ rootMargin: "100px", threshold: 0.1 },
@@ -45,6 +77,7 @@ function watchFormulas() {
 	document.addEventListener(
 		"astro:before-swap",
 		() => {
+			disposed = true;
 			observer.disconnect();
 			for (const instance of instances) instance.destroy();
 		},
@@ -52,9 +85,13 @@ function watchFormulas() {
 	);
 }
 
-export function initContentOverflow() {
-	// The body persists across Swup visits.
-	OverlayScrollbars(
+function useNativeScrollbars() {
+	document.documentElement.removeAttribute("data-overlayscrollbars-initialize");
+	document.body.removeAttribute("data-overlayscrollbars-initialize");
+}
+
+function initBodyScrollbar(create: typeof OverlayScrollbars) {
+	create(
 		{ target: document.body, cancel: { nativeScrollbarsOverlaid: true } },
 		{
 			scrollbars: {
@@ -65,6 +102,21 @@ export function initContentOverflow() {
 			},
 		},
 	);
+}
+
+export function initContentOverflow() {
+	// The body persists across Swup visits. Skip the download when
+	// OverlayScrollbars would cancel initialization for native overlays.
+	if (hasOverlayScrollbars()) {
+		useNativeScrollbars();
+	} else {
+		loadScrollbars()
+			.then(initBodyScrollbar)
+			.catch((error) => {
+				useNativeScrollbars();
+				console.error("Could not enhance page scrolling", error);
+			});
+	}
 	watchFormulas();
 	document.addEventListener("astro:after-swap", watchFormulas);
 }

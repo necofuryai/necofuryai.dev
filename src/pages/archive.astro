@@ -2,11 +2,12 @@
 import ArchivePanel from "@components/posts/ArchivePanel.svelte";
 import EmptyPosts from "@components/posts/EmptyPosts.astro";
 import I18nKey from "@i18n/i18nKey";
-import { getLocale, i18n } from "@i18n/translation";
+import { getLocale, getTranslation, i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPostsList } from "../utils/content-utils";
 
 const locale = getLocale(Astro.url);
+const { postCount, postsCount, tags, categories, uncategorized } = getTranslation(locale);
 const sortedPostsList = await getSortedPostsList(locale);
 ---
 
@@ -16,7 +17,8 @@ const sortedPostsList = await getSortedPostsList(locale);
 >
     <h1 class="sr-only">{i18n(I18nKey.archive, locale)}</h1>
     {sortedPostsList.length
-        ? <ArchivePanel locale={locale} sortedPosts={sortedPostsList} client:load />
+        ? <ArchivePanel locale={locale} sortedPosts={sortedPostsList} client:load
+            labels={{ postCount, postsCount, tags, categories, uncategorized }} />
         : <EmptyPosts />}
 </MainGridLayout>
 

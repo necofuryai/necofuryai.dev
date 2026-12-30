@@ -1,6 +1,6 @@
 ---
 import { getLinkPresets } from "@constants/link-presets";
-import { getLocale } from "@i18n/translation";
+import { getLocale, getTranslation } from "@i18n/translation";
 import { icons as fa6Solid } from "@iconify-json/fa6-solid";
 import { icons as materialSymbols } from "@iconify-json/material-symbols";
 import { resolveIconData } from "@utils/icon-data.mjs";
@@ -18,6 +18,8 @@ const className = Astro.props.class;
 
 const locale = getLocale(Astro.url);
 const mainMenu = locale === "ja" ? "メインメニュー" : "Main menu";
+// Pass only the labels used by each island, keeping the dictionaries out of the browser.
+const { search, themeColor, lightMode, darkMode, systemMode } = getTranslation(locale);
 const presets = getLinkPresets(locale);
 const links = navBarConfig.links.map((item) => {
 	const link = typeof item === "number" ? presets[item] : item;
@@ -69,15 +71,15 @@ const displaySettingsIcons = {
         </nav>
         <div class="flex">
             <LanguageSwitch />
-            <Search client:load locale={locale} icons={searchIcons} />
+            <Search client:load locale={locale} icons={searchIcons} label={search} />
             {!siteConfig.themeColor.fixed && <>
                 <button type="button" aria-label={locale === "ja" ? "表示設定" : "Display Settings"} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch"
                         aria-controls="display-setting" aria-expanded="false">
                     <Icon name="material-symbols:palette-outline" class="text-[1.25rem]" />
                 </button>
-                <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} hasBanner={siteConfig.banner.enable} />
+                <DisplaySettings client:only="svelte" locale={locale} icons={displaySettingsIcons} label={themeColor} hasBanner={siteConfig.banner.enable} />
             </>}
-            <LightDarkSwitch client:load locale={locale} icons={themeIcons} />
+            <LightDarkSwitch client:load locale={locale} icons={themeIcons} labels={{ lightMode, darkMode, systemMode }} />
             <div class="hidden lg:flex">
                 {links.map(({ name, icon, href, ...attrs }) => icon && (
                     <a href={href} {...attrs} aria-label={name} title={name} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90">

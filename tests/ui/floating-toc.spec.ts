@@ -335,11 +335,16 @@ test("Swup removes the floating TOC with the article and restores just one on re
 	page,
 }) => {
 	await serveArticle(page);
-	await page.goto(articlePath);
+	await page.goto("/archive/");
 	await expect(page.locator("html")).toHaveClass(/swup-enabled/);
+	expect(
+		await page.evaluate(() => Boolean(customElements.get("table-of-contents"))),
+	).toBe(false);
 	await page
 		.locator("html")
 		.evaluate((el) => el.setAttribute("data-original", "yes"));
+	await page.locator(`main a[href="${articlePath}"]`).first().click();
+	await expect(page.locator("html")).toHaveAttribute("data-original", "yes");
 	const trigger = page.getByRole("button", { name: "目次", exact: true });
 	await trigger.click();
 	await page.locator('#navbar a[aria-label="About"]').click();

@@ -1,5 +1,4 @@
 ---
-import type { MarkdownHeading } from "astro";
 import { getLocale } from "../../i18n/translation";
 import Categories from "./Categories.astro";
 import PopularPosts from "./PopularPosts.astro";
@@ -8,7 +7,6 @@ import Tag from "./Tags.astro";
 
 interface Props {
 	class?: string;
-	headings?: MarkdownHeading[];
 }
 
 const locale = getLocale(Astro.url);
