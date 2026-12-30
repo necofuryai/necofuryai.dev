@@ -9,6 +9,10 @@ interface Props {
 
 const { locale } = Astro.props;
 const LINK = "link-underline text-[var(--primary-text)]";
+const releaseMessage = {
+	ja: { before: "", after: " でリリースされました。" },
+	en: { before: "Released in ", after: "." },
+}[locale];
 ---
 
 <section class="mt-10" aria-labelledby="open-source-heading">
@@ -40,7 +44,7 @@ const LINK = "link-underline text-[var(--primary-text)]";
 						<p class="mt-2 mb-0 text-sm leading-6 text-75">{item.summary[locale]}</p>
 						{status.state === "released" && (
 							<p class="mt-2 mb-0 text-sm leading-6 text-75">
-								{status.message[locale].before}<a class={LINK} href={status.url}>{status.version}</a>{status.message[locale].after}
+								{releaseMessage.before}<a class={LINK} href={status.url}>{status.version}</a>{releaseMessage.after}
 							</p>
 						)}
 

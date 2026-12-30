@@ -2177,6 +2177,22 @@ test("about separates personal projects from employment and links only the publi
 
 async function expectContributionLinks(section: Locator, locale: "ja" | "en") {
 	const entries = section.locator(":scope > ol > li");
+	for (const [index, { status }] of openSourceContributions.entries()) {
+		const release = entries.nth(index).locator(":scope > p:has(a)");
+		if (status.state !== "released") {
+			await expect(release).toHaveCount(0);
+			continue;
+		}
+		await expect(release).toHaveText(
+			locale === "ja"
+				? `${status.version} でリリースされました。`
+				: `Released in ${status.version}.`,
+		);
+		const link = release.getByRole("link");
+		await expect(link).toHaveText(status.version);
+		await expect(link).toHaveAttribute("href", status.url);
+	}
+
 	for (const [project, path, label] of [
 		["Cloudflare Skills", "cloudflare/skills/pull/254", "v1.0.3"],
 		["Biome", "biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12", "v2.6.12"],
@@ -2245,13 +2261,6 @@ test("about lists open source contributions without dates or review history", as
 		expect((await status.textContent())?.trim().toLowerCase()).toBe(
 			item.status.state,
 		);
-		const release = entry.locator(":scope > p a");
-		if (item.status.state === "released") {
-			await expect(release).toHaveText(item.status.version);
-			await expect(release).toHaveAttribute("href", item.status.url);
-		} else {
-			await expect(release).toHaveCount(0);
-		}
 		// Astro keeps line breaks around inline elements, including release links.
 		expect(await entry.innerText()).not.toMatch(/\s[.,;:](\s|$)/);
 	}

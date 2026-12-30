@@ -2,12 +2,7 @@ import type { Locale } from "@i18n/translation";
 
 export type ContributionStatus =
 	| { state: "submitted" | "merged" }
-	| {
-			state: "released";
-			version: string;
-			url: string;
-			message: Record<Locale, { before: string; after: string }>;
-	  };
+	| { state: "released"; version: string; url: string };
 
 export interface OpenSourceContribution {
 	project: string;
@@ -41,10 +36,6 @@ export const openSourceContributions = [
 		url: "https://github.com/cloudflare/skills/pull/220",
 		status: {
 			state: "released",
-			message: {
-				ja: { before: "", after: " でリリースされました。" },
-				en: { before: "Released in ", after: "." },
-			},
 			version: "v1.0.3",
 			url: "https://github.com/cloudflare/skills/pull/254",
 		},
@@ -62,10 +53,6 @@ export const openSourceContributions = [
 		url: "https://github.com/biomejs/biome/pull/11876",
 		status: {
 			state: "released",
-			message: {
-				ja: { before: "", after: " でリリースされました。" },
-				en: { before: "Released in ", after: "." },
-			},
 			version: "v2.6.12",
 			url: "https://github.com/biomejs/biome/releases/tag/@biomejs%2Fbiome@2.6.12",
 		},
@@ -92,10 +79,6 @@ export const openSourceContributions = [
 		url: "https://github.com/jdx/mise/discussions/13420",
 		status: {
 			state: "released",
-			message: {
-				ja: { before: "", after: " でリリースされました。" },
-				en: { before: "Released in ", after: "." },
-			},
 			version: "v2026.9.13",
 			url: "https://github.com/jdx/mise/releases/tag/v2026.9.13",
 		},
@@ -122,10 +105,6 @@ export const openSourceContributions = [
 		url: "https://github.com/anthropics/claude-code-action/pull/1580",
 		status: {
 			state: "released",
-			message: {
-				ja: { before: "", after: " でリリースされました。" },
-				en: { before: "Released in ", after: "." },
-			},
 			version: "v1.0.188",
 			url: "https://github.com/anthropics/claude-code-action/releases/tag/v1.0.188",
 		},
