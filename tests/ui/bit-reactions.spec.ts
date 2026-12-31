@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { ReactionItem } from "../../src/utils/bits/bit-reactions";
+import type { ReactionItem } from "../../src/utils/reactions/client";
 import { bitId, reactionItem, sampleList, test } from "./bit-fixture";
 import { articlePath } from "./routes";
 
@@ -289,7 +289,7 @@ test("a lost write response triggers a read, never a duplicate or optimistic vot
 	expect(attempts).toBe(1);
 });
 
-test("only Bits load reactions and Swup restores one working bar per card", async ({
+test("only Bits call the Bits API and Swup restores one working bar per card", async ({
 	page,
 }) => {
 	const errors: string[] = [];

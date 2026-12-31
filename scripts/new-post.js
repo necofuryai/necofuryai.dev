@@ -1,5 +1,6 @@
 /* This is a script to create a new post markdown file with front-matter */
 
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -42,9 +43,14 @@ if (!fs.existsSync(dirPath)) {
 	fs.mkdirSync(dirPath, { recursive: true });
 }
 
+// English pages share their original's reaction ID, including after renames.
+const translation = path
+	.relative(targetDir, fullPath)
+	.startsWith(`en${path.sep}`);
+const reaction = translation ? "" : `reactionId: ${randomUUID()}\n`;
 const content = `---
 title: ${args[0]}
-published: ${getDate()}
+${reaction}published: ${getDate()}
 description: ''
 image: ''
 tags: []

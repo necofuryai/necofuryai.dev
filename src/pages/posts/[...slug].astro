@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import path from "node:path";
+import Comments from "@components/common/Comments.astro";
 import ImageWrapper from "@components/common/ImageWrapper.astro";
 import JsonLd from "@components/common/JsonLd.astro";
 import PromotionNotice from "@components/common/PromotionNotice.astro";
@@ -12,6 +13,7 @@ import PostMetadata from "@components/posts/PostMeta.astro";
 import ReadingMode from "@components/posts/ReadingMode.astro";
 import RelatedPosts from "@components/posts/RelatedPosts.astro";
 import SeriesPager from "@components/posts/SeriesPager.astro";
+import ReactionBar from "@components/reactions/ReactionBar.svelte";
 import TOC from "@components/toc/TOC.astro";
 import I18nKey from "@i18n/i18nKey";
 import { getLocale, i18n } from "@i18n/translation";
@@ -19,6 +21,7 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getPostPaths } from "@utils/content-utils";
 import { postDates } from "@utils/date-utils";
 import { seriesNeighbors } from "@utils/post-series";
+import { reactionIcons } from "@utils/reactions/icons";
 import { getPostCard } from "@utils/seo/post-card";
 import { author } from "@utils/seo/structured-data";
 import { getPostUrlBySlug, resolveOgImageUrl } from "@utils/url-utils";
@@ -29,6 +32,9 @@ export const getStaticPaths = () => getPostPaths("ja");
 
 const locale = getLocale(Astro.url);
 const { entry, related, series } = Astro.props;
+const reactionId = !entry.data.draft && import.meta.env.PUBLIC_BITS_REACTIONS === "true"
+    ? entry.data.reactionId
+    : undefined;
 const neighbors = series && seriesNeighbors(series, entry.slug);
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
@@ -125,11 +131,20 @@ const jsonLd = {
 
             {licenseConfig.enable && <License permalink={permalink} title={entry.data.title} lang={language} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation" />}
 
+            {reactionId && (
+                <div data-post-reactions={reactionId} data-reading-extra data-pagefind-ignore
+                    class="mb-4 min-w-0 max-w-full">
+                    <ReactionBar client:load collection="posts" id={reactionId}
+                        title={entry.data.title} locale={locale} icons={reactionIcons} />
+                </div>
+            )}
+
             {!entry.data.draft && <PostActions entry={entry} permalink={permalink} />}
 
         </div>
     </div>
 
+    {!entry.data.draft && entry.data.discussionNumber && <Comments number={entry.data.discussionNumber} />}
     {related.length > 0 && <RelatedPosts related={related} />}
 
     {/* 前後の記事が無い側に href="#" の空リンクを出すとタブ順やクロール対象に残るため、
@@ -165,5 +180,4 @@ const jsonLd = {
             )}
         </div>
     )}
-
 </MainGridLayout>

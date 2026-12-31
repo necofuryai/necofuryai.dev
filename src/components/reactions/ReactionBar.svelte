@@ -1,14 +1,15 @@
 <script lang="ts">
 import Icon from "@iconify/svelte";
 import { onMount, tick } from "svelte";
-import { REACTIONS, type Reaction } from "../../constants/reactions";
-import { bitText } from "../../i18n/bits";
+import { REACTIONS, type Reaction, type ReactionCollection } from "../../constants/reactions";
+import { reactionText } from "../../i18n/reactions";
 import type { Locale } from "../../i18n/translation";
-import type { reactionIcons } from "../../utils/bits/bit-reaction-icons";
-import { getReactions, ReactionError, type ReactionItem, setReaction } from "../../utils/bits/bit-reactions";
+import { getReactions, ReactionError, type ReactionItem, setReaction } from "../../utils/reactions/client";
+import type { reactionIcons } from "../../utils/reactions/icons";
 import ReactionPicker from "./ReactionPicker.svelte";
 
-const { locale, icons, id, title, batch, refreshing = false, changed, unavailable }: {
+const { collection, locale, icons, id, title, batch, refreshing = false, changed, unavailable }: {
+	collection: ReactionCollection;
 	locale: Locale;
 	icons: typeof reactionIcons;
 	id: string;
@@ -20,7 +21,7 @@ const { locale, icons, id, title, batch, refreshing = false, changed, unavailabl
 } = $props();
 
 const codes = Object.keys(REACTIONS) as Reaction[];
-const text = $derived(bitText[locale]);
+const text = $derived(reactionText[locale]);
 const lifetime = new AbortController();
 let detail = $state.raw<ReactionItem>();
 const item = $derived(batch ?? detail);
@@ -34,8 +35,7 @@ let feedback = $state("");
 let trigger = $state<HTMLButtonElement | null>(null);
 
 onMount(() => {
-	// The list supplies the current batch. Only a standalone detail page
-	// ever issues a request for a single Bit here.
+	// The Bits list supplies a batch. Detail pages load their own reactions.
 	if (!changed) void reload();
 	return () => lifetime.abort();
 });
@@ -66,7 +66,7 @@ async function reload(recover = false) {
 	failed = false;
 	notice = "";
 	try {
-		const [result] = await getReactions([id], lifetime.signal);
+		const [result] = await getReactions(collection, [id], lifetime.signal);
 		if (lifetime.signal.aborted) return;
 		apply(result);
 		if (recover) notice = text.refreshed;
@@ -82,7 +82,7 @@ async function toggle(code: Reaction, source?: HTMLButtonElement) {
 	notice = "";
 	feedback = "";
 	try {
-		const result = await setReaction(id, code, add);
+		const result = await setReaction(collection, id, code, add);
 		if (lifetime.signal.aborted) return;
 		apply(result);
 		feedback = (add ? text.added : text.removed)(text.emoji[code]);

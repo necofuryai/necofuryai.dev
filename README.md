@@ -12,7 +12,9 @@ necofuryai の技術ブログです。日々の開発で得た知見や技術メ
 
 [Astro](https://astro.build)、[Tailwind CSS](https://tailwindcss.com)、[Svelte](https://svelte.dev) でサイトを構築し、Cloudflare Workers Static Assets で配信しています。全文検索には [Pagefind](https://pagefind.app/) を使っています。
 
-アクセス解析については[プライバシーポリシー](https://necofuryai.dev/privacy/)をご覧ください。
+記事や Bits にはログインせずに絵文字のスタンプを付けられます。コメントを受け付けている記事や Bits では、詳細ページから GitHub Discussions に移動できます。スタンプの集計とコメントの設定方法は[コメントとリアクション](docs/bits-reactions.md)をご覧ください。
+
+アクセス解析やコメントに関する情報の取り扱いは[プライバシーポリシー](https://necofuryai.dev/privacy/)に記載しています。
 
 ## ライセンス
 

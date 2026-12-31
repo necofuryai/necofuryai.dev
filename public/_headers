@@ -21,9 +21,9 @@
 # 以上で Markdown for Agents を有効化した場合にもオリジンの値がそのまま引き継がれる。
 #
 # サイトをフレーム内に表示させず、base 要素による URL の変更、プラグインの
-# 埋め込み、フォーム送信を禁止する。Bits は fetch で送信する。
+# 埋め込み、フォーム送信を禁止する。スタンプは fetch で送信する。
 # 検索やアクセス解析に必要なスクリプトと外部メディアの配信元は制限しない。
-# Worker が生成する Bits API の応答には worker/index.ts で設定する。
+# Worker が生成するリアクション API の応答には worker/index.ts で設定する。
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Signal: search=yes, ai-input=yes, ai-train=yes

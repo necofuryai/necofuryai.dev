@@ -140,6 +140,29 @@ const gaInlineScript = gaMeasurementId
 		    タイトルに押し出されないよう head の最初に置く */}
 		<meta charset="UTF-8" />
 
+		{/* Clean legacy links before both the initial and Swup page views. */}
+		<script is:inline data-swup-ignore-script>
+			(() => {
+				const data = document.documentElement.dataset;
+				if (data.urlCleanupReady) return;
+				data.urlCleanupReady = "true";
+				const cleanUrl = () => {
+					if (!location.search) return;
+					const url = new URL(location.href);
+					const params = url.searchParams;
+					const callback = params.has("code") || (params.has("state") && params.has("error"));
+					if (!callback && !params.has("giscus")) return;
+					params.delete("giscus");
+					if (callback) {
+						for (const key of ["code", "state", "error", "error_description", "error_uri"]) params.delete(key);
+					}
+					history.replaceState(history.state, "", url);
+				};
+				cleanUrl();
+				document.addEventListener("astro:page-load", cleanUrl);
+			})();
+		</script>
+
 		<script is:inline>
 			if (window.swup && !document.documentElement.dataset.siteBuild) {
 				// Tabs opened before build IDs replay the incoming head scripts

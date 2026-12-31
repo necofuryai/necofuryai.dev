@@ -71,22 +71,25 @@ test("wrangler.jsonc disables workers.dev and aligns static asset routing with c
 	);
 });
 
-test("production routes the Bits API through the Worker only on the custom domain", () => {
+test("production routes both reaction APIs through the Worker only on the custom domain", () => {
 	const config = readWranglerConfig();
 	assert.equal(config.main, "./worker/index.ts");
 	assert.equal(config.preview_urls, false);
 	assert.deepEqual(config.routes, [
 		{ pattern: "necofuryai.dev", custom_domain: true },
 	]);
+	assert.equal(config.assets.directory, "./dist/");
 	assert.equal(config.assets.binding, "ASSETS");
 	assert.deepEqual(config.assets.run_worker_first, [
 		"/api/bits",
 		"/api/bits/*",
+		"/api/posts",
+		"/api/posts/*",
 	]);
 	assert.equal(config.observability.logs.invocation_logs, false);
 });
 
-test("local and production Bits use the same API with isolated databases and rate limits", () => {
+test("local and production use the same reaction APIs with isolated databases and rate limits", () => {
 	const config = readWranglerConfig();
 	const local = config.env.local;
 	assert.equal(local.main, config.main);
@@ -127,6 +130,39 @@ test("local and production Bits use the same API with isolated databases and rat
 	assert.equal(localDb.database_id, "00000000-0000-0000-0000-000000000000");
 });
 
+test("public/_headers keeps security headers on all assets and cache rules on hashed files", () => {
+	const rules = parseHeadersFile(read("public/_headers"));
+	function values(path, header) {
+		return (rules.get(path) ?? [])
+			.filter(({ name }) => name.toLowerCase() === header)
+			.map(({ value }) => value);
+	}
+	for (const [header, value] of [
+		["x-content-type-options", "nosniff"],
+		["x-frame-options", "DENY"],
+		[
+			"content-security-policy",
+			"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'",
+		],
+		["referrer-policy", "strict-origin-when-cross-origin"],
+		["permissions-policy", "camera=(), microphone=(), geolocation=()"],
+	]) {
+		assert.deepEqual(values("/*", header), [value], header);
+	}
+	for (const path of [
+		"/_astro/*",
+		"/pagefind/index/*",
+		"/pagefind/fragment/*",
+	]) {
+		assert.deepEqual(values(path, "cache-control"), [
+			"public, max-age=31536000, immutable",
+		]);
+	}
+	for (const path of ["/*", "/pagefind/*", "/pagefind/pagefind.js"]) {
+		assert.doesNotMatch(values(path, "cache-control").join(","), /immutable/i);
+	}
+});
+
 test("public/_headers sets HSTS site-wide and emits no X-Robots-Tag", () => {
 	const rules = parseHeadersFile(read("public/_headers"));
 	const rootHeaders = rules.get("/*") ?? [];
@@ -138,11 +174,7 @@ test("public/_headers sets HSTS site-wide and emits no X-Robots-Tag", () => {
 		1,
 		"/* must declare exactly one Strict-Transport-Security header",
 	);
-	assert.match(
-		hstsHeaders[0].value,
-		/\bmax-age=[1-9]\d*\b/,
-		"Strict-Transport-Security must specify a positive max-age",
-	);
+	assert.equal(hstsHeaders[0].value, "max-age=31536000; includeSubDomains");
 
 	const robotsHeaders = [...rules.entries()].flatMap(([path, headers]) =>
 		headers

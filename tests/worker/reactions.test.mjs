@@ -15,18 +15,29 @@ import { migrate, serve } from "../../scripts/local-worker.mjs";
 import { PAGE_SIZE } from "../../src/constants/constants.ts";
 import { REACTIONS } from "../../src/constants/reactions.ts";
 
-const home = mkdtempSync(join(tmpdir(), "bits-worker-"));
+const home = mkdtempSync(join(tmpdir(), "reactions-worker-"));
 const assets = join(home, "assets");
 const id = (n) => `11111111-1111-4111-8111-${String(n).padStart(12, "0")}`;
-const route = (n, emoji) => `/api/bits/${id(n)}/reactions/${emoji}`;
-const list = (ids) => `/api/bits/reactions?ids=${ids.join(",")}`;
+const route = (n, emoji, collection = "bits") =>
+	`/api/${collection}/${id(n)}/reactions/${emoji}`;
+const list = (ids, collection = "bits") =>
+	`/api/${collection}/reactions?ids=${ids.join(",")}`;
 const ranking = "/api/bits/ranking";
+const empty = Object.fromEntries(Object.keys(REACTIONS).map((key) => [key, 0]));
 let server;
 let origin;
 
 before(async () => {
 	// A dedicated site leaves the author's manuscripts and local database alone.
-	for (const dir of ["api/bits", "bits", "en", "_astro", "pagefind"]) {
+	for (const dir of [
+		"api/bits",
+		"api/posts",
+		"bits",
+		"posts",
+		"en",
+		"_astro",
+		"pagefind",
+	]) {
 		mkdirSync(join(assets, dir), { recursive: true });
 	}
 	copyFileSync(
@@ -37,6 +48,7 @@ before(async () => {
 	writeFileSync(join(assets, "_astro/site.js"), "export {}");
 	writeFileSync(join(assets, "pagefind/pagefind.js"), "export {}");
 	writeFileSync(join(assets, "bits/index.html"), "Bits");
+	writeFileSync(join(assets, "posts/index.html"), "Posts");
 	writeFileSync(join(assets, "404.html"), "Japanese 404");
 	writeFileSync(join(assets, "en/404.html"), "English 404");
 	const bits = Array.from({ length: 120 }, (_, i) => ({
@@ -45,6 +57,11 @@ before(async () => {
 		tags: i === 119 ? ["Go", "C++"] : i % 2 === 0 ? ["Go"] : ["AWS"],
 	}));
 	writeFileSync(join(assets, "api/bits/catalog.json"), JSON.stringify(bits));
+	// One UUID is shared. Only Posts publishes id(200). Draft id(900) is absent.
+	writeFileSync(
+		join(assets, "api/posts/catalog.json"),
+		JSON.stringify([id(0), id(200)]),
+	);
 	await migrate(home);
 	server = serve(home, assets);
 	// Wrangler reports its actual port over IPC, avoiding fixed ports and sleeps.
@@ -136,6 +153,7 @@ test("the Worker preserves asset redirects and both 404 pages", async () => {
 	);
 	for (const [path, status, body] of [
 		["/bits/", 200, "Bits"],
+		["/posts/", 200, "Posts"],
 		["/missing/", 404, "Japanese 404"],
 		["/en/missing/", 404, "English 404"],
 	]) {
@@ -145,6 +163,8 @@ test("the Worker preserves asset redirects and both 404 pages", async () => {
 		assert.equal(await response.text(), body);
 	}
 	await call("/api/bits/catalog.json", { status: 404 });
+	await call("/api/posts/catalog.json", { status: 404 });
+	await call("/api/posts/ranking", { status: 404 });
 });
 
 test("scripts and styles keep their MIME types and cache rules with nosniff", async () => {
@@ -166,12 +186,15 @@ test("scripts and styles keep their MIME types and cache rules with nosniff", as
 	}
 });
 
-test("Bits API routes take precedence over static assets on navigations and HEAD probes", async () => {
+test("reaction APIs take precedence over static assets on navigations and HEAD probes", async () => {
 	// Node's fetch sets Sec-Fetch-Mode itself. Use HTTP to simulate a browser
 	// navigation to a path that also has an actual file in the assets bundle.
 	for (const [path, status, type] of [
 		["/api/bits", 404, "application/json"],
 		["/api/bits/catalog.json", 404, "application/json"],
+		["/api/posts", 404, "application/json"],
+		["/api/posts/catalog.json", 404, "application/json"],
+		[list([id(0)], "posts"), 200, "application/json"],
 		[ranking, 200, "application/json"],
 		["/en/missing/", 404, "text/html"],
 	]) {
@@ -183,23 +206,22 @@ test("Bits API routes take precedence over static assets on navigations and HEAD
 		assert.equal(response.statusCode, status, path);
 		assert.equal(response.headers["content-type"]?.split(";")[0], type, path);
 	}
-	const head = await fetch(origin + ranking, {
-		method: "HEAD",
-		redirect: "manual",
-	});
-	assert.equal(head.status, 200);
-	assertSecurityHeaders(head, apiPolicy);
-	assert.match(head.headers.get("content-type"), /^application\/json/);
-	assert.equal(head.headers.get("cache-control"), "private, no-store");
-	assert.equal(head.headers.has("set-cookie"), false);
+	for (const path of [ranking, list([id(0)], "posts")]) {
+		const head = await fetch(origin + path, {
+			method: "HEAD",
+			redirect: "manual",
+		});
+		assert.equal(head.status, 200);
+		assertSecurityHeaders(head, apiPolicy);
+		assert.match(head.headers.get("content-type"), /^application\/json/);
+		assert.equal(head.headers.get("cache-control"), "private, no-store");
+		assert.equal(head.headers.has("set-cookie"), false);
+	}
 });
 
 test("a first PUT issues a private identity and keeps retries, visitors and Bits independent", async () => {
 	const path = route(4, "thumbs_up");
 	const before = await call(list([id(4)]));
-	const empty = Object.fromEntries(
-		Object.keys(REACTIONS).map((key) => [key, 0]),
-	);
 	assert.deepEqual(before.data.items, [{ id: id(4), counts: empty, mine: [] }]);
 	const bootstrap = await call(path, { method: "PUT", status: 428 });
 	assert.deepEqual(bootstrap.data, { error: "cookie_required" });
@@ -263,6 +285,36 @@ test("a first PUT issues a private identity and keeps retries, visitors and Bits
 	);
 });
 
+test("Post retries are idempotent and never change the Bit with the same ID or its rank", async () => {
+	const path = route(0, "heart", "posts");
+	const posts = list([id(200), id(0), id(200)], "posts");
+	const bootstrap = await call(path, { method: "PUT", status: 428 });
+	assert.deepEqual(bootstrap.data, { error: "cookie_required" });
+	assert.ok(bootstrap.set?.startsWith("__Host-bits-visitor="));
+	const cookie = bootstrap.set.split(";")[0];
+	const initial = { id: id(0), counts: empty, mine: [] };
+	const added = { id: id(0), counts: { ...empty, heart: 1 }, mine: ["heart"] };
+	const other = { ...initial, id: id(200) };
+	assert.deepEqual((await call(posts)).data.items, [other, initial]);
+	for (let i = 0; i < 2; i++) {
+		const result = await call(path, { method: "PUT", cookie });
+		assert.deepEqual(result.data, added);
+	}
+	assert.deepEqual((await call(posts, { cookie })).data.items, [other, added]);
+	const anonymous = await call(posts);
+	assert.deepEqual(anonymous.data.items, [other, { ...added, mine: [] }]);
+	const bits = await call(list([id(0)]), { cookie });
+	assert.deepEqual(bits.data.items, [initial]);
+	const ranked = (await call(ranking)).data.items;
+	assert.equal(ranked.find((row) => row.id === id(0))?.count, 0);
+	for (let i = 0; i < 2; i++) {
+		const result = await call(path, { method: "DELETE", cookie });
+		assert.deepEqual(result.data, initial);
+	}
+	const removed = await call(posts, { cookie });
+	assert.deepEqual(removed.data.items, [other, initial]);
+});
+
 test("rank all published matches before pagination, including ties and zeroes", async () => {
 	const first = await call(route(119, "thumbs_up"), {
 		method: "PUT",
@@ -287,32 +339,44 @@ test("rank all published matches before pagination, including ties and zeroes", 
 	assert.equal(last.page, 15);
 	assert.deepEqual(last.items.at(-1), { id: id(118), count: 0 });
 	assert.deepEqual((await call(`${ranking}?tag=missing`)).data.items, []);
+	await call(`${ranking}?match=none`, { status: 400 });
+	await call(`${ranking}?page=0`, { status: 400 });
 });
 
-test("reject cross-site changes, unknown Bits, malformed queries and unsupported methods", async () => {
-	const path = route(0, "eyes");
-	for (const headers of [
-		{ Origin: "https://other.example" },
-		{ Origin: "null" },
-		{ "Sec-Fetch-Site": "cross-site" },
-	]) {
-		await call(path, { method: "PUT", headers, status: 403 });
+test("neither catalog grants access to the other collection's IDs", async () => {
+	await call(list([id(0), id(200)]), { status: 404 });
+	await call(list([id(0), id(1)], "posts"), { status: 404 });
+	for (const collection of ["bits", "posts"]) {
+		await call(list([`post:${id(0)}`], collection), { status: 400 });
 	}
-	assert.equal((await fetch(origin + path, { method: "DELETE" })).status, 403);
-	await call(path, { method: "PUT", body: "not allowed", status: 400 });
-	await call(route(900, "heart"), { method: "PUT", status: 404 });
-	await call(route(0, "constructor"), { method: "PUT", status: 400 });
-	await call(list([id(0), id(900)]), { status: 404 });
-	for (const bad of [
-		list([]),
-		list(["no-id"]),
-		list(Array(51).fill(id(0))),
-		`${ranking}?match=none`,
-		`${ranking}?page=0`,
-	]) {
-		await call(bad, { status: 400 });
-	}
-	const unsupported = await call(path, { method: "POST", status: 405 });
-	assert.equal(unsupported.headers.get("allow"), "PUT, DELETE");
-	assert.equal((await call(list([id(0)]))).data.items[0].counts.eyes, 0);
 });
+
+for (const collection of ["bits", "posts"]) {
+	test(`${collection} rejects cross-site changes, drafts, bad inputs and unsupported methods`, async () => {
+		const path = route(0, "eyes", collection);
+		for (const headers of [
+			{ Origin: "https://other.example" },
+			{ Origin: "null" },
+			{ "Sec-Fetch-Site": "cross-site" },
+		]) {
+			await call(path, { method: "PUT", headers, status: 403 });
+		}
+		const missingOrigin = await fetch(origin + path, { method: "DELETE" });
+		assert.equal(missingOrigin.status, 403);
+		await call(path, { method: "PUT", body: "not allowed", status: 400 });
+		await call(`${path}?foo=1`, { method: "DELETE", status: 400 });
+		await call(route(900, "heart", collection), { method: "PUT", status: 404 });
+		await call(route(0, "constructor", collection), {
+			method: "PUT",
+			status: 400,
+		});
+		await call(list([id(0), id(900)], collection), { status: 404 });
+		for (const ids of [[], ["no-id"], Array(51).fill(id(0))]) {
+			await call(list(ids, collection), { status: 400 });
+		}
+		const unsupported = await call(path, { method: "POST", status: 405 });
+		assert.equal(unsupported.headers.get("allow"), "PUT, DELETE");
+		const result = await call(list([id(0)], collection));
+		assert.equal(result.data.items[0].counts.eyes, 0);
+	});
+}

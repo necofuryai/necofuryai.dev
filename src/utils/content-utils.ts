@@ -4,6 +4,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n, type Locale } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
+import { validateDiscussionNumbers } from "./discussions";
 import { loadPostViews, type PostViews } from "./ga4-post-views";
 import { localizedBits, localizedPosts } from "./localized-posts";
 import { relatedPosts } from "./post-discovery";
@@ -54,6 +55,12 @@ export async function getPostPaths(locale: Locale) {
 	const published = import.meta.env.PROD
 		? entries
 		: await getRawSortedPosts(locale, false);
+	if (locale === "ja") {
+		validateDiscussionNumbers([
+			...published,
+			...(await getSortedBits("ja", false)),
+		]);
+	}
 	const series = await getPostSeries(locale);
 	return entries.map((entry) => ({
 		params: { slug: entry.slug },

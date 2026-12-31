@@ -28,6 +28,7 @@ function localizedEntries<T extends Post | Bit>(
 					...sharedFields(original),
 					draft: original.data.draft || entry.data.draft,
 					published: original.data.published,
+					discussionNumber: original.data.discussionNumber,
 					// Archive query parameters are shared across locales.
 					tags: original.data.tags,
 					lang: entry.data.lang || (entry === original ? "ja" : "en"),
@@ -44,6 +45,7 @@ export function localizedPosts(
 	includeDrafts: boolean,
 ) {
 	return localizedEntries(posts, locale, includeDrafts, (original) => ({
+		reactionId: original.data.reactionId,
 		category: original.data.category,
 		series: original.data.series,
 	}));

@@ -2,9 +2,9 @@
 import Icon from "@iconify/svelte";
 import { onMount } from "svelte";
 import { REACTIONS, type Reaction } from "../../constants/reactions";
-import { bitText } from "../../i18n/bits";
+import { reactionText } from "../../i18n/reactions";
 import type { Locale } from "../../i18n/translation";
-import type { reactionIcons } from "../../utils/bits/bit-reaction-icons";
+import type { reactionIcons } from "../../utils/reactions/icons";
 
 const { locale, icons, title, mine, choose, dismiss }: {
 	locale: Locale;
@@ -15,7 +15,7 @@ const { locale, icons, title, mine, choose, dismiss }: {
 	dismiss: () => void;
 } = $props();
 
-const text = $derived(bitText[locale]);
+const text = $derived(reactionText[locale]);
 const codes = Object.keys(REACTIONS) as Reaction[];
 let dialog: HTMLDialogElement;
 const choices: HTMLButtonElement[] = [];

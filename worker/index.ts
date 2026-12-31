@@ -1,12 +1,14 @@
-import { isReaction } from "../src/constants/reactions.ts";
+import {
+	isReaction,
+	isReactionCollection,
+	isReactionId,
+	MAX_REACTION_IDS,
+	type ReactionCollection,
+} from "../src/constants/reactions.ts";
 import { filterBits, parseBitFilters } from "../src/utils/bits/bit-filters.ts";
 import { changeReaction, rankBits, readReactions } from "./reactions.ts";
 
-const prefix = "/api/bits";
 const cookieName = "__Host-bits-visitor";
-const uuid =
-	/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const maxBatch = 50;
 type Bit = { id: string; published: number; tags: string[] };
 
 function json(
@@ -38,15 +40,14 @@ function visitor(request: Request) {
 		.map((part) => part.trim())
 		.find((part) => part.startsWith(prefix))
 		?.slice(prefix.length);
-	return value && uuid.test(value) ? value : undefined;
+	return isReactionId(value) ? value : undefined;
 }
 
 function validBit(bit: unknown): bit is Bit {
 	if (!bit || typeof bit !== "object") return false;
 	return (
 		"id" in bit &&
-		typeof bit.id === "string" &&
-		uuid.test(bit.id) &&
+		isReactionId(bit.id) &&
 		"published" in bit &&
 		Number.isSafeInteger(bit.published) &&
 		"tags" in bit &&
@@ -55,27 +56,45 @@ function validBit(bit: unknown): bit is Bit {
 	);
 }
 
-async function loadCatalog(assets: Fetcher, url: URL): Promise<Bit[]> {
+async function loadCatalog<T>(
+	assets: Fetcher,
+	url: URL,
+	collection: ReactionCollection,
+	valid: (entry: unknown) => entry is T,
+): Promise<T[]> {
 	// Read this deployment's public originals. Never forward cookies, query
 	// strings or conditional request headers to the assets binding.
-	const result = await assets.fetch(new URL(`${prefix}/catalog.json`, url));
+	const result = await assets.fetch(
+		new URL(`/api/${collection}/catalog.json`, url),
+	);
 	if (
 		!result.ok ||
 		!result.headers.get("Content-Type")?.startsWith("application/json")
 	) {
-		throw new Error("Missing Bits catalog");
+		throw new Error("Missing catalog");
 	}
 	const data: unknown = await result.json();
-	if (!Array.isArray(data) || !data.every(validBit))
-		throw new Error("Invalid Bits catalog");
+	if (!Array.isArray(data) || !data.every(valid))
+		throw new Error("Invalid catalog");
 	return data;
+}
+
+async function publishedIds(
+	assets: Fetcher,
+	url: URL,
+	collection: ReactionCollection,
+) {
+	if (collection === "posts") {
+		return new Set(await loadCatalog(assets, url, collection, isReactionId));
+	}
+	const bits = await loadCatalog(assets, url, collection, validBit);
+	return new Set(bits.map((bit) => bit.id));
 }
 
 function parseIds(params: URLSearchParams) {
 	if (params.size !== 1) return;
 	const ids = params.get("ids")?.split(",");
-	if (!ids || ids.length > maxBatch || !ids.every((id) => uuid.test(id)))
-		return;
+	if (!ids || ids.length > MAX_REACTION_IDS || !ids.every(isReactionId)) return;
 	return [...new Set(ids)];
 }
 
@@ -106,9 +125,15 @@ function rankingFilters(url: URL) {
 	return filters;
 }
 
-async function api(request: Request, env: Env, url: URL) {
-	const path = url.pathname.slice(prefix.length);
-	const read = path === "/reactions" || path === "/ranking";
+async function api(
+	request: Request,
+	env: Env,
+	url: URL,
+	collection: ReactionCollection,
+) {
+	const path = url.pathname.slice(`/api/${collection}`.length);
+	const ranking = collection === "bits" && path === "/ranking";
+	const read = path === "/reactions" || ranking;
 	const write = path.match(/^\/([^/]+)\/reactions\/([^/]+)$/);
 	if (!read && !write) return json({ error: "not_found" }, 404);
 	const allowed = read ? ["GET", "HEAD"] : ["PUT", "DELETE"];
@@ -137,21 +162,22 @@ async function api(request: Request, env: Env, url: URL) {
 	if (!(await limiter.limit({ key })).success) {
 		return json({ error: "rate_limited" }, 429, { "Retry-After": "60" });
 	}
-	if (path === "/ranking") {
+	if (ranking) {
 		const filters = rankingFilters(url);
 		if (!filters) return json({ error: "invalid_filters" }, 400);
-		const candidates = filterBits(await loadCatalog(env.ASSETS, url), filters);
+		const bits = await loadCatalog(env.ASSETS, url, collection, validBit);
+		const candidates = filterBits(bits, filters);
 		return json(await rankBits(env.REACTIONS_DB, candidates, filters.page));
 	}
 
 	const cookie = visitor(request);
+	const db = env.REACTIONS_DB;
 	if (write) {
 		const [, id, emoji] = write;
-		if (!uuid.test(id) || !isReaction(emoji))
+		if (!isReactionId(id) || !isReaction(emoji))
 			return json({ error: "invalid_reaction" }, 400);
-		const bits = await loadCatalog(env.ASSETS, url);
-		if (!bits.some((bit) => bit.id === id))
-			return json({ error: "not_found" }, 404);
+		const published = await publishedIds(env.ASSETS, url, collection);
+		if (!published.has(id)) return json({ error: "not_found" }, 404);
 		const add = request.method === "PUT";
 		if (!cookie && add) {
 			// Establish the cookie before writing. A lost first response or a
@@ -161,30 +187,29 @@ async function api(request: Request, env: Env, url: URL) {
 			});
 		}
 		if (!cookie) {
-			const [current] = await readReactions(env.REACTIONS_DB, [id]);
+			const [current] = await readReactions(db, collection, [id]);
 			return json(current);
 		}
-		return json(await changeReaction(env.REACTIONS_DB, id, emoji, cookie, add));
+		return json(await changeReaction(db, collection, id, emoji, cookie, add));
 	}
 
 	const ids = parseIds(url.searchParams);
 	if (!ids) return json({ error: "invalid_ids" }, 400);
-	const published = new Set(
-		(await loadCatalog(env.ASSETS, url)).map((bit) => bit.id),
-	);
+	const published = await publishedIds(env.ASSETS, url, collection);
 	if (ids.some((id) => !published.has(id)))
 		return json({ error: "not_found" }, 404);
-	return json({ items: await readReactions(env.REACTIONS_DB, ids, cookie) });
+	return json({ items: await readReactions(db, collection, ids, cookie) });
 }
 
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
-		if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) {
+		const [, namespace, collection] = url.pathname.split("/", 3);
+		if (namespace !== "api" || !isReactionCollection(collection)) {
 			return env.ASSETS.fetch(request);
 		}
 		try {
-			return await api(request, env, url);
+			return await api(request, env, url, collection);
 		} catch {
 			// Do not log request headers, SQL parameters or visitor identifiers.
 			return json({ error: "unavailable" }, 503);

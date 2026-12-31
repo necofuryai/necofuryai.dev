@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import { discussionNumber } from "../discussions.ts";
 
 export const bitSchema = z.object({
 	bitId: z.uuidv4().toLowerCase(),
@@ -6,6 +7,7 @@ export const bitSchema = z.object({
 	published: z.date(),
 	tags: z.array(z.string().trim().min(1)).default([]),
 	draft: z.boolean().default(false),
+	discussionNumber: discussionNumber.optional(),
 	pinned: z.boolean().default(false),
 	promotion: z.boolean().default(false),
 	lang: z.enum(["ja", "en"]).optional(),

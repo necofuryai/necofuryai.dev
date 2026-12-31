@@ -17,6 +17,10 @@ A missing or draft original hides both versions in production. Until an English 
 
 The [post footer](../src/components/posts/PostActions.astro) shows the language and file path of the displayed manuscript and links to its GitHub editor. On an English fallback page, the controls stay in English and point to the Japanese manuscript and canonical URL.
 
+The original post's `reactionId` identifies its emoji reactions. Keep the UUID from `pnpm new-post` when renaming a post. Omit it from translations. English translations and fallback pages both use the original's ID.
+
+To link a post or Bit to [GitHub Discussions](bits-reactions.md), set `discussionNumber` to the positive integer at the end of its `necofuryai/blog-comments` discussion URL. Include it only in the Japanese original. Never reuse a number for another post or Bit thread. Both language versions and fallback pages link to the same discussion. Omitting the number hides the link without affecting reactions.
+
 **Share** opens the device’s share sheet with the post title and canonical URL. Cancelling leaves **Share** available. If sharing is unavailable or fails, readers can choose **Copy URL** or use direct links to X and Hatena Bookmark. They can retry **Share** after a failure. If the browser blocks clipboard access, the canonical URL is selected for manual copying. The direct links also work without JavaScript. The [Google Favorites link](https://developers.google.com/search/docs/appearance/favorites) uses the same site domain in both languages.
 
 Choose **集中読書** or **Focus mode** next to the reading time to center the article and hide the site navigation and sidebar. The toolbar offers a table of contents when the post has at least two eligible headings. Press Escape to close an open panel first, then press it again to return to the regular layout. Focus mode applies only to the current visit. The translation notice, promotion disclosure, and license remain visible.
@@ -47,7 +51,7 @@ Bits follow the post rules for drafts, fallback, publication order, tags and pro
 
 The **Bits** link on the post list opens `/bits/` (あたらしいインターネッツ) or `/en/bits/` (Bits). Both lists show publication times in Japan Standard Time. The language switch keeps filters, sort order and page number. The regular post archive remains separate.
 
-The Japanese original's `pinned` flag applies to the whole thread in both languages. With **Newest first**, the list filters by tag, places pinned threads above the others in descending publication order, then splits the results into pages. **Oldest first** and **Most reactions** ignore pins when sorting.
+The Japanese original's `pinned` flag applies to the whole thread in both languages. With **Newest first**, the list filters by tag, places pinned threads above the others in descending publication order, then splits the results into pages. **Oldest first** and **Most reactions** ignore pins when sorting. Both languages use the same D1 reaction counts. **Most reactions** ranks only Bits and falls back to newest first if the API is unavailable.
 
 Each language’s home page links to up to three of the most recently published Bits, regardless of pins. An untranslated Bit links to its English fallback with a “Japanese only” label. These links stay out of Pagefind and require no reaction requests.
 

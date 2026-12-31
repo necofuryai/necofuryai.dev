@@ -4,6 +4,6 @@ interface ImportMetaEnv {
 	readonly SITE_BUILD_ID: string;
 	// GA4 の測定 ID (G-XXXXXXXXXX)。未設定なら GA タグは出力されない。
 	readonly PUBLIC_GA_MEASUREMENT_ID?: string;
-	// Enable only for builds served with the Bits Worker and its D1 binding.
+	// The existing build flag enables both Posts and Bits with the D1 Worker.
 	readonly PUBLIC_BITS_REACTIONS?: string;
 }
