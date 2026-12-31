@@ -42,13 +42,19 @@ Blocking or deleting cookies alone does not disable analytics.
 
 You can add emoji reactions without signing in. The first time you add a reaction, this site assigns your browser a random identifier and stores it in a cookie for up to one year. Reading a post or Bit alone does not set this cookie.
 
-To prevent duplicates and let you undo reactions, the site stores the post or Bit ID, a hash specific to that item and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
+To prevent duplicates and let you undo reactions, the site stores the post or Bit ID, a hash specific to that item and browser, the emoji and the time of the reaction in Cloudflare D1. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
+
+Other readers see only the count for each emoji, combined across the Japanese and English versions. The “Most reactions” option sorts Bits by the total number of reactions on each Bit. These counts exclude reactions on GitHub.
 
 Select an emoji with a check mark again to remove your reaction and delete its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
 
 ## Comments on GitHub Discussions
 
-Some posts and Bits link to a public discussion on GitHub. Comments and reactions you add on GitHub are public and linked to your GitHub account. This site does not receive or store your GitHub sign-in information. See the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details.
+The comment feature sends no information to GitHub when you read a post or Bit. Selecting “Comment on GitHub” opens a public discussion on GitHub in a new tab. At that point, your browser sends GitHub information such as your IP address and device details.
+
+The Japanese and English versions link to the same discussion. Comments and reactions you add on GitHub are public and appear alongside your GitHub username. This site does not receive or store your GitHub sign-in information.
+
+For details on how GitHub handles your information, see the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Sharing posts and Bits
 
