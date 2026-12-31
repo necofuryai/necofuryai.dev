@@ -1,3 +1,10 @@
+export function formatCopyrightYear(date: Date): string {
+	return date.toLocaleDateString("en", {
+		timeZone: "Asia/Tokyo",
+		year: "numeric",
+	});
+}
+
 export function formatDateToYYYYMMDD(date: Date): string {
 	return date.toISOString().substring(0, 10);
 }
