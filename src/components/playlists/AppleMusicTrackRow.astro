@@ -64,8 +64,8 @@ const showRanks = Astro.slots.has("default");
 		color: var(--primary-text);
 	}
 	.am-track:has([data-am-playing]) {
-		background: color-mix(in oklab, var(--am-bg, var(--primary)) 12%, var(--card-bg));
-		box-shadow: inset 3px 0 var(--am-bg, var(--primary));
+		background: var(--btn-regular-bg);
+		box-shadow: inset 3px 0 var(--primary-text);
 	}
 	[data-am-preview-url]::before,
 	[data-am-preview-url]::after {
