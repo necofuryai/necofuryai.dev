@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import BitCard from "@components/bits/BitCard.astro";
+import Comments from "@components/common/Comments.astro";
 import JsonLd from "@components/common/JsonLd.astro";
 import { bitText } from "@i18n/bits";
 import { getLocale } from "@i18n/translation";
@@ -46,6 +47,7 @@ const jsonLd = {
 		{bitText[locale].back}
 	</a>
 	<BitCard entry={entry} rendered={rendered} detail />
+	{!entry.data.draft && entry.data.discussionNumber && <Comments number={entry.data.discussionNumber} />}
 	<script>
 		import "@components/bits/bit-share";
 	</script>

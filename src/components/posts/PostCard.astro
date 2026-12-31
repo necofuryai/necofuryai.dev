@@ -3,6 +3,7 @@ import { render } from "astro:content";
 import path from "node:path";
 import ImageWrapper from "@components/common/ImageWrapper.astro";
 import I18nKey from "@i18n/i18nKey";
+import { reactionText } from "@i18n/reactions";
 import { getLocale, i18n } from "@i18n/translation";
 import { getPostSeries } from "@utils/content-utils";
 import type { LocalizedPost } from "@utils/localized-posts";
@@ -41,6 +42,9 @@ const className = Astro.props.class;
 
 const language = entry.data.lang.replace("_", "-");
 const hasCover = image !== undefined && image !== null && image !== "";
+const reactionId = !entry.data.draft && import.meta.env.PUBLIC_BITS_REACTIONS === "true"
+    ? entry.data.reactionId
+    : undefined;
 
 const coverWidth = "28%";
 
@@ -83,15 +87,17 @@ const series = part && (await getPostSeries(locale)).get(part.id);
             { description || remarkPluginFrontmatter.excerpt }
         </div>
 
-        <!-- word count and read time  -->
-        <div class="text-sm text-muted flex gap-4 transition">
-            <div>
-                {remarkPluginFrontmatter.words} {` ${i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount, locale)}`}
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted transition">
+            <div class="flex items-center gap-4">
+                <span>{remarkPluginFrontmatter.words} {` ${i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount, locale)}`}</span>
+                <span aria-hidden="true">|</span>
+                <span>{remarkPluginFrontmatter.minutes} {` ${i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount, locale)}`}</span>
             </div>
-            <div>|</div>
-            <div>
-                {remarkPluginFrontmatter.minutes} {` ${i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount, locale)}`}
-            </div>
+            {reactionId && (
+                <ul data-post-reaction-counts={reactionId} data-pagefind-ignore
+                    aria-label={reactionText[locale].reactions}
+                    class="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 font-medium tabular-nums empty:hidden md:ms-auto md:me-3" />
+            )}
         </div>
 
     </div>

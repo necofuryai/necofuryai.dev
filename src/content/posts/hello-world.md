@@ -1,5 +1,7 @@
 ---
 title: Hello World
+reactionId: 057f2c92-8e28-48d8-932f-4c48f8aa1020
+discussionNumber: 1
 published: 2026-07-18
 description: necofuryai.dev を開設しました。
 tags: [Blog]

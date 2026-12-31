@@ -7,7 +7,7 @@ import {
 	getReactions,
 	ReactionError,
 	setReaction,
-} from "../../src/utils/bits/bit-reactions.ts";
+} from "../../src/utils/reactions/client.ts";
 
 const id = "baf9b80a-4341-4324-a3a4-81d2526354ec";
 const second = "bc478989-57ca-45d9-ad49-ad0b67f72f1c";
@@ -50,19 +50,63 @@ test("batch reads preserve the order of distinct IDs in one private request", as
 		checkRequest(init, "GET");
 		return Response.json({ items: [first, other] });
 	});
-	assert.deepEqual(await getReactions([], signal), []);
-	assert.deepEqual(await getReactions([id, second, id], signal), [
+	assert.deepEqual(await getReactions("bits", [], signal), []);
+	assert.deepEqual(await getReactions("bits", [id, second, id], signal), [
 		first,
 		other,
 	]);
-	await assert.rejects(getReactions(["../"], signal));
+	await assert.rejects(getReactions("bits", ["../"], signal));
 	await assert.rejects(
 		getReactions(
+			"bits",
 			Array.from({ length: 51 }, () => crypto.randomUUID()),
 			signal,
 		),
 	);
 	assert.equal(request.mock.callCount(), 1);
+});
+
+test("post reads and writes use only the post's reaction routes", async (t) => {
+	const path = `/api/posts/${id}/reactions/heart`;
+	const empty = { id, counts, mine: [] };
+	const expected = [
+		["GET", `/api/posts/reactions?ids=${id}`, { items: [first] }],
+		["PUT", path, first],
+		["DELETE", path, empty],
+	];
+	t.mock.method(globalThis, "fetch", async (url, init) => {
+		const [method, route, reply] = expected.shift();
+		checkRequest(init, method);
+		assert.equal(url, route);
+		return Response.json(reply);
+	});
+	assert.deepEqual(await getReactions("posts", [id], signal), [first]);
+	assert.deepEqual(await setReaction("posts", id, "heart", true), first);
+	assert.deepEqual(await setReaction("posts", id, "heart", false), empty);
+	assert.equal(expected.length, 0);
+});
+
+test("invalid collections, IDs and emoji cannot change a request path", async (t) => {
+	const request = t.mock.method(globalThis, "fetch", async () => {
+		throw new Error("unexpected fetch");
+	});
+	for (const collection of ["post", "../bits", "posts/../bits"]) {
+		await assert.rejects(getReactions(collection, [id], signal), /collection/);
+		await assert.rejects(
+			setReaction(collection, id, "heart", true),
+			/collection/,
+		);
+	}
+	for (const collection of ["bits", "posts"]) {
+		for (const invalid of ["../", [id]]) {
+			await assert.rejects(getReactions(collection, [invalid], signal));
+			await assert.rejects(setReaction(collection, invalid, "heart", true));
+		}
+		for (const invalid of ["../", ["heart"]]) {
+			await assert.rejects(setReaction(collection, id, invalid, true));
+		}
+	}
+	assert.equal(request.mock.callCount(), 0);
 });
 
 test("rejects incomplete batches, invalid totals and inconsistent visitor reactions", async (t) => {
@@ -83,7 +127,10 @@ test("rejects incomplete batches, invalid totals and inconsistent visitor reacti
 			other,
 		]),
 	]) {
-		await assert.rejects(getReactions([id, second], signal), /Invalid Bits/);
+		await assert.rejects(
+			getReactions("bits", [id, second], signal),
+			/Invalid reaction/,
+		);
 	}
 });
 
@@ -152,9 +199,9 @@ test("serializes the first PUT and its single retry across cards before later re
 		);
 	});
 	const pending = Promise.all([
-		setReaction(id, "heart", true),
-		setReaction(second, "eyes", false),
-		getReactions([id], signal),
+		setReaction("bits", id, "heart", true),
+		setReaction("bits", second, "eyes", false),
+		getReactions("bits", [id], signal),
 		getRanking(filters, signal),
 	]);
 	await started.promise;
@@ -164,6 +211,31 @@ test("serializes the first PUT and its single retry across cards before later re
 	assert.deepEqual(await pending, [first, other, [first], ranking]);
 	assert.deepEqual(calls[2], ["DELETE", `/api/bits/${second}/reactions/eyes`]);
 	assert.equal(calls.length, 5);
+});
+
+test("a Swup visit to Bits waits for a pending post write and preserves both routes", async (t) => {
+	const pending = Promise.withResolvers();
+	const calls = [];
+	t.mock.method(globalThis, "fetch", async (url, init) => {
+		calls.push([init.method, url]);
+		if (init.method === "PUT") return pending.promise;
+		if (init.method === "DELETE") return Response.json(other);
+		return Response.json({ items: [other] });
+	});
+	const post = setReaction("posts", id, "heart", true);
+	const bit = setReaction("bits", second, "eyes", false);
+	const read = getReactions("bits", [second], signal);
+	await new Promise((resolve) => setImmediate(resolve));
+	const put = ["PUT", `/api/posts/${id}/reactions/heart`];
+	assert.deepEqual(calls, [put]);
+	pending.resolve(Response.json(first));
+	const results = await Promise.all([post, bit, read]);
+	assert.deepEqual(results, [first, other, [other]]);
+	assert.deepEqual(calls, [
+		put,
+		["DELETE", `/api/bits/${second}/reactions/eyes`],
+		["GET", `/api/bits/reactions?ids=${second}`],
+	]);
 });
 
 test("HTTP failures preserve their status and only cookie_required on PUT gets a retry", async (t) => {
@@ -180,7 +252,7 @@ test("HTTP failures preserve their status and only cookie_required on PUT gets a
 		reply = Response.json({ error: reason }, { status });
 		request.mock.resetCalls();
 		await assert.rejects(
-			setReaction(id, "heart", add),
+			setReaction("bits", id, "heart", add),
 			(error) => error instanceof ReactionError && error.status === status,
 		);
 		assert.equal(request.mock.callCount(), attempts);
@@ -194,10 +266,16 @@ test("a lost or inconsistent write response never replays or blocks the next ope
 		if (!item) throw new TypeError("offline");
 		return Response.json(item);
 	});
-	await assert.rejects(setReaction(id, "heart", true), /offline/);
-	await assert.rejects(setReaction(id, "heart", true), /Invalid Bits/);
-	await assert.rejects(setReaction(id, "heart", false), /Invalid Bits/);
-	assert.deepEqual(await setReaction(id, "heart", true), first);
+	await assert.rejects(setReaction("bits", id, "heart", true), /offline/);
+	await assert.rejects(
+		setReaction("bits", id, "heart", true),
+		/Invalid reaction/,
+	);
+	await assert.rejects(
+		setReaction("bits", id, "heart", false),
+		/Invalid reaction/,
+	);
+	assert.deepEqual(await setReaction("bits", id, "heart", true), first);
 	assert.equal(request.mock.callCount(), 4);
 });
 
@@ -211,7 +289,7 @@ test("a failure while removing the abort listener rejects the waiting request", 
 	const request = t.mock.method(globalThis, "fetch", async () =>
 		Response.json(first),
 	);
-	await assert.rejects(setReaction(id, "heart", true), failure);
+	await assert.rejects(setReaction("bits", id, "heart", true), failure);
 	assert.equal(request.mock.callCount(), 0);
 });
 
@@ -220,8 +298,8 @@ test("a failed write releases a queued read without passing on the write error",
 	const request = t.mock.method(globalThis, "fetch", async (_url, init) =>
 		init.method === "PUT" ? pending.promise : Response.json({ items: [first] }),
 	);
-	const write = setReaction(id, "heart", true);
-	const read = getReactions([id], signal);
+	const write = setReaction("bits", id, "heart", true);
+	const read = getReactions("bits", [id], signal);
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.equal(request.mock.callCount(), 1);
 	pending.reject(new TypeError("offline"));
@@ -234,8 +312,8 @@ test("canceling a queued read leaves the pending write untouched", async (t) => 
 	const controller = new AbortController();
 	const pending = Promise.withResolvers();
 	const request = t.mock.method(globalThis, "fetch", () => pending.promise);
-	const write = setReaction(id, "heart", true);
-	const read = getReactions([id], controller.signal);
+	const write = setReaction("bits", id, "heart", true);
+	const read = getReactions("bits", [id], controller.signal);
 	controller.abort();
 	await assert.rejects(read, { name: "AbortError" });
 	pending.resolve(Response.json(first));
@@ -248,14 +326,14 @@ test("a timed-out queued write never runs or lets a later request skip the pendi
 	const request = t.mock.method(globalThis, "fetch", async (_url, init) =>
 		init.method === "PUT" ? pending.promise : Response.json({ items: [first] }),
 	);
-	const write = setReaction(id, "heart", true);
+	const write = setReaction("bits", id, "heart", true);
 	const timeout = new AbortController();
 	const timer = t.mock.method(AbortSignal, "timeout", () => timeout.signal);
-	const expired = setReaction(second, "eyes", false);
+	const expired = setReaction("bits", second, "eyes", false);
 	timer.mock.restore();
 	timeout.abort(new DOMException("Timed out", "TimeoutError"));
 	await assert.rejects(expired, { name: "TimeoutError" });
-	const read = getReactions([id], signal);
+	const read = getReactions("bits", [id], signal);
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.equal(request.mock.callCount(), 1);
 	pending.resolve(Response.json(first));
@@ -274,7 +352,7 @@ test("an in-flight read can be canceled by the caller or the request timeout", a
 		});
 	});
 	const controller = new AbortController();
-	const read = getReactions([id], controller.signal);
+	const read = getReactions("bits", [id], controller.signal);
 	const ranked = getRanking(filters, signal);
 	await new Promise((resolve) => setImmediate(resolve));
 	controller.abort();

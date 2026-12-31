@@ -13,6 +13,8 @@ type Source = {
 	updated?: Date;
 	lang: string;
 	pinned: boolean;
+	reactionId?: string;
+	discussionNumber?: number;
 	tags: string[];
 	category: string | null;
 	series?: { id: string; order: number; title?: string; titleEn?: string };
@@ -60,6 +62,8 @@ export function readPostSources(
 			published: frontmatter.published,
 			updated: frontmatter.updated,
 			pinned: frontmatter.pinned === true,
+			reactionId: frontmatter.reactionId?.toLowerCase(),
+			discussionNumber: frontmatter.discussionNumber,
 			tags: frontmatter.tags ?? [],
 			category: frontmatter.category ?? null,
 			series: frontmatter.series,

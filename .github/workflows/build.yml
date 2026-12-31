@@ -55,10 +55,10 @@ jobs:
       - name: Run Type Check
         run: pnpm type-check
 
-      - name: Check the Bits Worker and test its local D1 database
+      - name: Check the reactions Worker and test its local D1 database
         run: |
-          pnpm check:worker
-          pnpm test:worker
+          pnpm --config.verify-deps-before-run=error run check:worker
+          pnpm --config.verify-deps-before-run=error run test:worker
 
       - name: Run CI script unit tests
         run: node --test scripts/ci/*.test.mjs
@@ -70,6 +70,8 @@ jobs:
     name: Build and test in Chromium and WebKit
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      PUBLIC_BITS_REACTIONS: "true"
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host

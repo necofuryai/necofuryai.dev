@@ -404,6 +404,33 @@ test("archive HTML lists published posts with UTC dates", async ({
 	}
 });
 
+async function checkDiscussionLink(page: Page, html: string, number?: number) {
+	const links = await page.evaluate((source) => {
+		const doc = new DOMParser().parseFromString(source, "text/html");
+		return Array.from(
+			doc.querySelectorAll("main section#comments"),
+			(section) => ({
+				href: section.querySelector("a[data-no-swup]")?.getAttribute("href"),
+				ignored: section.hasAttribute("data-pagefind-ignore"),
+				readingExtra: section.hasAttribute("data-reading-extra"),
+				frames: section.querySelectorAll("iframe").length,
+			}),
+		);
+	}, html);
+	expect(links).toEqual(
+		number
+			? [
+					{
+						href: `https://github.com/necofuryai/blog-comments/discussions/${number}`,
+						ignored: true,
+						readingExtra: true,
+						frames: 0,
+					},
+				]
+			: [],
+	);
+}
+
 function originalBitId(slug: string): string {
 	const file = new URL(`${slug}.md`, bitsDirectory);
 	const { frontmatter } = parseFrontmatter(readFileSync(file, "utf8"));
@@ -434,6 +461,20 @@ test("Bits reaction catalog lists only published originals and their unique tags
 	expect(catalog).toEqual(expect.arrayContaining(expected));
 });
 
+test("the post catalog includes only opted-in published originals, once per article", async ({
+	request,
+}) => {
+	const response = await request.get("/api/posts/catalog.json", {
+		maxRedirects: 0,
+	});
+	expect(response.status()).toBe(200);
+	expect(response.headers()["content-type"]).toMatch(/^application\/json\b/);
+	const expected = posts.flatMap(({ ja }) =>
+		ja?.reactionId ? [ja.reactionId] : [],
+	);
+	expect(await response.json()).toEqual(expected.sort());
+});
+
 test("home links to the latest published Bits by date without duplicating the threads", async ({
 	page,
 }) => {
@@ -454,7 +495,7 @@ test("home links to the latest published Bits by date without duplicating the th
 					sections: doc.querySelectorAll("main #latest-bits").length,
 					ignored: section?.hasAttribute("data-pagefind-ignore"),
 					cards: section?.querySelectorAll(
-						"article, [data-bit-reactions], [data-bit-part]",
+						"article, [data-bit-reactions], [data-post-reactions], [data-bit-part], #comments",
 					).length,
 					links: Array.from(
 						doc.querySelectorAll("main #latest-bits a"),
@@ -737,6 +778,7 @@ for (const bit of bits) {
 			const fallback = locale === "en" && !bit.en;
 			const source = bit[locale] ?? bit.ja;
 			await checkGitHubCards(page, html, `bits/${source.file}`);
+			await checkDiscussionLink(page, html, bit.ja.discussionNumber);
 			expect(actual, pathname).toEqual({
 				locale,
 				bitId: originalBitId(bit.slug),
@@ -833,6 +875,14 @@ function readArticle(html: string) {
 		},
 		licenseUrl: doc.querySelector(".license-container a")?.getAttribute("href"),
 		hasViewCount: !!doc.querySelector("#post-container [data-post-views]"),
+		reactions: Array.from(
+			doc.querySelectorAll("[data-post-reactions]"),
+			(el) => ({
+				id: el.getAttribute("data-post-reactions"),
+				ignored: el.hasAttribute("data-pagefind-ignore"),
+				readingExtra: el.hasAttribute("data-reading-extra"),
+			}),
+		),
 		text: body?.textContent?.trim(),
 		locale: doc.documentElement.lang,
 		title: title?.textContent?.trim(),
@@ -877,13 +927,24 @@ for (const post of posts) {
 			if (!post.ja) continue;
 
 			const html = await response.text();
-			const { text, related, ...actual } = await page.evaluate(
+			const { text, related, reactions, ...actual } = await page.evaluate(
 				readArticle,
 				html,
 			);
 			const fallback = locale === "en" && !post.en;
 			const source = post[locale] ?? post.ja;
 			await checkGitHubCards(page, html, `posts/${source.file}`);
+			await checkDiscussionLink(page, html, post.ja.discussionNumber);
+			// A preview may receive the switch only at build time. In CI the
+			// same flag is available here, so a missing control must fail.
+			const flag = process.env.PUBLIC_BITS_REACTIONS;
+			const enabled =
+				flag === undefined ? reactions.length > 0 : flag === "true";
+			expect(reactions, pathname).toEqual(
+				enabled && post.ja.reactionId
+					? [{ id: post.ja.reactionId, ignored: true, readingExtra: true }]
+					: [],
+			);
 			bodies[locale] = text;
 			const membership = post.ja.series;
 			const parts = installments.filter((part) => part.id === membership?.id);

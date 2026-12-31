@@ -1,0 +1,26 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { getLocale, i18n } from "@i18n/translation";
+import { discussionUrl } from "@utils/discussions";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	number: number;
+}
+
+const locale = getLocale(Astro.url);
+---
+
+<section id="comments" aria-labelledby="comments-heading" data-reading-extra data-pagefind-ignore
+	class="card-base my-4 flex scroll-mt-24 flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-9 sm:py-6">
+	<h2 id="comments-heading" class="flex items-center gap-3 text-xl font-bold text-90">
+		<span class="h-5 w-1 rounded-full bg-[var(--primary)]"></span>
+		{i18n(I18nKey.comments, locale)}
+	</h2>
+	<a href={discussionUrl(Astro.props.number)} target="_blank" rel="noopener noreferrer" data-no-swup
+		class="btn-regular min-h-[44px] w-full max-w-full gap-2 rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-text)] sm:w-fit">
+		<Icon name="fa6-brands:github" class="shrink-0 text-xl" aria-hidden="true" />
+		<span>{locale === "ja" ? "GitHub でコメントする" : "Comment on GitHub"}</span>
+		<Icon name="material-symbols:arrow-outward-rounded" class="shrink-0 text-lg" aria-hidden="true" />
+	</a>
+</section>

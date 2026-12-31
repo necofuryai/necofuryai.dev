@@ -38,13 +38,17 @@ Blocking or deleting cookies alone does not disable analytics.
 - Blocking cookies limits the ability to identify your browser. Your browser may still send information to Google.
 - Deleting this site’s cookies removes the stored identifier. If you allow cookies, your browser will receive a new cookie on your next visit.
 
-## Reactions to Bits
+## Emoji reactions on posts and Bits
 
-When reactions are available, the first time you add a reaction the site assigns your browser a random identifier and stores it in a cookie for up to one year. Reading a Bit alone does not set this cookie.
+You can add emoji reactions without signing in. The first time you add a reaction, this site assigns your browser a random identifier and stores it in a cookie for up to one year. Reading a post or Bit alone does not set this cookie.
 
-To prevent duplicates and let you undo reactions, the site stores the Bit ID, a hash specific to that Bit and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
+To prevent duplicates and let you undo reactions, the site stores the post or Bit ID, a hash specific to that item and browser, the emoji and the time of the reaction in Cloudflare D1. The Japanese and English versions share the same counts. Other readers see only totals. The site uses your IP address to limit repeated requests. Reaction records contain neither your IP address nor the original cookie value.
 
 Select an emoji with a check mark again to remove your reaction and delete its record. Records have no automatic expiration date. If the cookie expires or you delete it, existing reactions remain, and you can no longer remove them from that browser.
+
+## Comments on GitHub Discussions
+
+Some posts and Bits link to a public discussion on GitHub. Comments and reactions you add on GitHub are public and linked to your GitHub account. This site does not receive or store your GitHub sign-in information. See the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details.
 
 ## Sharing posts and Bits
 
@@ -88,4 +92,4 @@ Use the [GitHub bug report form](https://github.com/necofuryai/necofuryai.dev/is
 
 Effective July 19, 2026
 
-Last revised December 30, 2026
+Last revised January 1, 2027

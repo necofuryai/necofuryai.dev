@@ -1,11 +1,21 @@
 import { PAGE_SIZE } from "../src/constants/constants.ts";
-import { REACTIONS, type Reaction } from "../src/constants/reactions.ts";
+import {
+	REACTIONS,
+	type Reaction,
+	type ReactionCollection,
+} from "../src/constants/reactions.ts";
 
 type Group = { id: string; emoji: Reaction; count: number; mine: number };
 const emojis = Object.keys(REACTIONS) as Reaction[];
 
+// Keep existing Bit keys and visitor digests intact. A Post may share a
+// public UUID with a Bit, so namespace it before hashing or accessing D1.
+function storageId(collection: ReactionCollection, id: string) {
+	return collection === "posts" ? `post:${id}` : id;
+}
+
 // The browser holds the only copy of the random cookie. The database cannot
-// use its per-Bit identifier to link the visitor's reactions across threads.
+// use its per-item identifier to link the visitor's reactions across items.
 async function visitorId(id: string, cookie: string) {
 	const input = new TextEncoder().encode(`${id}:${cookie}`);
 	const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
@@ -28,14 +38,18 @@ function groupQuery(db: D1Database, visitors: Record<string, string>) {
 		.bind(JSON.stringify(visitors));
 }
 
-function summarize(ids: string[], groups: Group[]) {
+function summarize(
+	collection: ReactionCollection,
+	ids: string[],
+	groups: Group[],
+) {
 	const byId = new Map<string, Map<Reaction, Group>>();
 	for (const row of groups) {
 		if (!byId.has(row.id)) byId.set(row.id, new Map());
 		byId.get(row.id)?.set(row.emoji, row);
 	}
 	return ids.map((id) => {
-		const counts = byId.get(id);
+		const counts = byId.get(storageId(collection, id));
 		return {
 			id,
 			counts: Object.fromEntries(
@@ -48,33 +62,39 @@ function summarize(ids: string[], groups: Group[]) {
 
 export async function readReactions(
 	db: D1Database,
+	collection: ReactionCollection,
 	ids: string[],
 	cookie?: string,
 ) {
 	const visitors = await Promise.all(
-		ids.map(async (id) => [id, cookie ? await visitorId(id, cookie) : ""]),
+		ids.map(async (id) => {
+			const key = storageId(collection, id);
+			return [key, cookie ? await visitorId(key, cookie) : ""];
+		}),
 	);
 	const rows = await groupQuery(db, Object.fromEntries(visitors)).all<Group>();
-	return summarize(ids, rows.results);
+	return summarize(collection, ids, rows.results);
 }
 
 export async function changeReaction(
 	db: D1Database,
+	collection: ReactionCollection,
 	id: string,
 	emoji: Reaction,
 	cookie: string,
 	add: boolean,
 ) {
-	const visitor = await visitorId(id, cookie);
+	const key = storageId(collection, id);
+	const visitor = await visitorId(key, cookie);
 	const statement = add
 		? "INSERT INTO reactions (bit_id, visitor_id, emoji) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING"
 		: "DELETE FROM reactions WHERE bit_id = ?1 AND visitor_id = ?2 AND emoji = ?3";
 	// D1 commits the mutation and its response snapshot as one transaction.
 	const [, rows] = await db.batch<Group>([
-		db.prepare(statement).bind(id, visitor, emoji),
-		groupQuery(db, { [id]: visitor }),
+		db.prepare(statement).bind(key, visitor, emoji),
+		groupQuery(db, { [key]: visitor }),
 	]);
-	return summarize([id], rows.results)[0];
+	return summarize(collection, [id], rows.results)[0];
 }
 
 export async function rankBits(

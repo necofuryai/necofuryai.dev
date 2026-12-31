@@ -2,6 +2,7 @@
 import { mount, onMount, type Snippet, unmount, untrack } from "svelte";
 import { PAGE_SIZE } from "../../constants/constants";
 import { bitText } from "../../i18n/bits";
+import { reactionText } from "../../i18n/reactions";
 import type { Locale } from "../../i18n/translation";
 import {
 	type BitFilters,
@@ -10,9 +11,9 @@ import {
 	filterBits,
 	parseBitFilters,
 } from "../../utils/bits/bit-filters";
-import type { reactionIcons } from "../../utils/bits/bit-reaction-icons";
-import { getRanking, getReactions, ReactionError, type ReactionItem } from "../../utils/bits/bit-reactions";
-import ReactionBar from "./ReactionBar.svelte";
+import { getRanking, getReactions, ReactionError, type ReactionItem } from "../../utils/reactions/client";
+import type { reactionIcons } from "../../utils/reactions/icons";
+import ReactionBar from "../reactions/ReactionBar.svelte";
 
 type Card = {
 	element: HTMLElement;
@@ -26,6 +27,7 @@ type Card = {
 
 const { locale, icons, children }: { locale: Locale; icons: typeof reactionIcons; children: Snippet } = $props();
 const text = $derived(bitText[locale]);
+const reactions = $derived(reactionText[locale]);
 let list: HTMLDivElement;
 let sortSelect = $state<HTMLSelectElement | null>(null);
 let cards = $state.raw<Card[]>([]);
@@ -146,7 +148,7 @@ async function load(key: string, version: number, candidates: Card[], signal: Ab
 		});
 	}
 	const ids = page.filter(card => card.id && card.target).map(card => card.id);
-	const items = await getReactions(ids, signal);
+	const items = await getReactions("bits", ids, signal);
 	if (signal.aborted || !list.isConnected) return;
 	// Re-ranking can move the focused thread to a different page. Restore
 	// focus before hiding its article and unmounting the reaction buttons.
@@ -194,7 +196,7 @@ $effect(() => {
 		const bar = mount(ReactionBar, {
 			target,
 			props: {
-				locale, icons, id, title, changed, unavailable,
+				collection: "bits", locale, icons, id, title, changed, unavailable,
 				get batch() { return loaded?.items.get(id); },
 				get refreshing() { return loaded?.revision !== revision; },
 			},
@@ -287,9 +289,9 @@ function pageLink(page: number) {
 	<p class="sr-only" role="status">{moved ? text.rankChanged : ""}</p>
 	{#if failure}
 		<div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-75">
-			<p role="status">{text[failure]}</p>
+			<p role="status">{failure === "rankingFallback" ? text.rankingFallback : reactions[failure]}</p>
 			<button type="button" class="btn-regular min-h-[44px] rounded-lg px-3 font-medium" onclick={() => { failure = undefined; }}>
-				{text.retry}
+				{reactions.retry}
 			</button>
 		</div>
 	{:else if filters.sort === "popular" && !loaded && matches.length}

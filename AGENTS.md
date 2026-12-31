@@ -1,6 +1,6 @@
 # AGENTS.md
 
-necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. The [Bits API](worker/index.ts) stores reactions in D1. See [README.md](README.md) for licenses and Fuwari credits.
+necofuryai.dev is a bilingual Astro blog on Cloudflare Workers Static Assets. The [Worker](worker/index.ts) stores post and Bit reactions in D1. Comments link to GitHub Discussions. See [README.md](README.md) for licenses and Fuwari credits.
 
 ## Non-negotiable guardrails
 
@@ -75,11 +75,12 @@ For workflow changes, run `command -v shellcheck && actionlint` from the reposit
 - Include all published posts and Bits in each language's feed, one item per thread. The sitemap filter reads English feed permalinks. Update it if feed coverage changes.
 - For feed changes, validate `dist/rss.xml` and `dist/en/rss.xml` as XML. Check promotion disclosure in `tests/unit/rss-content.test.mjs` and in generated feeds containing promoted entries.
 
-### Bits and D1
+### Comments and reactions
 
-- Follow [docs/bits-reactions.md](docs/bits-reactions.md) for reactions, ranking, bindings and migrations. Route `/api/bits` and `/api/bits/*` to the Worker first. Keep other routes asset-first.
-- Only published originals belong in the [catalog](src/pages/api/bits/catalog.json.ts). Both languages share reactions for the entire thread. With an empty catalog, `HEAD /api/bits/ranking` skips D1.
-- Playwright uses fixtures on the static preview. To test cookies and local D1 with a published Japanese Bit, enable the UI at build time with `SITE_ASSETS_SOURCE=placeholder PUBLIC_BITS_REACTIONS=true pnpm build`, then run `pnpm dev:worker`.
+- Follow [docs/bits-reactions.md](docs/bits-reactions.md) for the two reaction APIs, ranking, bindings and migrations. Route `/api/bits`, `/api/posts` and their subpaths to the Worker first. Keep other routes asset-first.
+- Keep each original's `reactionId` (Posts) or `bitId` (Bits) across renames. Both languages share the original's reactions. Only published originals belong in the [post](src/pages/api/posts/catalog.json.ts) and [Bit](src/pages/api/bits/catalog.json.ts) catalogs. Ranking applies only to Bits.
+- Playwright uses local fixtures. For browser testing with local D1, run `SITE_ASSETS_SOURCE=placeholder PUBLIC_BITS_REACTIONS=true pnpm build` in isolation and then `pnpm dev:worker`. Static builds without the flag must work without the API.
+- Link to GitHub Discussions only on published detail pages whose original has a `discussionNumber`. No GitHub credentials are needed. Keep stray authentication parameters out of GA4.
 
 ## Task-specific references
 

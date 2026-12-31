@@ -59,6 +59,20 @@ Cloudflare へのデプロイ後は、日英の主要ページや RSS などが�
 
 下書きの表示は `pnpm dev` で、Markdown の構文は `pnpm check:markdown --include-drafts` で確認できます。公開前に執筆用の HTML コメントを削除し、`draft: false` にします。
 
+### 記事と Bits のスタンプ
+
+`pnpm new-post` は日本語原稿に `reactionId` を、`pnpm new-bit` は `bitId` を発行します。これらの UUID は原稿の移動や改名後も変更しません。別の記事に同じ ID を使うとビルドが失敗するため、原稿を複製するときは新しい ID を使います。
+
+英訳では記事の `reactionId` を省略し、Bits の `bitId` は日本語版からコピーします。どちらも日本語版と英語版でスタンプを共有します。日本語原稿に `reactionId` のない記事にはスタンプ欄が表示されません。
+
+### 記事や Bits から GitHub Discussions にリンクする
+
+コメントを受け付ける場合は、`necofuryai/blog-comments` で対象の Discussion を開き、URL 末尾の番号を日本語原稿の frontmatter に書きます。たとえば、リンク先が `https://github.com/necofuryai/blog-comments/discussions/42` なら `discussionNumber: 42` と指定します。番号は1以上の整数です。省略するとリンクは表示されません。
+
+記事1本または Bits の1スレッドにつき、1件の Discussion を使います。別の記事やスレッドに同じ番号を使わないでください。英語ページは英訳の有無にかかわらず日本語版と同じ Discussion にリンクするので、英訳には `discussionNumber` を書きません。
+
+GitHub でのコメントと、サイト内で押すスタンプは独立しています。Bits の「リアクションの多い順」にはサイト内のスタンプだけを集計します。
+
 ### Bits を一覧の先頭に固定する
 
 日本語原稿の frontmatter に `pinned: true` を指定すると、日英の Bits 一覧でスレッド全体を先頭に固定できます。固定を解除するには `pinned: false` に戻すか、項目を削除します。英訳での指定は不要です。
@@ -284,20 +298,21 @@ flowchart LR
 | サイト内検索 | `pnpm build` で検索用の索引を作成し、`pnpm preview` で検索を試します。 |
 | ページの表示と操作 | 既定の代替画像でビルドし、`pnpm test:ui` で Chromium と WebKit の両方をテストします。 |
 | [Playlists の試聴や曲名の表示](docs/playlists.md#verification) | ビルド後に `PLAYLIST_TESTS=full pnpm test:ui --grep playlist` を実行します。 |
-| [Bits のリアクション API](docs/bits-reactions.md#local-development) | `pnpm check:worker` で型を確認し、`pnpm test:worker` で一時的な D1 データベースを使ってテストします。サイトのビルドは不要です。 |
+| [記事と Bits のスタンプ](docs/bits-reactions.md#local-development) | `pnpm check:worker` で型を検査し、`pnpm test:worker` で一時的なローカル D1 を使って取得・追加・取消と Bits の並べ替えを確認します。 |
+| [コメント用のリンク](docs/bits-reactions.md#linking-a-discussion) | ビルド後の `pnpm test:ui` で、日英のリンク先を確認します。GitHub への書き込みや認証情報は不要です。 |
 
 ローカルで `pnpm test:ui` を実行すると、テストの前に Playwright が必要な Chromium と WebKit を確認し、不足分だけをダウンロードします。初回や Playwright の更新後は、数百 MB のダウンロードが発生することがあります。
 
 ブラウザを自分で管理する場合は `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm test:ui` で自動取得を省略できます。CI では Playwright のコンテナに同梱されたブラウザを使います。
 
-ブラウザでリアクションを試す場合は、`draft: false` にした日本語の Bits 原稿を用意し、次の順に実行してください。
+ブラウザでスタンプを試す場合は、次の順に実行します。従来の環境変数 `PUBLIC_BITS_REACTIONS` で記事と Bits の両方を有効にします。
 
 ```sh
-PUBLIC_BITS_REACTIONS=true pnpm build
+SITE_ASSETS_SOURCE=placeholder PUBLIC_BITS_REACTIONS=true pnpm build
 pnpm dev:worker
 ```
 
-起動時に表示された HTTPS の URL で `/bits/` を開きます。`pnpm preview` では Worker は起動しません。
+起動時に表示された HTTPS の URL から公開記事か Bits を開きます。`pnpm preview` では Worker は起動しません。Playwright ではテスト用の応答を使います。
 
 [記事の図解](docs/diagrams.md)、[SNS で共有するときの画像](docs/site-assets.md#article-cards)、[Core Web Vitals の計測](docs/core-web-vitals.md)、[関連記事と人気記事](docs/post-discovery.md)の仕様と確認方法は各ガイドにまとめています。
 

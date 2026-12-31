@@ -17,7 +17,7 @@
 			"enabled": true,
 			"head_sampling_rate": 1,
 			"persist": true,
-			// Write URLs include the Bit ID and the selected emoji.
+			// Write URLs include the Post or Bit ID and the selected emoji.
 			"invocation_logs": false
 		},
 		"traces": {
@@ -29,7 +29,12 @@
 	"assets": {
 		"directory": "./dist/",
 		"binding": "ASSETS",
-		"run_worker_first": ["/api/bits", "/api/bits/*"],
+		"run_worker_first": [
+			"/api/bits",
+			"/api/bits/*",
+			"/api/posts",
+			"/api/posts/*"
+		],
 		"not_found_handling": "404-page",
 		"html_handling": "force-trailing-slash"
 	},
@@ -63,7 +68,12 @@
 			"assets": {
 				"directory": "./dist/",
 				"binding": "ASSETS",
-				"run_worker_first": ["/api/bits", "/api/bits/*"],
+				"run_worker_first": [
+					"/api/bits",
+					"/api/bits/*",
+					"/api/posts",
+					"/api/posts/*"
+				],
 				"not_found_handling": "404-page",
 				"html_handling": "force-trailing-slash"
 			},

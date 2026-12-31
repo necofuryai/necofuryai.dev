@@ -4,6 +4,7 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { bitEntryId } from "./utils/bits/bit-slug";
 import { bitSchema, validateBitIds } from "./utils/bits/bit-source";
+import { discussionNumber } from "./utils/discussions";
 import { seriesSchema } from "./utils/post-series";
 
 const bitsDirectory = "./src/content/bits";
@@ -39,6 +40,8 @@ const postsCollection = defineCollection({
 		published: z.date(),
 		updated: z.date().optional(),
 		draft: z.boolean().optional().default(false),
+		reactionId: z.uuidv4().toLowerCase().optional(),
+		discussionNumber: discussionNumber.optional(),
 		promotion: z.boolean().optional().default(false),
 		description: z.string().optional().default(""),
 		image: z.string().optional().default(""),
