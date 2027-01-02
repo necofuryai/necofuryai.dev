@@ -19,6 +19,7 @@ import remarkGithubAdmonitionsToDirectives, {
 } from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { reactionDefines } from "./scripts/reaction-defines.mjs";
 import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { SPONSORED_LINK_DOMAINS } from "./src/constants/sponsored-domains.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
@@ -284,8 +285,11 @@ export default defineConfig({
 					return false;
 			},
 		},
-		// One value for every prerendered page, including both locales.
-		define: { "import.meta.env.SITE_BUILD_ID": JSON.stringify(randomUUID()) },
+		define: {
+			// One value for every prerendered page, including both locales.
+			"import.meta.env.SITE_BUILD_ID": JSON.stringify(randomUUID()),
+			...reactionDefines(process.env),
+		},
 		// Astro's build default ("error") also quiets vite-plugin-svelte.
 		logLevel: "info",
 		plugins: [tailwindcss()],
