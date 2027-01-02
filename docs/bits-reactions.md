@@ -33,7 +33,7 @@ pnpm dev:worker
 - `test:worker` runs the [migration](../migrations/0001_create_reactions.sql) and the real Worker against isolated fixtures on a random loopback port. It removes the temporary database on exit. It does not require a site build.
 - `dev:worker` applies pending migrations to `.wrangler/local/state` and serves the current placeholder build over local HTTPS. The development certificate is self-signed. Rebuild and restart after editing manuscripts. The [launcher](../scripts/local-worker.mjs) uses local bindings, an isolated Wrangler home and an empty environment file. Run the site's usual build checks for changes to Astro.
 
-Open a published post, for example `/posts/hello-world/`, on the local HTTPS server. Both language versions should show the same selection in the same browser. The build flag `PUBLIC_BITS_REACTIONS=true` enables both collections. Leave it unset on static-only deployments. [Post tests](../tests/ui/post-reactions.spec.ts) use local API fixtures. [Discussion tests](../tests/ui/discussions.spec.ts) check the destination without publishing comments.
+Open a published post, for example `/posts/hello-world/`, on the local HTTPS server. Both language versions should show the same selection in the same browser. Outside Workers Builds, only `PUBLIC_BITS_REACTIONS=true` enables the UI for both collections. Leave it unset for local static previews. [Post tests](../tests/ui/post-reactions.spec.ts) use local API fixtures. [Discussion tests](../tests/ui/discussions.spec.ts) check the destination without publishing comments.
 
 ## Reader experience
 
@@ -41,7 +41,7 @@ Post cards show read-only counts beside the reading time. The [post list](../src
 
 Posts show the controls at the end of the article. Bits show them on both the list and detail pages. Select an existing emoji or open the picker to choose any of the seven. A check mark identifies your reactions. Select one again to remove it. The picker supports the left and right arrow keys, Home, End and Escape.
 
-The [Bits list](../src/components/bits/BitFilters.svelte) fetches one batch for the visible page. With `?sort=popular`, it requests a ranked page first, then loads the matching counts and selections. A change to a reaction refreshes that ranking. Switching the tag display order alone does not change the ranking. Drafts and builds without `PUBLIC_BITS_REACTIONS=true` make no reaction requests.
+The [Bits list](../src/components/bits/BitFilters.svelte) fetches one batch for the visible page. With `?sort=popular`, it requests a ranked page first, then loads the matching counts and selections. A change to a reaction refreshes that ranking. Switching the tag display order alone does not change the ranking. Drafts and builds with the reaction UI disabled make no reaction requests.
 
 Pins affect only newest-first order, including the fallback when ranking fails. The list applies pins after filtering and before pagination, so the batch includes only visible threads. Neither the Worker catalog nor the ranking uses the pin flag.
 
@@ -83,6 +83,9 @@ Both environments allow 30 write requests and 120 reads per minute per source ad
 1. Check the deployed binding and the migration history in `d1_migrations` before applying new [migrations](../migrations/). The initial migration creates a single application table, `reactions`. Do not deploy `env.local` or point previews at production. Keep the explicit production database ID to avoid [automatic provisioning](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
 2. Release through Workers Builds on `main`. Keep preview URLs and `workers.dev` disabled. Never deploy a local placeholder build.
 3. [Production smoke](../.github/workflows/production-smoke.yml) checks public pages and expects HTTP 200 and JSON for `HEAD /api/bits/ranking`. With no published Bits the ranking is empty and skips D1. Verify the binding and database independently in that case.
-4. To activate the UI after verifying the API, set the non-secret build variable `PUBLIC_BITS_REACTIONS=true` on the production trigger and rebuild the same revision. Changing the variable alone does not update static pages. To hide the UI, remove the variable and rebuild. To disable the API as well, restore the static-only configuration and its smoke checks through Workers Builds. Retain the database for recovery.
+
+[Workers Builds](../scripts/reaction-defines.mjs) enables reactions for Posts and Bits by default on `main`. All other branches keep the UI disabled even if `PUBLIC_BITS_REACTIONS=true`.
+
+To hide the UI on `main`, set the non-secret build variable `PUBLIC_BITS_REACTIONS=false` on the production trigger and rebuild. To restore it, remove the variable and rebuild. This switch leaves the API and stored reactions intact. To disable the API as well, restore the static-only configuration and its smoke checks through Workers Builds. Retain the database for recovery.
 
 Rankings aggregate matching rows on demand. Monitor rows read and written against the account's [D1 allowances](https://developers.cloudflare.com/d1/platform/pricing/) and [Workers plan](https://developers.cloudflare.com/workers/platform/pricing/).
